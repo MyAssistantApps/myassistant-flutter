@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:simple_icons/simple_icons.dart';
@@ -9,9 +10,11 @@ import '../../design/neon_tokens.dart';
 
 /// QUICK APPS (2026-11-08): the apps people open most, one tap away on
 /// Home — where the "Order and shop" banners used to be. Each opens the
-/// installed app; when it is not installed, its Play Store page.
+/// installed app; when it is not installed, its Play Store page (App
+/// Store on an iPhone, for the apps that name their [iosScheme]).
 class QuickApp {
-  const QuickApp(this.name, this.pkgs, this.mark, this.color, {this.badge});
+  const QuickApp(this.name, this.pkgs, this.mark, this.color,
+      {this.badge, this.iosScheme, this.iosStoreId});
 
   final String name;
 
@@ -23,7 +26,17 @@ class QuickApp {
   /// The app's own icon, drawn, for when it is not installed ([mark] on
   /// white otherwise).
   final Widget Function(double size)? badge;
+
+  /// iPhone: the app's URL scheme ('paypal'), which opens it and tells
+  /// whether it is installed. Must also be listed under
+  /// LSApplicationQueriesSchemes in ios/Runner/Info.plist.
+  final String? iosScheme;
+
+  /// iPhone: its App Store id (apps.apple.com/app/id<this>).
+  final String? iosStoreId;
 }
+
+bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
 /// Paytm's app icon: light blue over navy, a white circle, the wordmark.
 Widget _paytmBadge(double size) => Container(
@@ -54,7 +67,35 @@ Widget _paytmBadge(double size) => Container(
       ),
     );
 
-const quickApps = <QuickApp>[
+/// LinkedIn's app icon (no LinkedIn mark ships in simple_icons): "in" in
+/// white on LinkedIn blue.
+Widget _linkedinBadge(double size) => Container(
+      width: size,
+      height: size,
+      color: const Color(0xFF0A66C2),
+      alignment: Alignment.center,
+      child: Text('in',
+          style: TextStyle(
+              color: Colors.white,
+              fontSize: size * 0.55,
+              fontWeight: FontWeight.w800,
+              height: 1,
+              letterSpacing: -size * 0.02)),
+    );
+
+/// Snapchat's app icon: the black ghost on yellow (its yellow mark would
+/// vanish on the white tile).
+Widget _snapchatBadge(double size) => Container(
+      width: size,
+      height: size,
+      color: SimpleIconColors.snapchat,
+      alignment: Alignment.center,
+      child: Icon(SimpleIcons.snapchat, color: Colors.black, size: size * 0.6),
+    );
+
+/// PAYMENTS (2026-11-22): the payment apps, in their own Home section
+/// above Quick Apps.
+const paymentApps = <QuickApp>[
   QuickApp('GPay', ['com.google.android.apps.nbu.paisa.user'],
       SimpleIcons.googlepay, SimpleIconColors.googlepay),
   QuickApp('PhonePe', ['com.phonepe.app'], SimpleIcons.phonepe,
@@ -62,6 +103,13 @@ const quickApps = <QuickApp>[
   QuickApp(
       'Paytm', ['net.one97.paytm'], SimpleIcons.paytm, SimpleIconColors.paytm,
       badge: _paytmBadge),
+  QuickApp('PayPal', ['com.paypal.android.p2pmobile'], SimpleIcons.paypal,
+      SimpleIconColors.paypal,
+      iosScheme: 'paypal', iosStoreId: '283646709'),
+];
+
+/// Everything else on Quick Apps.
+const otherApps = <QuickApp>[
   QuickApp('Gmail', ['com.google.android.gm'], SimpleIcons.gmail,
       SimpleIconColors.gmail),
   QuickApp('Google', ['com.google.android.googlequicksearchbox'],
@@ -87,7 +135,26 @@ const quickApps = <QuickApp>[
       SimpleIconColors.whatsapp),
   QuickApp('Instagram', ['com.instagram.android'], SimpleIcons.instagram,
       SimpleIconColors.instagram),
+  // The essentials (2026-11-22).
+  QuickApp('LinkedIn', ['com.linkedin.android'], Icons.work_rounded,
+      Color(0xFF0A66C2),
+      badge: _linkedinBadge),
+  QuickApp('X', ['com.twitter.android'], SimpleIcons.x, SimpleIconColors.x),
+  QuickApp('Telegram', ['org.telegram.messenger'], SimpleIcons.telegram,
+      SimpleIconColors.telegram),
+  QuickApp('Snapchat', ['com.snapchat.android'], SimpleIcons.snapchat,
+      SimpleIconColors.snapchat,
+      badge: _snapchatBadge),
+  QuickApp('Spotify', ['com.spotify.music'], SimpleIcons.spotify,
+      SimpleIconColors.spotify),
+  QuickApp('Maps', ['com.google.android.apps.maps'], SimpleIcons.googlemaps,
+      SimpleIconColors.googlemaps),
+  QuickApp('Chrome', ['com.android.chrome'], SimpleIcons.googlechrome,
+      SimpleIconColors.googlechrome),
 ];
+
+/// Every app on both sections.
+const quickApps = <QuickApp>[...paymentApps, ...otherApps];
 
 const _channel = MethodChannel('hari/intent');
 
@@ -96,6 +163,20 @@ final _found = <String, Future<(String, Uint8List)?>>{};
 
 Future<(String, Uint8List)?> _lookup(QuickApp a) =>
     _found[a.name] ??= () async {
+      if (_isIOS) {
+        // No icon from another app on iOS: an empty PNG marks "installed"
+        // and the tile draws [QuickApp.mark].
+        final scheme = a.iosScheme;
+        if (scheme != null) {
+          try {
+            if (await canLaunchUrl(Uri.parse('$scheme://'))) {
+              return (scheme, Uint8List(0));
+            }
+          } catch (_) {}
+        }
+        _found.remove(a.name);
+        return null;
+      }
       for (final pkg in a.pkgs) {
         try {
           final png = await _channel
@@ -113,6 +194,14 @@ Future<bool> _launch(QuickApp a) async {
   AppLog.add('home', 'quick app ${a.name}');
   final hit = await _lookup(a);
   if (hit == null) return false;
+  if (_isIOS) {
+    try {
+      return await launchUrl(Uri.parse('${hit.$1}://'),
+          mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
   try {
     final opened = await _channel
         .invokeMethod<String>('launchApp', {'name': a.name, 'pkg': hit.$1});
@@ -122,8 +211,17 @@ Future<bool> _launch(QuickApp a) async {
   }
 }
 
-/// Its Play Store page (Gallery → Google Photos).
+/// Its Play Store page (Gallery → Google Photos); on an iPhone, its App
+/// Store page.
 Future<void> _store(QuickApp a) async {
+  if (_isIOS) {
+    final id = a.iosStoreId;
+    final page = id != null
+        ? 'https://apps.apple.com/app/id$id'
+        : 'https://apps.apple.com/search?term=${Uri.encodeQueryComponent(a.name)}';
+    await launchUrl(Uri.parse(page), mode: LaunchMode.externalApplication);
+    return;
+  }
   final pkg = a.pkgs.last;
   final market = Uri.parse('market://details?id=$pkg');
   if (!await launchUrl(market, mode: LaunchMode.externalApplication)) {
@@ -156,7 +254,7 @@ Future<void> _notInstalled(BuildContext context, QuickApp a, Widget icon) {
             const SizedBox(height: 8),
             Text(
                 "${a.name} is not installed on this phone. Please install it from the "
-                "Play Store, then tap it here to open it.",
+                "$_storeName, then tap it here to open it.",
                 textAlign: TextAlign.center,
                 style:
                     TextStyle(color: Neon.textLo, fontSize: 14, height: 1.4)),
@@ -189,8 +287,38 @@ Future<void> _notInstalled(BuildContext context, QuickApp a, Widget icon) {
   );
 }
 
+String get _storeName => _isIOS ? 'App Store' : 'Play Store';
+
+/// Home's "Quick Apps" section: the apps that are not payment apps.
 class QuickApps extends StatelessWidget {
   const QuickApps({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const _AppGrid(title: 'Quick Apps', apps: otherApps);
+}
+
+/// Home's "Payments" section: GPay, PhonePe, Paytm and PayPal.
+class PaymentApps extends StatelessWidget {
+  const PaymentApps({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const _AppGrid(title: 'Payments', apps: paymentApps);
+}
+
+/// Up to five a row, the rows evened out (four: one row of four; six: two
+/// of three) so no app sits alone on a last row.
+int tilesPerRow(int n) {
+  if (n <= 5) return n < 1 ? 1 : n;
+  final rows = (n + 4) ~/ 5;
+  return (n + rows - 1) ~/ rows;
+}
+
+class _AppGrid extends StatelessWidget {
+  const _AppGrid({required this.title, required this.apps});
+  final String title;
+  final List<QuickApp> apps;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +329,7 @@ class QuickApps extends StatelessWidget {
           header: true,
           child: Padding(
             padding: const EdgeInsets.only(left: Neon.s1, bottom: 10),
-            child: Text('Quick Apps',
+            child: Text(title,
                 style: NeonType.manrope(21, FontWeight.w800)
                     .copyWith(color: Neon.textHi, letterSpacing: -0.6)),
           ),
@@ -210,12 +338,11 @@ class QuickApps extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
           decoration: Neon.glassBox(Neon.rLg),
           child: LayoutBuilder(builder: (context, c) {
-            const perRow = 5;
-            final w = c.maxWidth / perRow;
+            final w = c.maxWidth / tilesPerRow(apps.length);
             return Wrap(
               alignment: WrapAlignment.center,
               children: [
-                for (final a in quickApps)
+                for (final a in apps)
                   SizedBox(width: w, child: _AppTile(app: a)),
               ],
             );
@@ -257,7 +384,7 @@ class _AppTileState extends State<_AppTile> {
     final png = _png;
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.26),
-      child: png != null
+      child: png != null && png.isNotEmpty
           ? Image.memory(png,
               width: size,
               height: size,
