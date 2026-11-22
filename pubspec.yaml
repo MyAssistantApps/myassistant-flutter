@@ -102,6 +102,7 @@ dependencies:
   webview_flutter: ^4.14.1
   drift: ^2.35.4
   drift_flutter: ^0.3.1
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
