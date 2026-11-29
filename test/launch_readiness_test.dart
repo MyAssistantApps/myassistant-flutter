@@ -86,6 +86,9 @@ void main() {
         'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION',
         '.InstallResultReceiver',
         '.QuietInstallJob',
+        // Not in the first Play release (owner, 2026-11-28).
+        '.ScreenAgentService',
+        '.HariNotificationListener',
       ]) {
         expect(
           RegExp('android:name="${RegExp.escape(gone)}"\\s+tools:node="remove"').hasMatch(play),

@@ -41,7 +41,7 @@ fi
 grep -q 'kotlin.srcDir(if (playStoreBuild) "src/play/kotlin" else "src/sideload/kotlin")' android/app/build.gradle.kts \
   || fail "android/app/build.gradle.kts no longer picks the source folder by store"
 PLAY_MANIFEST="$SRC/playRelease/AndroidManifest.xml"
-for gone in android.permission.REQUEST_INSTALL_PACKAGES android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION .InstallResultReceiver .QuietInstallJob; do
+for gone in android.permission.REQUEST_INSTALL_PACKAGES android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION .InstallResultReceiver .QuietInstallJob .ScreenAgentService .HariNotificationListener; do
   grep -qE "android:name=\"${gone//./\\.}\"[[:space:]]+tools:node=\"remove\"" "$PLAY_MANIFEST" \
     || fail "$gone is not removed in $PLAY_MANIFEST"
 done
@@ -62,7 +62,7 @@ MANIFEST=$(find build/app -type f -name AndroidManifest.xml -path '*merged_manif
 grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST" || fail "$MANIFEST does not look like the app's manifest"
 # Declarations only (android:name="…"): the merger carries the overlay's
 # explanatory comment into the merged file, and that comment names them.
-for gone in REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION InstallResultReceiver QuietInstallJob; do
+for gone in REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION InstallResultReceiver QuietInstallJob ScreenAgentService HariNotificationListener; do
   if grep -nE "android:name=\"[^\"]*${gone}\"" "$MANIFEST"; then
     fail "$gone is declared in the Play build's merged manifest ($MANIFEST)"
   fi

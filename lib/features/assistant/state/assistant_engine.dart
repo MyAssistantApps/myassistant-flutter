@@ -4845,6 +4845,13 @@ class AssistantEngine extends ChangeNotifier {
   /// the conversation how it ended. Screen control off: its setting opens
   /// and she says how to switch it on; nothing is done.
   Future<void> _runScreenTask(String app, String goal) async {
+    // Not in the Google Play version (owner, 2026-11-28): the screen agent
+    // is left out of that build, so nothing offers to switch it on.
+    if (kPlayStoreBuild) {
+      await _tellModel('[SYSTEM] Working inside other apps is not available in '
+          'this version of the app. Say so plainly and offer to open the app instead.');
+      return;
+    }
     const agent = ScreenAgent();
     bool on;
     try {

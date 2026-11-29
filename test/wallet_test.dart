@@ -1,0 +1,170 @@
+// THE WALLET (2026-11-28): what the phone reads, shows and starts.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:myassistant/features/premium/premium_plans.dart';
+import 'package:myassistant/features/wallet/wallet_screen.dart';
+import 'package:myassistant/features/wallet/wallet_service.dart';
+
+Map<String, dynamic> _summary({bool canBuy = true, bool enforced = false}) => {
+      'enabled': true,
+      'enforced': enforced,
+      'canBuy': canBuy,
+      'plan': {'id': 'plus', 'name': 'Plus', 'liveVoice': true,
+        'periodEnd': DateTime(2026, 12, 28).millisecondsSinceEpoch},
+      'credits': {'free': 60, 'freeDaily': 100, 'monthly': 1240, 'pack': 5000, 'total': 6300},
+      'prices': {'typed_turn': 20, 'standard_minute': 65, 'live_minute': 320, 'web_search': 50, 'image': 500, 'call_minute': 250},
+      'plans': [
+        {'id': 'free', 'name': 'Free', 'pricePaise': 0, 'credits': 0, 'freeDaily': 100, 'liveVoice': false},
+        {'id': 'plus', 'name': 'Plus', 'pricePaise': 19900, 'credits': 1500, 'freeDaily': 100, 'liveVoice': true},
+        {'id': 'pro', 'name': 'Pro', 'pricePaise': 49900, 'credits': 5000, 'freeDaily': 100, 'liveVoice': true},
+      ],
+      'packs': [
+        {'id': 'pack_1000', 'credits': 1000, 'pricePaise': 9900},
+        {'id': 'pack_10000', 'credits': 10000, 'pricePaise': 99900},
+      ],
+      'activity': [
+        {'id': 3, 'at': DateTime(2026, 11, 28).millisecondsSinceEpoch, 'kind': 'spend', 'credits': -320, 'what': 'Live voice, 1 min'},
+        {'id': 2, 'at': DateTime(2026, 11, 27).millisecondsSinceEpoch, 'kind': 'purchase', 'credits': 5000, 'what': '5,000 credits'},
+      ],
+    };
+
+WalletService _service(Map<String, dynamic>? Function() summary,
+    {Map<String, dynamic>? Function(Object body)? onBuy, List<Object>? sent}) {
+  final s = WalletService();
+  s.getJson = (path) async {
+    expect(path, '/wallet');
+    return summary();
+  };
+  s.send = (path, body) async {
+    expect(path, '/wallet/buy');
+    sent?.add(body);
+    return onBuy == null ? {'url': 'https://rzp.io/i/abc', 'orderId': 1} : onBuy(body);
+  };
+  return s;
+}
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  tester.view.physicalSize = const Size(1080, 6400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(home: child));
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+void main() {
+  test('numbers are written the Indian way', () {
+    expect(WalletService.count(0), '0');
+    expect(WalletService.count(1500), '1,500');
+    expect(WalletService.count(123456), '1,23,456');
+    expect(WalletService.count(-320), '-320');
+    expect(WalletService.rupees(19900), '₹199');
+    expect(WalletService.rupees(149900), '₹1,499');
+    expect(WalletService.rupees(9950), '₹99.50');
+  });
+
+  test('what the server sends: off, full, and malformed', () {
+    expect(WalletSummary.fromJson({'enabled': false}).enabled, isFalse);
+    expect(WalletSummary.fromJson({}).enabled, isFalse, reason: 'an older server has no wallet');
+    final s = WalletSummary.fromJson(_summary());
+    expect([s.planId, s.free, s.monthly, s.pack, s.total], ['plus', 60, 1240, 5000, 6300]);
+    expect(s.periodEnd, DateTime(2026, 12, 28));
+    expect(s.prices['live_minute'], 320);
+    expect(s.plans.length, 3);
+    expect(s.packs.last.credits, 10000);
+    final odd = WalletSummary.fromJson({
+      'enabled': true, 'plan': 'x', 'credits': null, 'prices': {'typed_turn': 'twenty', 'image': 500.0},
+      'plans': [null, {'name': 'no id'}, {'id': 'pro'}], 'packs': [{'id': 'p'}], 'activity': ['x', {'credits': -5}],
+    });
+    expect(odd.enabled, isTrue);
+    expect(odd.total, 0);
+    expect(odd.prices, {'image': 500});
+    expect(odd.plans.single.id, 'pro');
+    expect(odd.packs, isEmpty);
+    expect(odd.activity.single.credits, -5);
+  });
+
+  test('starting a recharge: a page to open, the server\'s refusal, or no connection', () async {
+    final sent = <Object>[];
+    expect((await _service(_summary, sent: sent).buy('pack_1000')).url, 'https://rzp.io/i/abc');
+    expect(sent.single, {'sku': 'pack_1000'});
+    final refused = await _service(_summary,
+        onBuy: (_) => {'error': 'Recharges are not available yet. Please try again later.', 'rejected': true}).buy('pro');
+    expect(refused.url, isNull);
+    expect(refused.message, 'Recharges are not available yet. Please try again later.');
+    final offline = await _service(_summary, onBuy: (_) => null).buy('pro');
+    expect(offline.message, contains('check your connection'));
+    // Only an https page is ever opened.
+    final bad = await _service(_summary, onBuy: (_) => {'url': 'intent://evil'}).buy('pro');
+    expect(bad.url, isNull);
+  });
+
+  test('the plans screen no longer promises voice minutes per day or unlimited chat', () {
+    for (final p in premiumPlans) {
+      for (final line in [...p.highlights, ...p.includes]) {
+        expect(line.toLowerCase().contains('per day'), isFalse, reason: line);
+        expect(line.contains('Unlimited chat') || line.contains('Unlimited typed'), isFalse, reason: line);
+      }
+    }
+  });
+
+  testWidgets('the wallet shows the three pots, the price list, plans, packs and activity', (tester) async {
+    await _pump(tester, WalletScreen(service: _service(_summary), playBuild: false));
+    expect(tester.takeException(), isNull);
+    expect(find.text('6,300'), findsOneWidget);
+    expect(find.text('Plus plan until 28 Dec 2026'), findsOneWidget);
+    expect(find.text('60'), findsOneWidget);
+    expect(find.text('1,240'), findsOneWidget);
+    expect(find.text('320 credits'), findsOneWidget);
+    expect(find.text('Pro · ₹499'), findsOneWidget);
+    expect(find.textContaining('· your plan'), findsOneWidget);
+    expect(find.text('10,000 credits · ₹999'), findsOneWidget);
+    expect(find.text('Live voice, 1 min'), findsOneWidget);
+    expect(find.text('+5,000'), findsOneWidget);
+    expect(find.text('Free · ₹0'), findsNothing, reason: 'the free plan is not for sale');
+    expect(find.widgetWithText(FilledButton, 'Renew'), findsOneWidget);
+  });
+
+  testWidgets('buying opens the payment page; back in the app the wallet is read again', (tester) async {
+    final sent = <Object>[];
+    final opened = <String>[];
+    var loads = 0;
+    final service = _service(() {
+      loads++;
+      return _summary();
+    }, sent: sent);
+    await _pump(tester, WalletScreen(service: service, playBuild: false, openUrl: (u) async {
+      opened.add(u);
+      return true;
+    }));
+    expect(loads, 1);
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sent, [{'sku': 'pack_1000'}]);
+    expect(opened, ['https://rzp.io/i/abc']);
+    expect(find.textContaining('Complete the payment'), findsOneWidget);
+    for (final st in const [
+      AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused,
+      AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(st);
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(loads, 2, reason: 'the credits arrive from the server, not from the phone');
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('no Buy on a Google Play build, nor when the server cannot sell', (tester) async {
+    await _pump(tester, WalletScreen(service: _service(_summary), playBuild: true));
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.textContaining('through Google Play'), findsOneWidget);
+    await _pump(tester, WalletScreen(key: UniqueKey(), service: _service(() => _summary(canBuy: false)), playBuild: false));
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.textContaining('Recharges are not available yet'), findsOneWidget);
+  });
+
+  testWidgets('the way in shows the wallet when the server has one', (tester) async {
+    await _pump(tester, WalletEntry(service: _service(_summary)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(WalletScreen), findsOneWidget);
+  });
+}

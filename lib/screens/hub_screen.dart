@@ -25,7 +25,7 @@ import 'studio/studio_screen.dart';
 import '../features/home/try_now_cards.dart';
 import '../features/shopping/shopping_list_screen.dart';
 import '../design/motion.dart';
-import '../features/premium/premium_screen.dart';
+import '../features/wallet/wallet_screen.dart';
 import 'connect/assistants_screen.dart';
 import 'pro_assistant_screen.dart';
 import 'workspace/workspace_screen.dart';
@@ -348,7 +348,7 @@ class _HubScreenState extends State<HubScreen> {
               'Plans and early access',
               Icons.workspace_premium_rounded,
               Neon.accentA,
-              (c) => const PremiumScreen(),
+              (c) => const WalletEntry(),
             ),
             _Row(
               'Features',
