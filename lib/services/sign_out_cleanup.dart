@@ -6,6 +6,7 @@ import '../features/wallet/wallet_service.dart';
 import '../features/pricecompare/price_service.dart';
 import 'assistant_identity.dart';
 import 'avatar_message_service.dart';
+import 'phone_verify_service.dart';
 
 /// WHAT SIGNING OUT LEAVES BEHIND (launch readiness, 2026-11-25).
 ///
@@ -36,6 +37,7 @@ class SignOutCleanup {
     'price_compare.recent.v1', // PriceService
     'price_compare.watches.v1',
     'cal_extras_v1', // CalendarService: saved festival and holiday windows
+    PhoneGateSkip.prefKey, // the testing skip of number verification
   ];
 
   static Future<void> run() async {
@@ -51,6 +53,7 @@ class SignOutCleanup {
     PriceService.instance.reset();
     CashbackService.instance.reset();
     WalletService.instance.reset();
+    PhoneGateSkip.active.value = false;
     CalendarService.reset();
     // Back to the root, where AuthGate shows the sign-in screen.
     try {

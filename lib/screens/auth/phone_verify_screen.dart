@@ -109,6 +109,18 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
       setState(() => _error = 'Enter your phone number.');
       return;
     }
+    await _claimTyped();
+  }
+
+  /// TESTING: "Skip Verification". With a number entered it is claimed
+  /// without proof, as before; with none, the app opens without a number.
+  Future<void> _skip() async {
+    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 6) return _claimTyped();
+    await PhoneGateSkip.skip();
+  }
+
+  Future<void> _claimTyped() async {
     setState(() {
       _busy = true;
       _error = null;
@@ -369,13 +381,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                   // TESTING PHASE (owner, 2026-11-21: every user is a tester,
                   // and SIM checks fail on Wi-Fi): while the server allows a
                   // typed number, anyone can skip the SIM check or the call.
-                  if (!_busy &&
-                      _methods?.typed == true &&
-                      _calledTo == null &&
-                      (_methods!.sim || _methods!.call)) ...[
+                  // With no number entered it opens the app without one
+                  // (owner, 2026-11-30); it goes when the switch goes.
+                  if (!_busy && _methods?.typed == true && _calledTo == null) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: _typed,
+                      onPressed: _skip,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
                         foregroundColor: Neon.textHi,
@@ -385,6 +396,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                       ),
                       child: const Text('Skip Verification',
                           style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'For testing. Without a number, other people\'s assistants cannot reach you.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote, height: 1.4),
                     ),
                   ],
                   const SizedBox(height: 6),

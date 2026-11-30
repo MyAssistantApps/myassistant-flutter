@@ -17,6 +17,7 @@ import 'design/neon_tokens.dart';
 import 'screens/auth/auth_screen.dart';
 import 'screens/auth/assistant_setup_screen.dart';
 import 'screens/auth/phone_verify_screen.dart';
+import 'services/phone_verify_service.dart';
 import 'screens/lock_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
@@ -242,7 +243,7 @@ class AuthGate extends StatefulWidget {
 
   /// What [locked] depends on.
   static final Listenable lockChanges =
-      Listenable.merge([splash, AuthService.instance, AppLock.instance]);
+      Listenable.merge([splash, AuthService.instance, AppLock.instance, PhoneGateSkip.active]);
 
   /// Registration is not finished until a number is VERIFIED: it is the
   /// address other people's agents deliver to, so an account without one
@@ -255,7 +256,7 @@ class AuthGate extends StatefulWidget {
   /// only when the server actually told us the number is missing.
   static bool _needsPhone(AuthService auth) {
     final u = auth.user;
-    return !_skipPhoneGate && u != null && u.id > 0 && !u.phoneVerified;
+    return !_skipPhoneGate && !PhoneGateSkip.active.value && u != null && u.id > 0 && !u.phoneVerified;
   }
 
   @override
@@ -272,6 +273,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     AppLock.instance.addListener(_onAuthChanged);
     AuthService.instance.addListener(_onAuthChanged);
     AuthGate.splash.addListener(_onAuthChanged);
+    PhoneGateSkip.active.addListener(_onAuthChanged);
     if (_restoring && !AuthGate._restoreStarted) {
       AuthGate._restoreStarted = true;
       // THE SPLASH MUST BE SEEN. A cached session restores in ~50 ms,
@@ -280,6 +282,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       // entrance to play; a slow restore already takes longer anyway.
       final shownAt = DateTime.now();
       AuthService.instance.init().whenComplete(() {
+        if (AuthService.instance.isSignedIn) unawaited(PhoneGateSkip.restore());
         const minShow = Duration(milliseconds: 1700);
         final left = minShow - DateTime.now().difference(shownAt);
         Future.delayed(left.isNegative ? Duration.zero : left,
@@ -290,6 +293,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    PhoneGateSkip.active.removeListener(_onAuthChanged);
     AuthGate.splash.removeListener(_onAuthChanged);
     AuthService.instance.removeListener(_onAuthChanged);
     AppLock.instance.removeListener(_onAuthChanged);
