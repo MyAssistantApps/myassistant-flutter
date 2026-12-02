@@ -71,11 +71,11 @@ class Cosmic {
         labelStyle: label(),
         hintStyle: label().copyWith(color: faint),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: edge)),
+            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: edge)),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: edge)),
+            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: edge)),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: gold)),
+            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: gold)),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: card,
@@ -192,7 +192,7 @@ class FactChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
         child: Column(

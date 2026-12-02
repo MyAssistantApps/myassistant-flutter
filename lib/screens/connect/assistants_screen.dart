@@ -147,7 +147,7 @@ class _AssistantsScreenState extends State<AssistantsScreen> {
                         "Talk to a contact's own assistant. It can take a message, pass on something urgent, "
                         'say when they are free and book a time with them.',
                         style: TextStyle(
-                            color: Neon.textLo, fontSize: 13.5, height: 1.45),
+                            color: Neon.textLo, fontSize: 13, height: 1.45),
                       ),
                       const SizedBox(height: 14),
                       if (all.length > 6) ...[
@@ -235,7 +235,7 @@ class _PersonRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: Neon.textHi,
-                            fontSize: 15.5,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 3),
                     Row(children: [
@@ -250,7 +250,7 @@ class _PersonRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style:
-                                TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                                TextStyle(color: Neon.textLo, fontSize: 12)),
                       ),
                     ]),
                   ]),

@@ -117,7 +117,7 @@ class _MyPhotoCardState extends State<MyPhotoCard>
             Expanded(
                 child: Text(t,
                     style: TextStyle(
-                        color: Neon.textLo, fontSize: 13.5, height: 1.4))),
+                        color: Neon.textLo, fontSize: 13, height: 1.4))),
           ]),
         );
     final ok = await showAppSheet<bool>(
@@ -232,7 +232,7 @@ class _MyPhotoCardState extends State<MyPhotoCard>
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                       color: Neon.textLo,
-                                      fontSize: 12.5,
+                                      fontSize: 12,
                                       height: 1.3)),
                             ],
                           ),

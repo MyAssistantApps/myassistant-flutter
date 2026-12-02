@@ -12,19 +12,18 @@ import '../../services/call_history.dart';
 import '../../services/contacts_sync_service.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
-///  PERMISSIONS — asked for up front, required only where the app cannot
-///  work without it.
+///  THE MICROPHONE — the one permission asked during registration.
 ///
-///  The assistant is useless without a microphone, so that one is a hard
-///  stop, here and on any later launch where it has been revoked.
+///  Owner, 2026-12-02: a quicker first minute. This screen used to list six
+///  permissions; it now asks for the microphone (the app is a voice
+///  assistant) and, straight after, notifications (reminders are silent
+///  without them). Contacts and Phone are asked from the Get Started card
+///  on Home, when the user wants calls ([requestCallingPermissions]);
+///  camera and location are asked by the feature that needs them.
 ///
-///  Everything else is RECOMMENDED. This screen used to refuse to continue
-///  until all six were granted and re-appeared whenever any was revoked —
-///  so turning the camera off in Settings locked a user out of an app they
-///  talk to, which Android's guidelines (and Play review) reject. Denied
-///  permissions no longer fail quietly either: the app reports what is
-///  granted (every turn carries it to /ai/context), so the assistant explains
-///  a blocked feature instead of promising it.
+///  The microphone is still never a wall: a user who declines continues by
+///  typing. The app reports what is granted on every turn, so the assistant
+///  explains a blocked feature instead of promising it.
 /// ─────────────────────────────────────────────────────────────────────────
 
 class _PermItem {
@@ -85,25 +84,51 @@ final List<_PermItem> _kRequired = [
       'Microphone', 'Required to talk to your assistant.'),
 ];
 
-final List<_PermItem> _kRecommended = [
+/// What "Call Alan" needs: the names, and the right to place the call.
+final List<_PermItem> _kCalling = [
   _PermItem(Permission.contacts, Icons.contacts_rounded, AppleColors.blue,
       'Contacts', 'So "Call Alan" reaches the right person.'),
   _PermItem(Permission.phone, Icons.call_rounded, AppleColors.green, 'Phone',
       'Required to place the calls you request.',
       check: _phoneStatus, ask: _phoneRequest),
-  _PermItem(
-      Permission.notification,
-      Icons.notifications_rounded,
-      AppleColors.red,
-      'Notifications',
-      'Delivers reminders and messages on time.'),
-  _PermItem(Permission.camera, Icons.photo_camera_rounded, AppleColors.indigo,
-      'Camera', 'Scan documents, receipts and reports.'),
-  _PermItem(Permission.locationWhenInUse, Icons.place_rounded, AppleColors.teal,
-      'Location', 'For local weather and nearby places.'),
 ];
 
-List<_PermItem> get _kAll => [..._kRequired, ..._kRecommended];
+/// True when the assistant can already look up a name and place the call.
+/// Never prompts.
+Future<bool> callingPermissionsGranted() async {
+  try {
+    for (final item in _kCalling) {
+      if (!(await item.status()).isGranted) return false;
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Asks for Contacts and Phone, in that order (the Get Started card on
+/// Home). Returns 'granted', 'denied', or 'blocked' when Android will not
+/// ask again and only Settings can allow it.
+Future<String> requestCallingPermissions() async {
+  var blocked = false;
+  var all = true;
+  for (final item in _kCalling) {
+    try {
+      var st = await item.status();
+      if (!st.isGranted) st = await item.request();
+      if (!st.isGranted) all = false;
+      if (st.isPermanentlyDenied) blocked = true;
+    } catch (_) {
+      all = false;
+    }
+  }
+  if (all) {
+    // Contacts just became readable: sync names now, so the very first
+    // "call Alan" can already resolve.
+    ContactsSyncService.instance.maybeSync(force: true);
+  }
+  return all ? 'granted' : (blocked ? 'blocked' : 'denied');
+}
 
 /// TYPING ONLY (product audit 2026-11-21): a user who declines the
 /// microphone still gets the whole app — chat, reminders, the workspace —
@@ -139,10 +164,9 @@ class PermissionsScreen extends StatefulWidget {
 
 class _PermissionsScreenState extends State<PermissionsScreen>
     with WidgetsBindingObserver {
-  final Map<Permission, PermissionStatus> _status = {};
   bool _busy = false;
-  bool _blocked = false; // something is permanently denied → Settings
-  String? _error;
+  bool _blocked = false; // permanently denied → only Settings can allow it
+  bool _declined = false;
   bool _finished = false;
 
   @override
@@ -158,36 +182,28 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     super.dispose();
   }
 
-  /// Coming back from the system Settings screen lands here — re-check so
-  /// permissions granted there are picked up without any extra tap.
+  /// Coming back from the system Settings screen lands here: a microphone
+  /// allowed there is picked up without another tap.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
-  bool get _requiredGranted =>
-      _kRequired.every((i) => _status[i.p]?.isGranted == true);
-
-  bool get _allGranted => _kAll.every((i) => _status[i.p]?.isGranted == true);
+  Future<bool> _micGranted() async {
+    try {
+      return await Permission.microphone.status.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _refresh() async {
-    for (final item in _kAll) {
-      try {
-        _status[item.p] = await item.status();
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    setState(() {});
-    // Everything already allowed (or allowed in Settings just now): go on.
-    if (_allGranted) _finish();
+    if (await _micGranted()) _finish();
   }
 
   void _finish() {
     if (_finished) return;
     _finished = true;
-    // Contacts just became readable — sync names to the server now, so the
-    // very first "call Alan" can already resolve.
-    ContactsSyncService.instance.maybeSync(force: true);
     widget.onDone();
   }
 
@@ -199,41 +215,31 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     _finish();
   }
 
-  Future<void> _requestAll() async {
+  Future<void> _allow() async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-      _blocked = false;
-    });
-    for (final item in _kAll) {
-      if (_status[item.p]?.isGranted == true) continue;
+    setState(() => _busy = true);
+    var st = PermissionStatus.denied;
+    try {
+      st = await Permission.microphone.request();
+    } catch (_) {}
+    if (st.isGranted) {
+      // Reminders are silent without this; Android shows its own dialog.
+      // Declining it never holds the user here.
       try {
-        _status[item.p] = await item.request();
+        await Permission.notification.request();
       } catch (_) {}
     }
     if (!mounted) return;
-    final micBlocked =
-        _kRequired.any((i) => _status[i.p]?.isPermanentlyDenied == true);
     setState(() {
       _busy = false;
-      if (!_requiredGranted) {
-        _blocked = micBlocked;
-        _error = micBlocked
-            ? 'Microphone access is blocked. Open Settings, allow '
-                'Microphone under Permissions, then return to the app.'
-            : 'Microphone access is required to talk to your assistant.';
-      }
+      _declined = !st.isGranted;
+      _blocked = st.isPermanentlyDenied;
     });
-    // Only the microphone is required: whatever else was declined, the
-    // app works, and the assistant will say when something needs a
-    // permission.
-    if (_requiredGranted) _finish();
+    if (st.isGranted) _finish();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Under Home's sky, the lit mark and one lit action (2026-09-30).
     return NeonScaffold(
       body: SafeArea(
         child: Center(
@@ -246,13 +252,13 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                 children: [
                   const Align(
                     alignment: Alignment.centerLeft,
-                    child: BrandMark(icon: Icons.verified_user_rounded),
+                    child: BrandMark(icon: Icons.mic_rounded),
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    'Enable Permissions',
+                    'Allow the Microphone',
                     style: GoogleFonts.interTight(
-                      fontSize: 26,
+                      fontSize: NeonType.title2,
                       fontWeight: FontWeight.w700,
                       color: Neon.textHi,
                       letterSpacing: -0.5,
@@ -260,122 +266,59 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Your assistant listens, places calls, and scans on your behalf. The '
-                    'microphone is essential; the others unlock more '
-                    'features. You can change any of them later in '
-                    'Settings.',
+                    'You talk, your assistant listens. It hears you only '
+                    'while you are speaking to it.',
                     style: TextStyle(
-                        color: Neon.textLo, fontSize: 15, height: 1.45),
+                        color: Neon.textLo,
+                        fontSize: NeonType.body,
+                        height: 1.45),
                   ),
-                  const SizedBox(height: 22),
-                  const GroupLabel('Required'),
-                  GroupedCard(
-                    dividerInset: 60,
-                    children: [
-                      for (final item in _kRequired) _row(item),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const GroupLabel('Recommended'),
-                  GroupedCard(
-                    dividerInset: 60,
-                    children: [
-                      for (final item in _kRecommended) _row(item),
-                    ],
-                  ),
-                  if (_error != null) ...[
+                  if (_declined) ...[
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Neon.error.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(Neon.rSm),
                       ),
-                      child: Text(_error!,
+                      child: Text(
+                          _blocked
+                              ? 'The microphone is blocked by Android. Open '
+                                  'Settings, allow Microphone under '
+                                  'Permissions, then return to the app.'
+                              : 'The microphone was not allowed. Allow it to '
+                                  'talk, or continue by typing.',
                           style: TextStyle(
-                              color: Neon.errorInk, fontSize: 13, height: 1.4)),
+                              color: Neon.errorInk,
+                              fontSize: NeonType.footnote,
+                              height: 1.4)),
                     ),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 24),
                   GlowCta(
-                    label: _blocked ? 'Open Settings' : 'Allow All',
+                    label: _blocked ? 'Open Settings' : 'Allow Microphone',
                     busy: _busy,
                     busyLabel: 'Requesting Access',
-                    onPressed: _blocked ? openAppSettings : _requestAll,
+                    onPressed: _blocked ? openAppSettings : _allow,
                   ),
                   // Without the microphone, the app still works by typing.
-                  if (!_requiredGranted && _error != null && !_busy) ...[
+                  if (_declined && !_busy) ...[
                     const SizedBox(height: 6),
                     TextButton(
                       onPressed: _continueTyping,
                       style: TextButton.styleFrom(
                           minimumSize: const Size.fromHeight(48)),
                       child: Text('Continue With Typing Only',
-                          style: TextStyle(color: Neon.textLo, fontSize: 14)),
+                          style: TextStyle(
+                              color: Neon.textLo, fontSize: NeonType.body)),
                     ),
                   ],
-                  // With the microphone allowed, the rest are a choice.
-                  if (_requiredGranted && !_allGranted && !_busy) ...[
-                    const SizedBox(height: 6),
-                    TextButton(
-                      onPressed: _finish,
-                      style: TextButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48)),
-                      child: Text('Skip Remaining Permissions',
-                          style: TextStyle(color: Neon.textLo, fontSize: 14)),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Text(
-                    'Contacts remain on your phone. Only names and numbers '
-                    'are synchronised, never photos or emails.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Neon.textLo, fontSize: NeonType.caption),
-                  ),
                 ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _row(_PermItem item) {
-    final granted = _status[item.p]?.isGranted == true;
-    return AppleRow(
-      leading: IconTile(item.icon, item.color),
-      title: item.title,
-      subtitle: item.why,
-      trailing: granted
-          ? Icon(Icons.check_circle_rounded,
-              color: Neon.success, size: 22, semanticLabel: 'Allowed')
-          : Text('Allow',
-              style: TextStyle(
-                  color: Neon.violet,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600)),
-      onTap: granted || _busy
-          ? null
-          : () async {
-              try {
-                final s = await item.request();
-                _status[item.p] = s;
-                if (s.isPermanentlyDenied && mounted) {
-                  setState(() {
-                    // Only a blocked MICROPHONE turns the main button into
-                    // "Open Settings"; anything else is optional.
-                    _blocked = _kRequired.contains(item);
-                    _error =
-                        '${item.title} access is blocked by Android. Open Settings '
-                        'and allow it there.';
-                  });
-                }
-              } catch (_) {}
-              if (mounted) setState(() {});
-              if (_allGranted) _finish();
-            },
     );
   }
 }

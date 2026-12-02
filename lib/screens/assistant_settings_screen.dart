@@ -539,7 +539,7 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
         filled: true,
         fillColor: Neon.surface,
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none),
       );
 }

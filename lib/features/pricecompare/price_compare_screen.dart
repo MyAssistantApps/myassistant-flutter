@@ -263,7 +263,7 @@ class _PriceCompareScreenState extends State<PriceCompareScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Neon.textHi, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                        style: TextStyle(color: Neon.textHi, fontSize: 12, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -397,7 +397,7 @@ class _PriceCompareScreenState extends State<PriceCompareScreen> {
               for (final e in examples)
                 ActionChip(
                   label: Text(e),
-                  labelStyle: TextStyle(color: Neon.textHi, fontSize: 12.5),
+                  labelStyle: TextStyle(color: Neon.textHi, fontSize: 12),
                   backgroundColor: Neon.surfaceHigh.withValues(alpha: 0.5),
                   side: BorderSide(color: Neon.hairline),
                   shape: const StadiumBorder(),
@@ -422,7 +422,7 @@ class _PriceCompareScreenState extends State<PriceCompareScreen> {
               ActionChip(
                 avatar: Icon(Icons.account_balance_wallet_rounded, size: 16, color: Neon.cyan),
                 label: Text(_budget.text.isEmpty ? 'Add Budget' : 'Budget ₹${_budget.text}'),
-                labelStyle: TextStyle(color: Neon.textHi, fontSize: 12.5),
+                labelStyle: TextStyle(color: Neon.textHi, fontSize: 12),
                 backgroundColor: Neon.cyan.withValues(alpha: 0.10),
                 side: BorderSide(color: Neon.cyan.withValues(alpha: 0.4)),
                 shape: const StadiumBorder(),
@@ -431,7 +431,7 @@ class _PriceCompareScreenState extends State<PriceCompareScreen> {
               ),
             if (stores.isNotEmpty)
               Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('Stores', style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                Text('Stores', style: TextStyle(color: Neon.textDim, fontSize: 12)),
                 const SizedBox(width: 6),
                 SizedBox(
                   height: 26,

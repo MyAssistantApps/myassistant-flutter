@@ -86,7 +86,7 @@ class TaskRow extends StatelessWidget {
       hint: item.done ? 'Completed by $who. Tap to reopen.' : 'Tap to mark as completed.',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -118,7 +118,7 @@ class TaskRow extends StatelessWidget {
                   duration: dur,
                   style: TextStyle(
                     color: item.done ? Neon.textLo : Neon.textHi,
-                    fontSize: 14.5,
+                    fontSize: 14,
                     height: 1.3,
                     decoration: item.done ? TextDecoration.lineThrough : TextDecoration.none,
                     decorationColor: Neon.textLo,
@@ -227,7 +227,7 @@ class _TaskListCardState extends State<TaskListCard> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
             decoration: BoxDecoration(
               color: Neon.surface,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Neon.lineBright),
             ),
             child: Material(
@@ -235,7 +235,7 @@ class _TaskListCardState extends State<TaskListCard> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 InkWell(
                   onTap: _open,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: Row(children: [
                     Icon(Icons.checklist_rounded, size: 18, color: Neon.cyanInk),
                     const SizedBox(width: 8),

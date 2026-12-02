@@ -246,7 +246,7 @@ class _BusSearchScreenState extends State<BusSearchScreen> {
           const SizedBox(height: 26),
           DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               gradient: LinearGradient(colors: [
                 Color.lerp(Neon.accentFill, Colors.white, 0.12)!,
                 Neon.accentFill,
@@ -255,7 +255,7 @@ class _BusSearchScreenState extends State<BusSearchScreen> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 onTap: _search,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 17),
@@ -352,7 +352,7 @@ class _CityPickerState extends State<_CityPicker> {
                 filled: true,
                 fillColor: Neon.glassFill.colors.first,
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none),
               ),
             ),
@@ -470,7 +470,7 @@ class BusResultsScreen extends StatelessWidget {
                             'allow it.',
                             style: TextStyle(
                                 color: Neon.textLo,
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 height: 1.4)),
                       ],
                     ),
@@ -530,7 +530,7 @@ class BusResultsScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: Neon.textDim, fontSize: 12.5)),
+                                color: Neon.textDim, fontSize: 12)),
                       ],
                     ),
                   ),

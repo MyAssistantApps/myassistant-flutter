@@ -288,7 +288,7 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
         child: Container(
           height: 56,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _line, width: 1.5),
           ),
           child: Row(
@@ -303,7 +303,7 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
                   controller: _q,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _search(),
-                  style: TextStyle(color: _ink, fontSize: 16.5),
+                  style: TextStyle(color: _ink, fontSize: 16),
                   decoration: InputDecoration(
                     filled: false,
                     isDense: true,
@@ -439,12 +439,12 @@ class _HitCard extends StatelessWidget {
       button: true,
       label: '${h.name}, ${rupees(h.price)} on ${h.store}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Container(
           width: width,
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(24)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -469,7 +469,7 @@ class _HitCard extends StatelessWidget {
                     Text(h.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: _inkLo, fontSize: 13.5, height: 1.3)),
+                        style: TextStyle(color: _inkLo, fontSize: 13, height: 1.3)),
                     const SizedBox(height: 6),
                     Text(rupees(h.price), style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
                     if (h.offPercent != null)
@@ -481,7 +481,7 @@ class _HitCard extends StatelessWidget {
                           TextSpan(text: '  ${h.offPercent}% Off', style: TextStyle(color: _green)),
                         ]),
                         maxLines: 1,
-                        style: const TextStyle(fontSize: 12.5),
+                        style: const TextStyle(fontSize: 12),
                       ),
                   ],
                 ),
@@ -503,7 +503,7 @@ class _SkeletonCard extends StatelessWidget {
         Container(width: w, height: h, decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(6)));
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -765,7 +765,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(12)),
                           child: Text('${_photo + 1}/${photos.length}', style: TextStyle(color: _inkLo, fontSize: 12)),
                         ),
                       ],
@@ -788,7 +788,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           children: [
             Expanded(
               child:
-                  Text(_name, style: TextStyle(color: _ink, fontSize: 18.5, fontWeight: FontWeight.w500, height: 1.3)),
+                  Text(_name, style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w500, height: 1.3)),
             ),
             IconButton(
               tooltip: 'Share',
@@ -850,7 +850,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         padding: const EdgeInsets.only(top: 18),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Neon.error.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: Neon.error.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
           child: Row(
             children: [
               Icon(Icons.error_outline_rounded, color: _red),
@@ -903,7 +903,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
         const SizedBox(height: 14),
         Text('Prices as retrieved from the web; the store displays the final price before payment.',
-            style: TextStyle(color: _inkDim, fontSize: 11.5)),
+            style: TextStyle(color: _inkDim, fontSize: 12)),
       ];
 
   Widget _h(String t, {String? trailing}) => Row(
@@ -951,7 +951,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   if (low.offPercent != null)
                     TextSpan(text: '  ·  ${low.offPercent}% off', style: TextStyle(color: _green)),
                 ]),
-                style: TextStyle(color: _inkLo, fontSize: 13.5),
+                style: TextStyle(color: _inkLo, fontSize: 13),
               ),
               if (avg != null) ...[
                 const SizedBox(height: 6),
@@ -968,7 +968,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
                           TextSpan(text: low.price <= avg ? ' below the average price' : ' above the average price'),
                         ]),
-                        style: TextStyle(color: _inkLo, fontSize: 13.5),
+                        style: TextStyle(color: _inkLo, fontSize: 13),
                       ),
                     ),
                   ],
@@ -1002,7 +1002,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: _line)),
           child: points.length >= 2
               ? SizedBox(height: 170, child: CustomPaint(painter: _LinePainter(points)))
               : h.isEmpty
@@ -1021,7 +1021,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         if (h.note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(h.note, style: TextStyle(color: _inkDim, fontSize: 11.5)),
+            child: Text(h.note, style: TextStyle(color: _inkDim, fontSize: 12)),
           ),
       ],
     );
@@ -1101,13 +1101,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       button: link.isNotEmpty,
       label: '${o.store}, ${rupees(o.price)}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: link.isEmpty ? null : () => openInShopBrowser(context, link, PriceCategory.shopping),
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: _card,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: cheapest ? Border.all(color: _green.withValues(alpha: 0.6), width: 1.4) : null,
           ),
           child: Row(
@@ -1117,7 +1117,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 width: 92,
                 height: 92,
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                 child: _Photo(photo, name: o.title.isNotEmpty ? o.title : _name),
               ),
               const SizedBox(width: 12),
@@ -1140,7 +1140,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(color: _greenBg, borderRadius: BorderRadius.circular(6)),
                             child: Text('LOWEST',
-                                style: TextStyle(color: _green, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                                style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w800)),
                           ),
                       ],
                     ),
@@ -1184,7 +1184,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: _line),
         ),
         child: Row(
@@ -1193,7 +1193,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text('${d.store.isEmpty ? '' : '${d.store}: '}${d.text}',
-                  style: TextStyle(color: _ink, fontSize: 13.5)),
+                  style: TextStyle(color: _ink, fontSize: 13)),
             ),
             if (d.code.isNotEmpty)
               TextButton(
@@ -1222,7 +1222,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.check_circle_rounded, color: _green, size: 17),
                 const SizedBox(width: 8),
-                Expanded(child: Text(h, style: TextStyle(color: _ink, fontSize: 13.5))),
+                Expanded(child: Text(h, style: TextStyle(color: _ink, fontSize: 13))),
               ]),
             ),
           if (hl.isNotEmpty) const SizedBox(height: 10),
@@ -1300,7 +1300,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   foregroundColor: Neon.isDark ? Colors.white : _accent,
                   disabledBackgroundColor: Neon.surfaceHigh,
                   disabledForegroundColor: Neon.textLo,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text('Set Alert', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
               ),
@@ -1319,7 +1319,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   // faded violet that looks broken.
                   disabledBackgroundColor: Neon.surfaceHigh,
                   disabledForegroundColor: Neon.textLo,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: Text(low == null ? 'Buy Now' : 'Buy Now · ${rupees(low.price)}',
                     maxLines: 1,
@@ -1372,7 +1372,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   prefixText: '₹ ',
                   filled: true,
                   fillColor: _card,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1477,7 +1477,7 @@ class _RangeChart extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(v == null ? '—' : rupees(v),
                     maxLines: 1,
-                    style: TextStyle(color: today ? _ink : _inkLo, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    style: TextStyle(color: today ? _ink : _inkLo, fontWeight: FontWeight.w700, fontSize: 12)),
               ),
               const SizedBox(height: 4),
               AnimatedContainer(

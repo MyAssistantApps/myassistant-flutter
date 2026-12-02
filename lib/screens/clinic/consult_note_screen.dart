@@ -237,9 +237,9 @@ class _ConsultNoteScreenState extends State<ConsultNoteScreen> {
           onChanged: _recording ? null : (v) => setState(() => _consent = v == true),
           controlAffinity: ListTileControlAffinity.leading,
           title: Text('The patient agreed to this consultation being recorded',
-              style: TextStyle(color: Neon.textHi, fontSize: 14.5)),
+              style: TextStyle(color: Neon.textHi, fontSize: 14)),
           subtitle: Text('Audio is transcribed and then deleted. Only the text is kept.',
-              style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+              style: TextStyle(color: Neon.textLo, fontSize: 12)),
         ),
         const SizedBox(height: 10),
         Center(
@@ -271,7 +271,7 @@ class _ConsultNoteScreenState extends State<ConsultNoteScreen> {
                     : 'Tap to record the consultation',
             style: TextStyle(
                 color: _recording ? Neon.error : Neon.textLo,
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600),
           ),
         ),
@@ -321,7 +321,7 @@ class _ConsultNoteScreenState extends State<ConsultNoteScreen> {
             child: Text(
               'Draft — review every line before saving. '
               'It records only what was said; correct any errors.',
-              style: TextStyle(color: Neon.textHi, fontSize: 12.5, height: 1.35),
+              style: TextStyle(color: Neon.textHi, fontSize: 12, height: 1.35),
             ),
           ),
         ]),

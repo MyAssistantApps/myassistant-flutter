@@ -193,7 +193,7 @@ class _Summary extends StatelessWidget {
                 style: NeonType.manrope(22, FontWeight.w800)
                     .copyWith(color: Neon.textHi)),
             const SizedBox(height: 2),
-            Text(l, style: TextStyle(color: Neon.textLo, fontSize: 11.5)),
+            Text(l, style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ]),
         );
     return Container(
@@ -301,7 +301,7 @@ class AppointmentCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                     color: Neon.textHi,
-                                    fontSize: 15.5,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w700)),
                           ),
                           if (arrived) ...[
@@ -337,7 +337,7 @@ class AppointmentCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                     color: Neon.violet,
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600)),
                           ),
                         ]),

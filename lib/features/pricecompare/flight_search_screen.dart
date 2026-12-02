@@ -206,7 +206,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
               children: [
                 Icon(Icons.error_outline_rounded, color: Neon.error, size: 18),
                 const SizedBox(width: 6),
-                Expanded(child: Text(_error, style: TextStyle(color: Neon.error, fontSize: 13.5))),
+                Expanded(child: Text(_error, style: TextStyle(color: Neon.error, fontSize: 13))),
               ],
             ),
             const SizedBox(height: 10),
@@ -389,7 +389,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+              Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
               const SizedBox(height: 2),
               if (a == null)
                 Text('Select city or airport',
@@ -400,7 +400,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: NeonType.manrope(20, FontWeight.w800).copyWith(color: Neon.textHi, letterSpacing: -0.4)),
                 Text('${a.code} · ${a.name}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 12)),
               ],
             ],
           ),
@@ -418,7 +418,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+                  Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
                   const SizedBox(height: 2),
                   Text(d == null ? empty : shortDate(d),
                       maxLines: 1,
@@ -449,11 +449,11 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('TRAVELLERS & CLASS', style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+                  Text('TRAVELLERS & CLASS', style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
                   const SizedBox(height: 2),
                   Text('${_trip.travellers} traveller${_trip.travellers == 1 ? '' : 's'} · ${_trip.cabin.label}',
                       style: NeonType.manrope(16, FontWeight.w800).copyWith(color: Neon.textHi)),
-                  Text(_trip.travellersLabel, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                  Text(_trip.travellersLabel, style: TextStyle(color: Neon.textLo, fontSize: 12)),
                 ],
               ),
             ),
@@ -506,7 +506,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                         ],
                       ),
                       Text('${r.fromAirport.city} – ${r.toAirport.city}',
-                          maxLines: 1, style: TextStyle(color: Neon.textLo, fontSize: 11.5)),
+                          maxLines: 1, style: TextStyle(color: Neon.textLo, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -621,7 +621,7 @@ class _AirportPickerState extends State<_AirportPicker> {
                           subtitle: Text('${a.name}${a.country == 'India' ? '' : ', ${a.country}'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                              style: TextStyle(color: Neon.textLo, fontSize: 12)),
                           onTap: () => Navigator.pop(context, a),
                         );
                       },
@@ -665,7 +665,7 @@ class _TravellersSheetState extends State<_TravellersSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: NeonType.row.copyWith(color: Neon.textHi)),
-                Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12)),
               ],
             ),
           ),

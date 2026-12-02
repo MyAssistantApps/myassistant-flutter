@@ -301,7 +301,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
 
   Widget _tag(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: Neon.violet.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(color: Neon.violet.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(100)),
         child: Text(text, style: NeonType.manrope(11, FontWeight.w700).copyWith(color: Neon.textHi)),
       );
 

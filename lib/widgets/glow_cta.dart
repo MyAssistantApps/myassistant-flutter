@@ -39,7 +39,7 @@ class GlowCta extends StatelessWidget {
     final lit = onPressed != null || busy;
     final style = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       textStyle: NeonType.manrope(NeonType.rowTitle, FontWeight.w600),
       // Busy is still the lit button, only waiting.
       disabledBackgroundColor: busy ? Neon.accentFill : null,
@@ -59,7 +59,7 @@ class GlowCta extends StatelessWidget {
               );
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: lit ? Neon.halo(Neon.violet) : null,
       ),
       child: FilledButton(

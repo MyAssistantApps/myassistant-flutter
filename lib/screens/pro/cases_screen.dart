@@ -142,7 +142,7 @@ class _CasesScreenState extends State<CasesScreen> {
               Text(c.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Neon.textHi, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: Neon.textHi, fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(
                 [
@@ -152,7 +152,7 @@ class _CasesScreenState extends State<CasesScreen> {
                 ].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5),
+                style: TextStyle(color: Neon.textLo, fontSize: 12),
               ),
               if (next != null) ...[
                 const SizedBox(height: 4),
@@ -162,7 +162,7 @@ class _CasesScreenState extends State<CasesScreen> {
                   Text('Next hearing: ${followUpWhen(next)}',
                       style: TextStyle(
                           color: soon ? Neon.warning : Neon.violet,
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600)),
                 ]),
               ],
@@ -455,7 +455,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                       GroupLabel('Hearings · ${_hearings.length}'),
                       if (_hearings.isEmpty)
                         Text('No hearings listed. Add the next date of hearing — your assistant reminds the client the day before.',
-                            style: TextStyle(color: Neon.textLo, fontSize: 13.5, height: 1.4))
+                            style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4))
                       else
                         GroupedCard(dividerInset: 16, children: [
                           for (final h in _hearings.reversed) _hearingRow(h),
@@ -506,14 +506,14 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(followUpWhen(h.at),
-                  style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                  style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w700, fontSize: 14)),
               Text(
                 [
                   if (h.purpose.isNotEmpty) h.purpose,
                   if (!upcoming) h.status[0].toUpperCase() + h.status.substring(1),
                   if (h.outcome.isNotEmpty) h.outcome,
                 ].join(' · '),
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5),
+                style: TextStyle(color: Neon.textLo, fontSize: 12),
               ),
             ]),
           ),
@@ -629,7 +629,7 @@ class _HearingSheetState extends State<_HearingSheet> {
           value: _remind,
           onChanged: (v) => setState(() => _remind = v),
           title: Text('Remind the Client', style: TextStyle(color: Neon.textHi, fontSize: 15)),
-          subtitle: Text('Your assistant calls the client the day before', style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+          subtitle: Text('Your assistant calls the client the day before', style: TextStyle(color: Neon.textLo, fontSize: 12)),
         ),
         const SizedBox(height: 10),
         ApplePrimaryButton(

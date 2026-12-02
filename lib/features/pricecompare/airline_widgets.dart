@@ -170,7 +170,7 @@ class _Slide extends StatelessWidget {
                         Text(a.tagline,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12.5)),
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12)),
                       ],
                     ),
                   ),
@@ -611,7 +611,7 @@ class _AirlinePageState extends State<_AirlinePage> {
             boxShadow: on ? Neon.halo(Neon.violet, strength: 0.4) : null,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(8),
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: AnimatedOpacity(
@@ -644,7 +644,7 @@ class _AirlinePageState extends State<_AirlinePage> {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
               child: Icon(i, size: 19, color: brand),
             ),
             const SizedBox(width: 12),
@@ -664,7 +664,7 @@ class _AirlinePageState extends State<_AirlinePage> {
 }
 
 Widget _eyebrow(String t) =>
-    Text(t, style: NeonType.eyebrow.copyWith(color: _Light.inkDim, fontSize: 10.5, letterSpacing: 0.9));
+    Text(t, style: NeonType.eyebrow.copyWith(color: _Light.inkDim, fontSize: 11, letterSpacing: 0.9));
 
 /// A light card on the white sheet, edged in the airline's colour.
 Widget _card({required Widget child, required Color brand}) => Container(
@@ -745,7 +745,7 @@ class _AircraftCard extends StatelessWidget {
               children: [
                 const Icon(Icons.lightbulb_rounded, size: 18, color: Color(0xFFD08A00)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(p.fact, style: const TextStyle(color: _Light.ink, fontSize: 13.5, height: 1.4))),
+                Expanded(child: Text(p.fact, style: const TextStyle(color: _Light.ink, fontSize: 13, height: 1.4))),
               ],
             ),
           ),

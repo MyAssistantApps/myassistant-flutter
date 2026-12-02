@@ -211,7 +211,7 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
               child: Text(_dayLabel[d]!,
                   style: TextStyle(
                       color: Neon.textHi,
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600)),
             ),
           ),

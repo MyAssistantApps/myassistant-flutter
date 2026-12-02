@@ -797,7 +797,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: Neon.violet,
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600)),
               ]),
             ),
@@ -940,7 +940,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -1077,7 +1077,7 @@ class _EditClientSheetState extends State<_EditClientSheet> {
         filled: true,
         fillColor: Neon.surfaceHigh,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
       );

@@ -375,7 +375,7 @@ class _JyotishOnboardingState extends State<JyotishOnboarding> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 4),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: Cosmic.card, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Cosmic.card, borderRadius: BorderRadius.circular(20)),
             child: const SizedBox(
                 width: 36, height: 12, child: LinearProgressIndicator(color: Cosmic.gold, backgroundColor: Cosmic.edge)),
           ),
@@ -544,13 +544,13 @@ class _JyotishOnboardingState extends State<JyotishOnboarding> {
       label: '$label: $value',
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: Cosmic.card,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Cosmic.edge),
           ),
           child: Row(children: [

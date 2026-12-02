@@ -373,7 +373,7 @@ class _MeetingPrepSheetState extends State<MeetingPrepSheet> {
       height: 44,
       decoration: BoxDecoration(
         gradient: Neon.tile(c),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: Neon.halo(c, strength: 0.6),
       ),
       child: Icon(icon, size: 24, color: Neon.onTile(c)),

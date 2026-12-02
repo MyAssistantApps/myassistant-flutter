@@ -172,7 +172,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                 children: [
                   Icon(Icons.error_outline_rounded, color: Neon.error, size: 18),
                   const SizedBox(width: 6),
-                  Expanded(child: Text(_error, style: TextStyle(color: Neon.error, fontSize: 13.5))),
+                  Expanded(child: Text(_error, style: TextStyle(color: Neon.error, fontSize: 13))),
                 ],
               ),
               const SizedBox(height: 10),
@@ -271,7 +271,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                       child: Text('compared for you',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5)),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
                     ),
                   ],
                 ),
@@ -291,11 +291,11 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
         width: 26,
         height: 26,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(5.5),
+          borderRadius: BorderRadius.circular(6),
           child: logo == null ? StoreMark(s, size: 23) : Image.asset(logo, fit: BoxFit.cover, cacheWidth: 78),
         ),
       ),
@@ -329,7 +329,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('WHERE', style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+                      Text('WHERE', style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
                       TextField(
                         controller: _place,
                         focusNode: _placeFocus,
@@ -411,7 +411,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                             Text('ROOMS & GUESTS',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+                                style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
                             const SizedBox(height: 2),
                             Text(
                                 '${s.rooms} room${s.rooms == 1 ? '' : 's'} · ${s.guests} guest${s.guests == 1 ? '' : 's'}',
@@ -437,7 +437,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                       Text('BUDGET / NIGHT',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+                          style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
                       const SizedBox(height: 2),
                       Text(s.budget == null ? 'Any' : rupees(s.budget!),
                           maxLines: 1,
@@ -458,7 +458,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
   Widget _dateCell(String label, DateTime? d, {bool end = false}) => Column(
         crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+          Text(label, style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
           const SizedBox(height: 2),
           Text(d == null ? 'Choose' : shortDate(d),
               maxLines: 1,
@@ -527,7 +527,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(city, style: NeonType.manrope(14.5, FontWeight.w800).copyWith(color: Neon.textHi)),
-                        Text(kind, maxLines: 1, style: TextStyle(color: Neon.textLo, fontSize: 11.5)),
+                        Text(kind, maxLines: 1, style: TextStyle(color: Neon.textLo, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -606,7 +606,7 @@ class _GuestsSheetState extends State<_GuestsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: NeonType.row.copyWith(color: Neon.textHi)),
-                Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12)),
               ],
             ),
           ),

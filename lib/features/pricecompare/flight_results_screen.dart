@@ -227,7 +227,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             Text(_subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12, fontWeight: FontWeight.w500)),
           ],
         ),
         actions: [
@@ -412,7 +412,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                   label: '${_wd(d)} ${d.day} ${_mon(d)}${low == null ? '' : ', from ${rupees(low)}'}',
                   child: InkWell(
                     onTap: _loadingHere && on ? null : () => _pickDay(d),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: 78,
                       padding: const EdgeInsets.only(top: 10),
@@ -552,7 +552,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
       Text('Searching for the Best Fare…', style: NeonType.manrope(19, FontWeight.w800).copyWith(color: Neon.textHi)),
       const SizedBox(height: 4),
       Text('Checking airline and booking sites for current fares.',
-          style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+          style: TextStyle(color: Neon.textLo, fontSize: 13)),
       const SizedBox(height: 12),
       Row(
         children: [
@@ -576,7 +576,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                           key: ValueKey(now),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Neon.violet, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: Neon.violet, fontSize: 13, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
@@ -584,7 +584,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          Text('${sites.length} sites · ${_elapsed}s', style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+          Text('${sites.length} sites · ${_elapsed}s', style: TextStyle(color: Neon.textLo, fontSize: 12)),
         ],
       ),
       const SizedBox(height: 12),
@@ -610,7 +610,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             const SizedBox(height: 12),
             Text(title, style: NeonType.manrope(17, FontWeight.w800).copyWith(color: Neon.textHi)),
             const SizedBox(height: 6),
-            Text(line, textAlign: TextAlign.center, style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+            Text(line, textAlign: TextAlign.center, style: TextStyle(color: Neon.textLo, fontSize: 13)),
             const SizedBox(height: 16),
             if (retry) FilledButton.tonal(onPressed: _search, child: const Text('Retry')),
             if (clear)
@@ -700,7 +700,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                   style: NeonType.manrope(19, FontWeight.w800).copyWith(color: Neon.textHi),
                 ),
                 const SizedBox(height: 4),
-                Text(code, style: TextStyle(color: Neon.textLo, fontSize: 13.5, fontWeight: FontWeight.w500)),
+                Text(code, style: TextStyle(color: Neon.textLo, fontSize: 13, fontWeight: FontWeight.w500)),
               ],
             ),
           ),
@@ -722,7 +722,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                     Text(o.durationLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                        style: TextStyle(color: Neon.textLo, fontSize: 12)),
                     const SizedBox(height: 4),
                     Row(
                       children: [
@@ -752,7 +752,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
           child: Text(o.stopsLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
         ),
       ],
     );
@@ -768,7 +768,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 96),
             child: Text('via ${o.best.store}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ),
           if (more > 0)
             InkWell(
@@ -832,7 +832,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                 Icon(Icons.auto_awesome_rounded, color: Neon.violet, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
-                    child: Text(a.fares.advice, style: TextStyle(color: Neon.textHi, fontSize: 13.5, height: 1.35))),
+                    child: Text(a.fares.advice, style: TextStyle(color: Neon.textHi, fontSize: 13, height: 1.35))),
               ],
             ),
           ),
@@ -858,7 +858,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
           const SizedBox(height: 8),
         ],
         Text('Fares were retrieved from the web and may change at booking. Please confirm the final price on the site.',
-            style: TextStyle(color: Neon.textDim, fontSize: 11.5)),
+            style: TextStyle(color: Neon.textDim, fontSize: 12)),
         if (a.sources.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text('Sources', style: NeonType.manrope(13, FontWeight.w800).copyWith(color: Neon.textLo)),
@@ -874,7 +874,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text((s.title?.isNotEmpty ?? false) ? s.title! : host,
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.violet, fontSize: 12.5)),
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.violet, fontSize: 12)),
       ),
     );
   }
@@ -1100,7 +1100,7 @@ class _AirlineBadge extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
           ),
           child: Text(code,
@@ -1112,8 +1112,8 @@ class _AirlineBadge extends StatelessWidget {
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Neon.textLo, fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.15)),
-        if (o.flightNo.isNotEmpty) Text(o.flightNo, style: TextStyle(color: Neon.textDim, fontSize: 10.5)),
+            style: TextStyle(color: Neon.textLo, fontSize: 12, fontWeight: FontWeight.w600, height: 1.15)),
+        if (o.flightNo.isNotEmpty) Text(o.flightNo, style: TextStyle(color: Neon.textDim, fontSize: 11)),
       ],
     );
   }
@@ -1156,7 +1156,7 @@ class _StoreDot extends StatelessWidget {
       width: 26,
       height: 26,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(7)),
+      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(8)),
       child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
     );

@@ -185,7 +185,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           const SizedBox(height: 80),
           NeonEmptyState(
             icon: Icons.notifications_none_rounded,
-            title: 'No reminders scheduled',
+            title: 'No Reminders Scheduled',
             body: 'Say "Set a reminder to call the bank at 5 PM" — or tap New Reminder.',
             actionLabel: 'New Reminder',
             actionIcon: Icons.add_rounded,

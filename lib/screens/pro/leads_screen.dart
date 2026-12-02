@@ -157,7 +157,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                     color: closed
                         ? (l.stage == 'won' ? Neon.success : Neon.textDim)
                         : (due ? Neon.warning : Neon.textLo),
-                    fontSize: 12.5),
+                    fontSize: 12),
               ),
             ]),
           ),

@@ -707,7 +707,7 @@ class _InlineCaptionOverlayState extends State<InlineCaptionOverlay>
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             color: Colors.white.withValues(alpha: 0.07),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
@@ -1718,7 +1718,7 @@ class _MuteButton extends StatelessWidget {
               color: muted
                   ? NeonTone.warning.fill
                   : Neon.textHi.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: muted
                     ? NeonTone.warning.rim.first.withValues(alpha: 0.9)

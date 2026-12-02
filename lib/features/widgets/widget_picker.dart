@@ -161,7 +161,7 @@ class _Design extends StatelessWidget {
                     children: [
                       Text(title, style: NeonType.manrope(16, FontWeight.w800).copyWith(color: Neon.textHi)),
                       const SizedBox(height: 2),
-                      Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                      Text(line, style: TextStyle(color: Neon.textLo, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -253,7 +253,7 @@ class _DayPreview extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(children: [
               Text(n, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
@@ -267,7 +267,7 @@ class _DayPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         gradient: _cardGrad,
         border: Border.all(color: const Color(0xFF3A2C63)),
       ),
@@ -327,7 +327,7 @@ class _ShortcutsPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         gradient: _cardGrad,
         border: Border.all(color: const Color(0xFF3A2C63)),
       ),
@@ -364,7 +364,7 @@ class _OrbPreview extends StatelessWidget {
             child: const Icon(Icons.mic_rounded, color: Colors.white, size: 24),
           ),
           const SizedBox(height: 6),
-          const Text('Speak', style: TextStyle(color: Color(0xFFCFC4E4), fontSize: 10.5)),
+          const Text('Speak', style: TextStyle(color: Color(0xFFCFC4E4), fontSize: 11)),
         ]),
       );
 }

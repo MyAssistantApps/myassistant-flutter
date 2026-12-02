@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/games/games.dart';
+import 'package:myassistant/services/assistant_identity.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,13 +24,15 @@ void main() {
     expect(assistantMove(['X', null, null, null, null, null, null, null, null], r, slip: 0), 4, reason: 'centre');
   });
 
-  testWidgets('tic-tac-toe names the opponent Aira, the default assistant name', (t) async {
+  testWidgets('tic-tac-toe names the opponent with the name the user chose', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.625;
     addTearDown(t.view.reset);
+    AssistantIdentity.notifier.value = 'Zara';
+    addTearDown(() => AssistantIdentity.notifier.value = AssistantIdentity.fallback);
     await t.pumpWidget(const MaterialApp(home: TicTacToeScreen()));
-    expect(find.text('Tic-Tac-Toe with Aira'), findsOneWidget);
-    expect(find.text('Aira'), findsOneWidget);
+    expect(find.text('Tic-Tac-Toe with Zara'), findsOneWidget);
+    expect(find.text('Zara'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

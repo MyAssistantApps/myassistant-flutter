@@ -160,7 +160,7 @@ class _TodayTab extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 20),
                   child: Text(
                     '${Persona.value == 'business' || Persona.value == 'advocate' ? 'No ${ProWords.current.appointments.toLowerCase()} scheduled today. Schedule one above' : 'No scheduled patient appointments today. Schedule a consultation above'}.',
-                    style: TextStyle(color: Neon.textLo, fontSize: 13.5, height: 1.4),
+                    style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4),
                   ),
                 )
               else ...[
@@ -206,7 +206,7 @@ class _TodayTab extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Neon.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Neon.line),
       ),
       child: Row(children: [
@@ -244,7 +244,7 @@ List<Widget> _hearingsSection(BuildContext context, ClinicToday t) {
       Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Text('No hearings in the next 7 days.',
-            style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+            style: TextStyle(color: Neon.textLo, fontSize: 13)),
       )
     else ...[
       GroupedCard(dividerInset: 52, children: [for (final h in all) row(h)]),
@@ -285,7 +285,7 @@ class _Stat extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
         decoration: BoxDecoration(
           color: Neon.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Neon.line),
         ),
         child: Column(
@@ -335,7 +335,7 @@ class _QuickActions extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: Neon.violet,
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600)),
                 ]),
               ),
@@ -365,9 +365,9 @@ class _SetupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Neon.violet.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ClinicSettingsScreen())),
         child: Padding(
@@ -380,7 +380,7 @@ class _SetupCard extends StatelessWidget {
                 Persona.value == 'business' || Persona.value == 'advocate'
                     ? 'Configure your ${ProWords.current.workspace.toLowerCase()} profile — hours, ${ProWords.current.feeLabel == null ? 'title' : 'consultation fee'}, and ${ProWords.current.regNo == 'GSTIN' ? 'GSTIN' : ProWords.current.regNo.toLowerCase()}. Required for bookings and invoices.'
                     : 'Configure practice profile — consultation hours, consultation fee, and medical council registration number. Required for patient encounters and prescriptions.',
-                style: TextStyle(color: Neon.textHi, fontSize: 13.5, height: 1.35),
+                style: TextStyle(color: Neon.textHi, fontSize: 13, height: 1.35),
               ),
             ),
             Icon(Icons.chevron_right_rounded, color: Neon.violet),
@@ -475,7 +475,7 @@ class _ApptRow extends StatelessWidget {
               width: 58,
               child: Text(_hm(a.startsAt),
                   style: TextStyle(
-                      color: Neon.textHi, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      color: Neon.textHi, fontSize: 13, fontWeight: FontWeight.w700)),
             ),
             Expanded(
               child: Column(
@@ -494,7 +494,7 @@ class _ApptRow extends StatelessWidget {
                     [statusLabel, if (a.reason.isNotEmpty) a.reason].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: statusColor, fontSize: 12.5),
+                    style: TextStyle(color: statusColor, fontSize: 12),
                   ),
                 ],
               ),
@@ -525,7 +525,7 @@ class _VoiceHint extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Neon.violet.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -657,7 +657,7 @@ class _FollowUpRow extends StatelessWidget {
                 Text(f.clientName,
                     style: TextStyle(
                         color: Neon.textHi,
-                        fontSize: 15.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(sub,
@@ -665,7 +665,7 @@ class _FollowUpRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: overdue ? Neon.warning : Neon.textLo,
-                        fontSize: 12.5)),
+                        fontSize: 12)),
               ],
             ),
           ),
@@ -741,7 +741,7 @@ class _FollowUpsTabState extends State<_FollowUpsTab>
     } else if (b.isEmpty) {
       body = const NeonEmptyState(
         icon: Icons.event_repeat_rounded,
-        title: 'No follow-ups scheduled',
+        title: 'No Follow-Ups Scheduled',
         body: 'Schedule one here or say “follow up Ramesh in two weeks”. '
             'Your assistant can call them with a reminder.',
       );
@@ -873,7 +873,7 @@ class _PaymentsTabState extends State<_PaymentsTab>
     } else if (d.isEmpty) {
       body = const NeonEmptyState(
         icon: Icons.verified_rounded,
-        title: 'No outstanding balances',
+        title: 'No Outstanding Balances',
         body: 'Record a balance with “Due”, or say “Ramesh owes 2000”.',
       );
     } else {
@@ -888,7 +888,7 @@ class _PaymentsTabState extends State<_PaymentsTab>
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Neon.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Neon.line),
               ),
               child: Row(children: [

@@ -380,7 +380,7 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
                     // is the next step.
                     ? const NeonEmptyState(
                         icon: Icons.forum_outlined,
-                        title: 'No messages yet',
+                        title: 'No Messages Yet',
                         body: 'Send a message to begin the conversation.',
                       )
                     : ListView.builder(
@@ -425,7 +425,7 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
                         'Allow My Assistant to Reply Here',
                         style: TextStyle(
                             color: Neon.textHi,
-                            fontSize: 13.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),

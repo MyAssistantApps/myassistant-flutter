@@ -77,7 +77,7 @@ class _UploadFilesCardState extends State<UploadFilesCard>
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                       color: Neon.textLo,
-                                      fontSize: 12.5,
+                                      fontSize: 12,
                                       height: 1.25)),
                             ],
                           ),
@@ -112,7 +112,7 @@ class _UploadFilesCardState extends State<UploadFilesCard>
       width: 46,
       height: 46,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

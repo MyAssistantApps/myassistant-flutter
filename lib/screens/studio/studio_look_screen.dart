@@ -188,7 +188,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
                           semanticLabel: 'Wardrobe item',
                           tapHint: 'choose',
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             child: Container(
                               width: 92,
                               color: Neon.surfaceHigh,
@@ -355,7 +355,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
     return Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
           child: Container(
             width: 46,
             height: 58,
@@ -420,7 +420,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
                       semanticLabel: 'Your photo',
                       tapHint: 'choose',
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         child: Container(
                           width: 92,
                           color: Neon.surfaceHigh,
@@ -474,7 +474,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(8),
               child: Container(
                 width: 52,
                 height: 52,
@@ -596,7 +596,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
   // grey one while running).
   Widget _runButton() => DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: Neon.halo(Neon.violet),
         ),
         child: FilledButton(
@@ -645,7 +645,7 @@ class _StudioLookScreenState extends State<StudioLookScreen> {
               semanticLabel: 'Your new look',
               tapHint: 'view',
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
                 child: Container(
                   width: 58,
                   height: 74,

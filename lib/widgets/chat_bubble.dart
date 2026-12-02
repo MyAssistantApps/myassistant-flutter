@@ -321,7 +321,7 @@ class _ChatComposerState extends State<ChatComposer> {
               decoration: BoxDecoration(
                 color: Color.alphaBlend(
                     Neon.violet.withValues(alpha: 0.06), Neon.surface),
-                borderRadius: BorderRadius.circular(22.6),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: TextField(
                 controller: widget.controller,

@@ -117,7 +117,7 @@ class _NetBannerState extends State<NetBanner> with WidgetsBindingObserver {
                                   maxLines: 2,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 13.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     height: 1.25,
                                   ),

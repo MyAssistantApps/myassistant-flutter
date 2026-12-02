@@ -289,11 +289,11 @@ class _ChatNewScreenState extends State<ChatNewScreen> with WidgetsBindingObserv
               ? (_query.isNotEmpty
                   ? NeonEmptyState(
                       icon: Icons.search_off_rounded,
-                      title: 'No contacts match "$_query"',
+                      title: 'No Contacts Match "$_query"',
                     )
                   : const NeonEmptyState(
                       icon: Icons.contacts_rounded,
-                      title: 'No contacts synchronised',
+                      title: 'No Contacts Synchronised',
                       body: 'Once contacts access is allowed, your contacts will appear '
                           'here.',
                     ))

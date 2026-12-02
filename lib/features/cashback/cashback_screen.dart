@@ -154,7 +154,7 @@ class _CashbackScreenState extends State<CashbackScreen> {
             child: Text(
                 'No purchases yet. Open a store above and shop as usual; your cashback appears here.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Neon.textLo, fontSize: 13.5, height: 1.4)),
+                style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
           )
         else
           GroupedCard(children: [for (final a in activity) _activityRow(a)]),
@@ -204,7 +204,7 @@ class _CashbackScreenState extends State<CashbackScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Text(hint, style: TextStyle(color: Neon.textLo, fontSize: 12.5, height: 1.35)),
+        Text(hint, style: TextStyle(color: Neon.textLo, fontSize: 12, height: 1.35)),
       ]),
     );
   }
@@ -212,7 +212,7 @@ class _CashbackScreenState extends State<CashbackScreen> {
   Widget _figure(String label, int paise) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+          Text(label, style: TextStyle(color: Neon.textLo, fontSize: 12)),
           const SizedBox(height: 2),
           Text(CashbackService.inr(paise),
               style: NeonType.manrope(17, FontWeight.w700).copyWith(color: Neon.textHi)),
@@ -232,7 +232,7 @@ class _CashbackScreenState extends State<CashbackScreen> {
                     color: a.struck ? Neon.textDim : Neon.textHi,
                     decoration: a.struck ? TextDecoration.lineThrough : null)),
             const SizedBox(height: 2),
-            Text(a.state, style: TextStyle(color: a.stateColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            Text(a.state, style: TextStyle(color: a.stateColor, fontSize: 12, fontWeight: FontWeight.w600)),
           ],
         ),
       );
@@ -339,7 +339,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             style: NeonType.manrope(22, FontWeight.w800).copyWith(color: Neon.textHi)),
         const SizedBox(height: 6),
         Text('Enter the UPI ID the amount should be sent to. Please check it carefully.',
-            style: TextStyle(color: Neon.textLo, fontSize: 13.5, height: 1.4)),
+            style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
         const SizedBox(height: 16),
         TextField(
           controller: _upi,

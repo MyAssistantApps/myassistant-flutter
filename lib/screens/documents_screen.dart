@@ -393,7 +393,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               height: MediaQuery.of(context).size.height * 0.5,
               child: const NeonEmptyState(
                 icon: Icons.description_outlined,
-                title: 'No files uploaded yet',
+                title: 'No Files Uploaded Yet',
                 body: 'Keep your important files in one secure place. Tap '
                     'Add a Document, share a file into the app, or ask your '
                     'assistant to save one. Files filed under a client or '
@@ -559,7 +559,7 @@ class _DocumentsDock extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(28),
             color: Color.alphaBlend(c.withValues(alpha: 0.10),
                 Color.lerp(Neon.bg, Colors.black, Neon.isDark ? 0.3 : 0)!)
                 .withValues(alpha: 0.94),
@@ -632,7 +632,7 @@ class _ChatButton extends StatelessWidget {
           Text('Type to ask',
               style: TextStyle(
                   color: Neon.textLo,
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600)),
         ],
       ),
@@ -661,7 +661,7 @@ class _UploadButton extends StatelessWidget {
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
+                borderRadius: BorderRadius.circular(12)),
             textStyle: NeonType.manrope(14.5, FontWeight.w700),
           ),
           icon: busy

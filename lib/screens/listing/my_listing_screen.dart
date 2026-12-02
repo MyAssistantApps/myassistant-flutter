@@ -370,7 +370,7 @@ class _PageTabState extends State<_PageTab> {
             leading: _PhotoThumb(bytes: _photo, url: l.published && l.hasPhoto && s.url != null ? '${s.url}/photo?v=${l.updatedAt}' : null, has: l.hasPhoto),
             title: Text(l.hasPhoto ? 'Change Photo' : 'Add a Photo', style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w600)),
             subtitle: Text('A photo of you or your ${_w.workspace.toLowerCase()} entrance, so visitors recognise you.',
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12)),
             trailing: l.hasPhoto
                 ? IconButton(
                     tooltip: 'Remove Photo',
@@ -433,7 +433,7 @@ class _PageTabState extends State<_PageTab> {
             }),
             title: Text('Accept Booking Requests', style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w600)),
             subtitle: Text('Adds a "Request booking" form to your page. You confirm each request.',
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ),
         ]),
         if (s.hours.isNotEmpty) ...[
@@ -441,7 +441,7 @@ class _PageTabState extends State<_PageTab> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text('Timings shown on the page are taken from ${_w.settings}: ${s.hours}',
-                style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                style: TextStyle(color: Neon.textDim, fontSize: 12)),
           ),
         ],
         const SizedBox(height: 20),
@@ -500,7 +500,7 @@ class _StatusCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         color: Color.alphaBlend(tint.withValues(alpha: 0.10), Neon.surface),
         border: Border.all(color: tint.withValues(alpha: 0.35)),
       ),
@@ -508,7 +508,7 @@ class _StatusCard extends StatelessWidget {
         Row(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: tint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
+            decoration: BoxDecoration(color: tint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(100)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(live ? Icons.public_rounded : Icons.public_off_rounded, size: 15, color: tint),
               const SizedBox(width: 5),
@@ -517,14 +517,14 @@ class _StatusCard extends StatelessWidget {
           ),
           const Spacer(),
           if (live)
-            Text('${l.views} ${l.views == 1 ? 'visit' : 'visits'}', style: TextStyle(color: Neon.textLo, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text('${l.views} ${l.views == 1 ? 'visit' : 'visits'}', style: TextStyle(color: Neon.textLo, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 10),
         Text(
           live
               ? 'People near you can find you in MyAssistant, and anyone can open your page from Google.'
               : 'Once public, people nearby can find you when they search "${_example(l.persona)}" in MyAssistant and on Google.',
-          style: TextStyle(color: Neon.textHi, fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600),
+          style: TextStyle(color: Neon.textHi, fontSize: 14, height: 1.35, fontWeight: FontWeight.w600),
         ),
         if (live && state.url != null) ...[
           const SizedBox(height: 12),
@@ -568,7 +568,7 @@ class _StatusCard extends StatelessWidget {
           if (dirty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('You have unsaved changes. Save to update your page.', style: TextStyle(color: Neon.warning, fontSize: 12.5)),
+              child: Text('You have unsaved changes. Save to update your page.', style: TextStyle(color: Neon.warning, fontSize: 12)),
             ),
           Align(
             alignment: Alignment.centerRight,
@@ -653,7 +653,7 @@ class _PinCard extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Text('Stand inside your place and tap "I Am Here", or paste its Google Maps link. Directions will lead to this location.',
-            style: TextStyle(color: Neon.textLo, fontSize: 12.5, height: 1.35)),
+            style: TextStyle(color: Neon.textLo, fontSize: 12, height: 1.35)),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
@@ -763,7 +763,7 @@ class _PostsTabState extends State<_PostsTab> {
       else if (posts.isEmpty)
         NeonEmptyState(
           icon: Icons.campaign_rounded,
-          title: 'No posts yet',
+          title: 'No Posts Yet',
           body: doctor
               ? 'Share updates such as "Closed on Sunday" or "Free BP camp on Saturday". They appear on your page and to people nearby. No one is notified.'
               : 'Share an update or an offer such as "Diwali 20% off" or "New stock in". It appears on your page and to people nearby. No one is notified.',
@@ -780,7 +780,7 @@ class _PostsTabState extends State<_PostsTab> {
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 10),
                 child: Text('Posts are shown on your page and to people nearby until they expire. No one is notified.',
-                    style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                    style: TextStyle(color: Neon.textLo, fontSize: 12)),
               ),
               GroupedCard(dividerInset: 16, children: [
                 for (final p in posts)
@@ -791,7 +791,7 @@ class _PostsTabState extends State<_PostsTab> {
                           margin: const EdgeInsets.only(right: 6),
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           decoration: BoxDecoration(color: Neon.warning.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
-                          child: Text('OFFER', style: TextStyle(color: Neon.warning, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                          child: Text('OFFER', style: TextStyle(color: Neon.warning, fontSize: 11, fontWeight: FontWeight.w800)),
                         ),
                       Expanded(child: Text(p.title.isNotEmpty ? p.title : p.body, maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w700))),
@@ -800,7 +800,7 @@ class _PostsTabState extends State<_PostsTab> {
                       [if (p.title.isNotEmpty && p.body.isNotEmpty) p.body, 'until ${_date(p.expiresAt)}'].join('\n'),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Neon.textLo, fontSize: 12.5),
+                      style: TextStyle(color: Neon.textLo, fontSize: 12),
                     ),
                     trailing: IconButton(
                       tooltip: 'Remove',
@@ -1005,7 +1005,7 @@ class _RequestsTabState extends State<_RequestsTab> {
     if (list.isEmpty) {
       return const NeonEmptyState(
         icon: Icons.event_note_rounded,
-        title: 'No booking requests received',
+        title: 'No Booking Requests Received',
         body: 'When someone selects "Request booking" on your page or in MyAssistant, the request appears here and you receive a notification.',
       );
     }
@@ -1029,11 +1029,11 @@ class _RequestsTabState extends State<_RequestsTab> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.name, style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w700, fontSize: 15.5)),
+                    Text(r.name, style: TextStyle(color: Neon.textHi, fontWeight: FontWeight.w700, fontSize: 15)),
                     const SizedBox(height: 2),
                     Text(
                       [r.phone, '${r.source == 'app' ? 'via app' : 'via web page'} · ${_date(r.createdAt)}'].join('  ·  '),
-                      style: TextStyle(color: Neon.textLo, fontSize: 12.5),
+                      style: TextStyle(color: Neon.textLo, fontSize: 12),
                     ),
                   ]),
                 ),
@@ -1049,7 +1049,7 @@ class _RequestsTabState extends State<_RequestsTab> {
               ],
               if (r.message.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(r.message, style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+                Text(r.message, style: TextStyle(color: Neon.textLo, fontSize: 13)),
               ],
               const SizedBox(height: 6),
               if (r.isNew)

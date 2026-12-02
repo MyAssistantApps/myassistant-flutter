@@ -187,7 +187,7 @@ class AppTheme {
           textStyle: GoogleFonts.interTight(
               fontWeight: FontWeight.w600, fontSize: NeonType.callout),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+              borderRadius: BorderRadius.circular(12)),
           // FLUORESCENT FILL (2026-10-01, the client's neon brief: nothing
           // plain left). Every primary button is the accent running into
           // its partner colour. Static paint, no per-frame shader, so a
@@ -202,7 +202,7 @@ class AppTheme {
                           end: Alignment.bottomRight,
                           colors: [Neon.accentFill, Neon.partnerFill],
                         ),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: child,
                     ),
@@ -215,7 +215,7 @@ class AppTheme {
           side: BorderSide(color: Neon.cyan.withValues(alpha: 0.35)),
           textStyle: GoogleFonts.interTight(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+              borderRadius: BorderRadius.circular(12)),
         ),
       ),
       // WORDS IN CYAN TAKE cyanInk (2026-09-24): every text button in the
@@ -444,7 +444,7 @@ class AppTheme {
         side: WidgetStateBorderSide.resolveWith((s) => on(s)
             ? BorderSide(color: Neon.accentFill, width: 2)
             : BorderSide(color: Neon.textLo, width: 2)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         overlayColor:
             WidgetStatePropertyAll(Neon.violet.withValues(alpha: 0.12)),
       ),
@@ -459,7 +459,7 @@ class AppTheme {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: Neon.surfaceHigh,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.fromBorderSide(rim),
           boxShadow: Neon.halo(Neon.violet, strength: 0.4),
         ),
@@ -551,7 +551,7 @@ class AppTheme {
         highlightElevation: dark ? 14 : 8,
         splashColor: Neon.onAccent.withValues(alpha: 0.14),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: dark
               ? BorderSide(
                   color: Neon.pink.withValues(alpha: 0.55), width: 1.2)

@@ -394,7 +394,7 @@ class _PhotoCard extends StatelessWidget {
                 Text('One search. Every store. Lowest price.',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Neon.textLo, fontSize: 12.5, height: 1.3)),
+                    style: TextStyle(color: Neon.textLo, fontSize: 12, height: 1.3)),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -413,7 +413,7 @@ class _PhotoCard extends StatelessWidget {
                       child: Text('& more',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Neon.textLo, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: Neon.textLo, fontSize: 12, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -529,9 +529,9 @@ class _PhotoCard extends StatelessWidget {
       width: 26,
       height: 26,
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: Neon.surface, borderRadius: BorderRadius.circular(9)),
+      decoration: BoxDecoration(color: Neon.surface, borderRadius: BorderRadius.circular(8)),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(8),
         child: Image.asset(storeLogo(s),
             fit: BoxFit.cover,
             cacheWidth: 72,
@@ -814,7 +814,7 @@ class _CompareArtState extends State<_CompareArt> {
                 child: Text(p.was,
                     style: TextStyle(
                       color: Neon.textLo,
-                      fontSize: 10.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.lineThrough,
                       decorationColor: Neon.textLo,
@@ -889,7 +889,7 @@ void showPhotoCredits(BuildContext context) {
             children: [
               Text('Photo Credits', style: NeonType.manrope(18, FontWeight.w800).copyWith(color: Neon.textHi)),
               const SizedBox(height: 4),
-              Text('Sourced from Wikimedia Commons and resized.', style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+              Text('Sourced from Wikimedia Commons and resized.', style: TextStyle(color: Neon.textLo, fontSize: 12)),
               const SizedBox(height: 10),
               for (final (what, who, licence) in [...photoCredits, ...airlineCredits])
                 Padding(

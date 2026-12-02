@@ -320,7 +320,7 @@ class _AssistantCallScreenState extends State<AssistantCallScreen>
                       Text(_elapsed,
                           style: TextStyle(
                               color: Neon.textHi,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               fontFeatures: const [
                                 FontFeature.tabularFigures()
@@ -443,7 +443,7 @@ class _AssistantCallScreenState extends State<AssistantCallScreen>
                 Text(t,
                     style: TextStyle(
                         color: live ? Neon.textHi : Neon.textDim,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600)),
               ]),
             ),
@@ -618,7 +618,7 @@ class _RoundButton extends StatelessWidget {
       const SizedBox(height: 8),
       Text(label,
           style: TextStyle(
-              color: Neon.textLo, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              color: Neon.textLo, fontSize: 12, fontWeight: FontWeight.w600)),
     ]);
   }
 }

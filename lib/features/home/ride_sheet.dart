@@ -92,7 +92,7 @@ class _RideSheetState extends State<RideSheet> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     gradient: LinearGradient(colors: [Neon.violet, Neon.accentC]),
                     boxShadow: [BoxShadow(color: Neon.violet.withValues(alpha: 0.35), blurRadius: 16)],
                   ),
@@ -118,7 +118,7 @@ class _RideSheetState extends State<RideSheet> {
                 decoration: InputDecoration(
                   hintText: 'A place, an address or a landmark',
                   prefixIcon: const Icon(Icons.place_rounded),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(height: 10),

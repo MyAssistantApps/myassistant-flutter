@@ -264,7 +264,7 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
                 children: [
                   for (final s in shopStores)
                     InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       onTap: () => Navigator.pop(ctx, s),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -605,7 +605,7 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
                       )
                     : SizedBox(height: 30, child: Icon(icon, color: c, size: 26)),
                 const SizedBox(height: 4),
-                Text(label, style: TextStyle(color: c, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                Text(label, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w500)),
               ],
             ),
           ),
@@ -855,7 +855,7 @@ class _CompareBar extends StatelessWidget {
               Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: 48,
                       height: 48,
@@ -1020,7 +1020,7 @@ class _AdviceSheetState extends State<_AdviceSheet> {
                   Text(a.verdict, style: NeonType.manrope(16, FontWeight.w800).copyWith(color: _ink, height: 1.3)),
                   if (a.why.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(a.why, style: const TextStyle(color: Color(0xFF374151), fontSize: 13.5, height: 1.4)),
+                    Text(a.why, style: const TextStyle(color: Color(0xFF374151), fontSize: 13, height: 1.4)),
                   ],
                 ],
               ),
@@ -1053,7 +1053,7 @@ class _AdviceSheetState extends State<_AdviceSheet> {
             ],
             if (a.sources.isNotEmpty) ...[
               const SizedBox(height: 14),
-              const Text('Sources', style: TextStyle(color: _inkLo, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const Text('Sources', style: TextStyle(color: _inkLo, fontWeight: FontWeight.w700, fontSize: 12)),
               for (final s in a.sources.take(5))
                 InkWell(
                   onTap: () => openPriceLink(s.uri),
@@ -1062,13 +1062,13 @@ class _AdviceSheetState extends State<_AdviceSheet> {
                     child: Text((s.title?.isNotEmpty ?? false) ? s.title! : s.uri,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF4F46E5), fontSize: 12.5)),
+                        style: const TextStyle(color: Color(0xFF4F46E5), fontSize: 12)),
                   ),
                 ),
             ],
             const SizedBox(height: 10),
             const Text('AI advice based on web sources. Please verify the final price and details on the store.',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5)),
+                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
           ],
         ],
       ),
@@ -1083,7 +1083,7 @@ class _AdviceSheetState extends State<_AdviceSheet> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: pick ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB), width: pick ? 1.6 : 1),
       ),
       child: Column(
@@ -1097,7 +1097,7 @@ class _AdviceSheetState extends State<_AdviceSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(20)),
                   child: const Text('BEST BUY',
-                      style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                 ),
               Expanded(
                 child: Text(it?.name.isNotEmpty == true ? it!.name : p.name,
@@ -1111,7 +1111,7 @@ class _AdviceSheetState extends State<_AdviceSheet> {
             ],
           ),
           Text('${p.price == null ? '' : '${rupees(p.price!)} · '}${p.store}',
-              style: const TextStyle(color: _inkLo, fontSize: 12.5)),
+              style: const TextStyle(color: _inkLo, fontSize: 12)),
           if (it != null) ...[
             const SizedBox(height: 6),
             for (final g in it.good) _point(Icons.check_circle_rounded, const Color(0xFF16A34A), g),

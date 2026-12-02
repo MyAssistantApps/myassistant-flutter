@@ -797,7 +797,7 @@ class _PhotoButton extends StatelessWidget {
             Text('Add photo',
                 style: TextStyle(
                     color: Neon.textHi,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600)),
           ],
         ),
@@ -822,7 +822,7 @@ class _FeaturedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(22);
+    final r = BorderRadius.circular(24);
     return Semantics(
       button: true,
       label: '${action.title}. ${action.detail}',
@@ -856,7 +856,7 @@ class _FeaturedCard extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       gradient: LinearGradient(colors: [
                         Color.lerp(tint, Colors.white, 0.15)!,
                         tint,
@@ -877,7 +877,7 @@ class _FeaturedCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: Neon.textLo, fontSize: 12.5)),
+                                color: Neon.textLo, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -964,7 +964,7 @@ class _Stat extends StatelessWidget {
                       color: alert ? Neon.warning : Neon.textHi)),
             ),
             Text(label,
-                style: TextStyle(color: Neon.textLo, fontSize: 11.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ],
         ),
       ),
@@ -1166,7 +1166,7 @@ class _AskCard extends StatelessWidget {
                     ProKind.advocate => 'cases',
                     ProKind.business => 'clients',
                   }}.',
-                      style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                      style: TextStyle(color: Neon.textLo, fontSize: 12)),
                 ],
               ),
             ),
@@ -1191,7 +1191,7 @@ class _AskCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: Neon.textDim, fontSize: 14.5)),
+                              color: Neon.textDim, fontSize: 14)),
                     ),
                     Container(
                       width: 40,
@@ -1222,7 +1222,7 @@ class _AskCard extends StatelessWidget {
                   label: Text(label),
                   labelStyle: TextStyle(
                       color: Neon.textHi,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600),
                   backgroundColor: tint.withValues(alpha: 0.12),
                   side: BorderSide(color: tint.withValues(alpha: 0.35)),
@@ -1500,7 +1500,7 @@ class _ProChatScreenState extends State<ProChatScreen> {
                 maxWidth: MediaQuery.sizeOf(context).width * 0.62,
                 maxHeight: 260),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Neon.accentFill, width: 2),
             ),
             child: ClipRRect(
@@ -1582,7 +1582,7 @@ class _ProChatScreenState extends State<ProChatScreen> {
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           color: Neon.surface,
           border: Border.all(color: Neon.violet.withValues(alpha: 0.35)),
           boxShadow: Neon.halo(Neon.violet, strength: 0.6),
@@ -1682,7 +1682,7 @@ class _ProChatScreenState extends State<ProChatScreen> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Neon.surface,
-                  borderRadius: BorderRadius.circular(25),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: Neon.glassEdge.first),
                   boxShadow: Neon.halo(Neon.violet, strength: 0.6),
                 ),
@@ -1774,7 +1774,7 @@ class _PublicPageCardState extends State<PublicPageCard> {
         return Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => MyListingScreen(initialTab: requests > 0 ? 2 : 0)));
@@ -1783,7 +1783,7 @@ class _PublicPageCardState extends State<PublicPageCard> {
             child: Ink(
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
                 color: Color.alphaBlend(tint.withValues(alpha: 0.10), Neon.surface),
                 border: Border.all(color: tint.withValues(alpha: 0.35)),
               ),
@@ -1791,7 +1791,7 @@ class _PublicPageCardState extends State<PublicPageCard> {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: tint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: tint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
                   child: Icon(live ? Icons.public_rounded : Icons.campaign_rounded, color: tint),
                 ),
                 const SizedBox(width: 12),
@@ -1810,7 +1810,7 @@ class _PublicPageCardState extends State<PublicPageCard> {
                   Container(
                     margin: const EdgeInsets.only(right: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Neon.warning, borderRadius: BorderRadius.circular(999)),
+                    decoration: BoxDecoration(color: Neon.warning, borderRadius: BorderRadius.circular(100)),
                     child: Text('$requests', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 12)),
                   ),
                 Icon(Icons.chevron_right_rounded, color: Neon.textLo),

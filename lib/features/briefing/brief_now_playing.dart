@@ -300,7 +300,7 @@ class _BarsState extends State<_Bars> with SingleTickerProviderStateMixin {
       height: 40,
       decoration: BoxDecoration(
         gradient: Neon.tile(rim.first),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: Neon.halo(rim.first, strength: 0.7),
       ),
       child: RepaintBoundary(

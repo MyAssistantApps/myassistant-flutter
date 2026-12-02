@@ -174,7 +174,7 @@ class _StocksScreenState extends State<StocksScreen> {
         if (nothing)
           NeonEmptyState(
             icon: Icons.show_chart_rounded,
-            title: 'No market updates right now',
+            title: 'No Market Updates Right Now',
             body: 'Check again later.',
             actionLabel: 'Refresh',
             actionIcon: Icons.refresh_rounded,

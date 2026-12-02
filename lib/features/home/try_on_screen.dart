@@ -420,7 +420,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                           color: Neon.textDim,
-                                          fontSize: 11.5,
+                                          fontSize: 12,
                                           height: 1.3)),
                                 ],
                               ),
@@ -482,7 +482,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
           opacity: _ready || _running ? 1 : 0.5,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               gradient: LinearGradient(colors: [
                 Color.lerp(Neon.accentFill, Colors.white, 0.12)!,
                 Neon.accentFill,
@@ -499,7 +499,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 onTap: _ready ? _run : null,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -527,7 +527,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
           const SizedBox(height: 8),
           Text(missing,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+              style: TextStyle(color: Neon.textDim, fontSize: 12)),
         ],
       ],
     );
@@ -536,7 +536,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
   Widget _errorBox() => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           color: Neon.error.withValues(alpha: 0.12),
           border: Border.all(color: Neon.error.withValues(alpha: 0.4)),
         ),
@@ -546,7 +546,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(_error,
-                  style: TextStyle(color: Neon.textHi, fontSize: 13.5)),
+                  style: TextStyle(color: Neon.textHi, fontSize: 13)),
             ),
           ],
         ),
@@ -594,7 +594,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                     child: Text('Your look · saved to My Documents',
                         style: TextStyle(
                             color: Neon.textHi,
-                            fontSize: 13.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600)),
                   ),
                   TextButton.icon(

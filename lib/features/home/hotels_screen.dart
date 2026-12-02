@@ -361,7 +361,7 @@ class _HotelsScreenState extends State<HotelsScreen> {
                                       .copyWith(color: Neon.textHi)),
                               Text(line,
                                   style: TextStyle(
-                                      color: Neon.textDim, fontSize: 12.5)),
+                                      color: Neon.textDim, fontSize: 12)),
                             ],
                           ),
                         ),

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import 'get_started_card.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/log.dart';
@@ -311,6 +313,8 @@ class _HomeFeedViewState extends State<HomeFeedView> {
             // entrance.
             _KeepAlive(child: widget.leading),
             const SizedBox(height: 20),
+            // The first minute: what registration no longer asks (2026-12-02).
+            const GetStartedCard(),
             // A cab booked by voice: driver, car, OTP, Cancel (2026-11-21).
             const RideStrip(),
             // Orders placed by voice: food, groceries, medicines, parcels.
@@ -633,7 +637,7 @@ class _HomeFeedViewState extends State<HomeFeedView> {
                         c.detail!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: ink.withValues(alpha: 0.9), fontSize: 13.5, height: 1.35),
+                        style: TextStyle(color: ink.withValues(alpha: 0.9), fontSize: 13, height: 1.35),
                       ),
                     ],
                   ],

@@ -469,7 +469,7 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
   Widget _grouped(List<Widget> rows) => Container(
         decoration: BoxDecoration(
           color: Neon.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: Neon.lineBright),
         ),
         clipBehavior: Clip.antiAlias,

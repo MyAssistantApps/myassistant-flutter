@@ -195,7 +195,7 @@ class _QuoteCardsSheetState extends State<_QuoteCardsSheet> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
                       child: SizedBox(width: cardW, height: cardH, child: child),
                     ),
                   );
@@ -236,7 +236,7 @@ class _QuoteCardsSheetState extends State<_QuoteCardsSheet> {
                   style: FilledButton.styleFrom(
                     backgroundColor: Neon.accentFill,
                     foregroundColor: Neon.onAccent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: shareId == null || !ready || _sharing
                       ? null

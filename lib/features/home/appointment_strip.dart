@@ -80,7 +80,7 @@ class _AppointmentStripState extends State<AppointmentStrip> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: tint.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(Icons.event_available_rounded, size: 20, color: tint),
             ),

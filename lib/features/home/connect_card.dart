@@ -34,7 +34,7 @@ class ConnectCard extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   gradient: Neon.gBrand,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(Icons.connect_without_contact_rounded,
                     color: Neon.onBrand, size: 22),
@@ -55,7 +55,7 @@ class ConnectCard extends StatelessWidget {
                         'Leave a message, send an urgent alert or book a time.',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                        style: TextStyle(color: Neon.textLo, fontSize: 12)),
                   ],
                 ),
               ),

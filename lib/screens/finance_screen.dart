@@ -143,7 +143,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     if (items.isEmpty) {
       return NeonEmptyState(
         icon: Icons.account_balance_wallet_rounded,
-        title: 'No finance items yet',
+        title: 'No Finance Items Yet',
         body: 'To add your EMIs, incomes and expenses, use the + button or '
             'tell ${AssistantIdentity.name}: "I have a bike EMI of '
             '₹3,500 at 11 percent".',
@@ -342,11 +342,11 @@ class _AddItemDialogState extends State<_AddItemDialog> {
               TextStyle(color: Neon.textLo, fontSize: NeonType.footnote),
           isDense: true,
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: Neon.lineBright),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: Neon.violet, width: 1.4),
           ),
         ),

@@ -163,7 +163,7 @@ class _ProfessionScreenState extends State<ProfessionScreen> {
                           'call handling around your work. Choose a profession '
                           'or type your own.',
                           style: TextStyle(
-                              color: Neon.textLo, fontSize: 14.5, height: 1.45),
+                              color: Neon.textLo, fontSize: 14, height: 1.45),
                         ),
                         const SizedBox(height: 22),
                       ],
@@ -236,7 +236,7 @@ class _ProfessionScreenState extends State<ProfessionScreen> {
                             'Skip for Now — Personal Use',
                             style: TextStyle(
                                 color: Neon.textLo,
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w500),
                           ),
                         ),
@@ -262,7 +262,7 @@ class _ProfessionScreenState extends State<ProfessionScreen> {
                   color: Neon.textHi, fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text('Optional. Helps your assistant speak to patients accurately.',
-              style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+              style: TextStyle(color: Neon.textDim, fontSize: 12)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -344,7 +344,7 @@ class _SearchField extends StatelessWidget {
       textInputAction: TextInputAction.done,
       maxLength: 80,
       onSubmitted: (_) => onSubmitted(),
-      style: TextStyle(color: Neon.textHi, fontSize: 15.5),
+      style: TextStyle(color: Neon.textHi, fontSize: 15),
       decoration: InputDecoration(
         hintText: 'Search or type your profession',
         counterText: '',
@@ -393,7 +393,7 @@ class _QuickPicks extends StatelessWidget {
                 'Not listed? Type it above. Your assistant understands any '
                 'profession and sets up the right workspace.',
                 style: TextStyle(
-                    color: Neon.textDim, fontSize: 12.5, height: 1.4),
+                    color: Neon.textDim, fontSize: 12, height: 1.4),
               ),
             ),
           ],
@@ -459,7 +459,7 @@ class _Suggestions extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Neon.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Neon.line),
       ),
       clipBehavior: Clip.antiAlias,
@@ -528,7 +528,7 @@ class _SuggestionRow extends StatelessWidget {
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(subtitle,
-                        style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                        style: TextStyle(color: Neon.textDim, fontSize: 12)),
                   ],
                 ],
               ),
@@ -585,7 +585,7 @@ class _ChosenCard extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   gradient: Neon.gBrand,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: Neon.onBrand, size: 22),
               ),
@@ -606,7 +606,7 @@ class _ChosenCard extends StatelessWidget {
                       Text(ws.title,
                           style: TextStyle(
                               color: Neon.violet,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600)),
                     ],
                   ],
@@ -656,7 +656,7 @@ class _SectionLabel extends StatelessWidget {
       text.toUpperCase(),
       style: TextStyle(
           color: Neon.textDim,
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.9),
     );

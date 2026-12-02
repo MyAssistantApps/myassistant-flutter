@@ -255,7 +255,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                     style: NeonType.manrope(17, FontWeight.w800).copyWith(color: Neon.textHi, letterSpacing: -0.3)),
               ),
             ),
-            if (trailing != null) Text(trailing, style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+            if (trailing != null) Text(trailing, style: TextStyle(color: Neon.textDim, fontSize: 12)),
           ],
         ),
       );
@@ -449,7 +449,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                           _ => ' versus ${r.highest!.store}, the highest-priced store',
                         }),
                       ]),
-                      style: TextStyle(color: Neon.textHi, fontSize: 13.5),
+                      style: TextStyle(color: Neon.textHi, fontSize: 13),
                     ),
                   ),
                 ],
@@ -521,7 +521,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(word, style: NeonType.manrope(17, FontWeight.w900).copyWith(color: color, letterSpacing: 1)),
-                      Text(line, style: TextStyle(color: Neon.textHi, fontSize: 12.5)),
+                      Text(line, style: TextStyle(color: Neon.textHi, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -641,7 +641,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                               style: NeonType.manrope(12, FontWeight.w700).copyWith(color: barColor)),
                         if (o.mrp != null && o.offPercent != null)
                           Text('${o.offPercent}% off ${rupees(o.mrp!)}',
-                              style: TextStyle(color: Neon.textDim, fontSize: 11.5)),
+                              style: TextStyle(color: Neon.textDim, fontSize: 12)),
                       ],
                     ),
                   ],
@@ -822,7 +822,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
               if (h.isEmpty) 'No price history found for this product. Set a price alert to track it.',
               if (points.length >= 2) 'The line plots prices recorded by this device on its own checks.',
             ].join(' '),
-            style: TextStyle(color: Neon.textDim, fontSize: 11.5, height: 1.35),
+            style: TextStyle(color: Neon.textDim, fontSize: 12, height: 1.35),
           ),
         ],
       ),
@@ -832,7 +832,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
   Widget _stat(String label, double? v, Color c) => Expanded(
         child: Column(
           children: [
-            Text(label.toUpperCase(), style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10.5)),
+            Text(label.toUpperCase(), style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 11)),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -861,7 +861,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                         children: [
                           if (d.store.isNotEmpty)
                             Text(d.store.toUpperCase(), style: NeonType.eyebrow.copyWith(color: Neon.textDim)),
-                          Text(d.text, style: TextStyle(color: Neon.textHi, fontSize: 13.5, height: 1.35)),
+                          Text(d.text, style: TextStyle(color: Neon.textHi, fontSize: 13, height: 1.35)),
                         ],
                       ),
                     ),
@@ -904,7 +904,7 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                   w == null
                       ? 'Get notified when the price drops to your target.'
                       : 'Checked daily when you open Price Compare.',
-                  style: TextStyle(color: Neon.textLo, fontSize: 12.5, height: 1.35),
+                  style: TextStyle(color: Neon.textLo, fontSize: 12, height: 1.35),
                 ),
               ],
             ),
@@ -1103,7 +1103,7 @@ class _HistoryPainter extends CustomPainter {
 
     void label(String s, Offset at, {bool right = false}) {
       final tp = TextPainter(
-        text: TextSpan(text: s, style: TextStyle(color: text, fontSize: 10.5)),
+        text: TextSpan(text: s, style: TextStyle(color: text, fontSize: 11)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(right ? at.dx - tp.width : at.dx, at.dy));

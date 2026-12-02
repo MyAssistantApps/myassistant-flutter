@@ -247,7 +247,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
               height: 28,
               decoration: BoxDecoration(
                 gradient: Neon.tile(Neon.violet),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
                 boxShadow: Neon.halo(Neon.violet, strength: 0.5),
               ),
               child: Icon(Icons.calendar_month_rounded,
@@ -364,7 +364,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                       height: 10,
                       decoration: BoxDecoration(
                         color: c,
-                        borderRadius: BorderRadius.circular(2.5),
+                        borderRadius: BorderRadius.circular(2),
                         border: Border.all(color: Neon.lineBright, width: 0.5),
                       ),
                     ),
@@ -562,7 +562,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
       return [
         NeonEmptyState(
           icon: Icons.event_available_rounded,
-          title: 'No items scheduled on $label',
+          title: 'No Items Scheduled on $label',
           tone: NeonTone.tip,
         ),
       ];
@@ -671,7 +671,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                 if (items.isEmpty)
                   const NeonEmptyState(
                     icon: Icons.event_available_rounded,
-                    title: 'No items scheduled on this day',
+                    title: 'No Items Scheduled on This Day',
                     tone: NeonTone.tip,
                   )
                 else

@@ -81,7 +81,7 @@ class _AttachmentTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Neon.surfaceHigh,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Neon.lineBright),
       ),
       child: Row(
@@ -383,7 +383,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 onTap: () => _openDocument(doc),
                 semanticLabel: doc.isImage ? 'Photo: ${doc.title}' : null,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: !doc.isImage
                       // Not a picture: its type's glyph and title, not
                       // an Image.network that can only fail.

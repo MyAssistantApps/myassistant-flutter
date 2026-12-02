@@ -333,7 +333,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: Neon.error.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             children: [
@@ -360,7 +360,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             _agree = !_agree;
                             if (_agree) _error = null;
                           }),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -502,19 +502,56 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-/// Simple multicolour "G" so we don't ship a copyrighted asset.
+/// Google's "G" in its four colours, drawn here so no image file is
+/// shipped (owner, 2026-12-02: the real mark, not a typed letter).
 class _GoogleG extends StatelessWidget {
   const _GoogleG();
 
   @override
-  Widget build(BuildContext context) {
-    return const Text(
-      'G',
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
-        color: Color(0xFF4285F4),
-      ),
-    );
+  Widget build(BuildContext context) => const SizedBox(
+      width: 20,
+      height: 20,
+      child: CustomPaint(painter: GoogleGPainter()));
+}
+
+@visibleForTesting
+class GoogleGPainter extends CustomPainter {
+  const GoogleGPainter();
+
+  // (start, sweep, colour) in degrees, clockwise from 3 o'clock: blue from
+  // the bar down, green along the bottom, yellow up the left, red across
+  // the top, stopping short of the bar to leave the G's opening.
+  static const arcs = <(double, double, int)>[
+    (0, 45, 0xFF4285F4),
+    (45, 100, 0xFF34A853),
+    (145, 60, 0xFFFBBC05),
+    (205, 110, 0xFFEA4335),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.shortestSide;
+    final stroke = w * 0.2;
+    final rect = Rect.fromCircle(
+        center: size.center(Offset.zero), radius: (w - stroke) / 2);
+    const rad = 3.141592653589793 / 180;
+    for (final (start, sweep, color) in arcs) {
+      canvas.drawArc(
+          rect,
+          start * rad,
+          sweep * rad,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke
+            ..color = Color(color));
+    }
+    // The bar: from the centre to the right edge.
+    canvas.drawRect(
+        Rect.fromLTWH(w / 2, w / 2 - stroke / 2, w / 2, stroke),
+        Paint()..color = const Color(0xFF4285F4));
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
