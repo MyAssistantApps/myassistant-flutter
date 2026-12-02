@@ -34,8 +34,10 @@ class BargeInDetector {
   BargeInDetector({
     this.echoMargin = 2.5,
     this.speechMargin = 1.6,
-    this.holdMs = 380,
+    this.holdMs = 480,
     this.warmupMs = 800,
+    this.steadyMs = 2400,
+    this.steadyMargin = 2.2,
     this.minEcho = 0.03,
     this.historyFrames = 48,
     this.percentile = 0.9,
@@ -53,6 +55,16 @@ class BargeInDetector {
   /// How much of her voice must be heard before this phone's leak is known.
   final int warmupMs;
 
+  /// A STEADY SOUND IS NOT THE OWNER (the client, 2026-12-02: "only for
+  /// his voice it should interrupt, not for each and every fan sound").
+  /// A fan, an air conditioner or traffic that began after the room was
+  /// learnt sat above the bar for good, so every reply was cut at its
+  /// first word. The quietest the microphone has been over the last
+  /// [steadyMs] is what the room itself puts there (speech has gaps, a
+  /// fan has none), and the owner must be [steadyMargin] times above it.
+  final int steadyMs;
+  final double steadyMargin;
+
   /// Her level (plain RMS) below which she is between words: the leak is
   /// only learnt while she is clearly audible, or the room's noise divided
   /// by almost nothing would pass for an enormous leak.
@@ -67,6 +79,8 @@ class BargeInDetector {
   final double percentile;
 
   final _ratios = ListQueue<double>();
+  final _recent = ListQueue<(double, int)>();
+  int _recentMs = 0;
   int _heardMs = 0;
   int _runMs = 0;
   bool _forgiven = false;
@@ -83,6 +97,25 @@ class BargeInDetector {
     return s[i];
   }
 
+  /// What the room alone is putting into the microphone right now: the
+  /// quietest frame of the last [steadyMs]. 0 until half of that is heard.
+  double get steady {
+    if (_recentMs < steadyMs ~/ 2) return 0;
+    var low = double.infinity;
+    for (final (level, _) in _recent) {
+      if (level < low) low = level;
+    }
+    return low.isFinite ? low : 0;
+  }
+
+  void _note(double mic, int ms) {
+    _recent.add((mic, ms));
+    _recentMs += ms;
+    while (_recentMs - _recent.first.$2 >= steadyMs) {
+      _recentMs -= _recent.removeFirst().$2;
+    }
+  }
+
   /// True once this phone's leak has been measured.
   bool get warm => _heardMs >= warmupMs;
 
@@ -97,6 +130,8 @@ class BargeInDetector {
   /// Forgets the phone as well (tests; a changed audio route).
   void forget() {
     _ratios.clear();
+    _recent.clear();
+    _recentMs = 0;
     _heardMs = 0;
     resetRun();
   }
@@ -130,9 +165,12 @@ class BargeInDetector {
     required int ms,
   }) {
     final c = coupling;
+    // Against the room as it was BEFORE this frame, then the frame joins it.
+    final room = steady * steadyMargin;
+    _note(mic, ms);
     final bar = math.max(
-      speechBar * speechMargin,
-      floor + c * echo * echoMargin,
+      room,
+      math.max(speechBar * speechMargin, floor + c * echo * echoMargin),
     );
     if (warm && mic > bar) {
       _runMs += ms;
