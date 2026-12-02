@@ -465,7 +465,7 @@ class AssistantEngine extends ChangeNotifier {
   }
 
   /// RENAMED (owner, 2026-11-22: renamed to Saanvi, the voice still said
-  /// "My name is Maya"). A voice session warmed before the rename carries
+  /// "My name is Aira"). A voice session warmed before the rename carries
   /// the old name in its instruction, and the cached greeting may say it:
   /// both are let go so the next tap connects with the new name. In the
   /// middle of a conversation (renamed by voice) it waits for the end.
@@ -3303,7 +3303,7 @@ class AssistantEngine extends ChangeNotifier {
         break;
 
       case 'assistant_renamed':
-        // "Your name is Maya now" — the app renames itself instantly,
+        // "Your name is Aira now" — the app renames itself instantly,
         // every screen at once. The spoken confirmation already happened.
         final newName = (e['name'] as String?)?.trim();
         if (newName != null && newName.isNotEmpty) {

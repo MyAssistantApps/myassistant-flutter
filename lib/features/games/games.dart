@@ -515,7 +515,7 @@ String? ticWinner(List<String?> b) {
 
 /// Aira's move: win if she can, block if she must, else centre, a corner,
 /// anything — and now and then a plain random move, so she can be beaten.
-int mayaMove(List<String?> b, math.Random rand, {double slip = 0.15}) {
+int assistantMove(List<String?> b, math.Random rand, {double slip = 0.15}) {
   final free = [
     for (var i = 0; i < 9; i++)
       if (b[i] == null) i
@@ -545,7 +545,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
   late final math.Random _rand = math.Random(widget.seed);
   List<String?> _b = List.filled(9, null);
   bool _thinking = false;
-  int _you = 0, _maya = 0, _draws = 0;
+  int _you = 0, _theirs = 0, _draws = 0;
 
   void _reset() => setState(() => _b = List.filled(9, null));
 
@@ -558,7 +558,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
     setState(() {
-      _b[mayaMove(_b, _rand)] = 'O';
+      _b[assistantMove(_b, _rand)] = 'O';
       _thinking = false;
     });
     _end();
@@ -569,7 +569,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
     if (w == null) return false;
     setState(() {
       if (w == 'X') _you++;
-      if (w == 'O') _maya++;
+      if (w == 'O') _theirs++;
       if (w == 'draw') _draws++;
     });
     HapticFeedback.mediumImpact();
@@ -597,7 +597,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
                 children: [
                   _stat('you', '$_you'),
                   _stat('draws', '$_draws'),
-                  _stat('Aira', '$_maya')
+                  _stat('Aira', '$_theirs')
                 ],
               ),
               const SizedBox(height: 18),

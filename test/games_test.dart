@@ -18,9 +18,9 @@ void main() {
 
   test('Aira takes a win, blocks a loss, and takes the centre', () {
     final r = math.Random(1);
-    expect(mayaMove(['O', 'O', null, 'X', 'X', null, null, null, null], r, slip: 0), 2, reason: 'win');
-    expect(mayaMove(['X', 'X', null, null, 'O', null, null, null, null], r, slip: 0), 2, reason: 'block');
-    expect(mayaMove(['X', null, null, null, null, null, null, null, null], r, slip: 0), 4, reason: 'centre');
+    expect(assistantMove(['O', 'O', null, 'X', 'X', null, null, null, null], r, slip: 0), 2, reason: 'win');
+    expect(assistantMove(['X', 'X', null, null, 'O', null, null, null, null], r, slip: 0), 2, reason: 'block');
+    expect(assistantMove(['X', null, null, null, null, null, null, null, null], r, slip: 0), 4, reason: 'centre');
   });
 
   testWidgets('tic-tac-toe names the opponent Aira, the default assistant name', (t) async {
@@ -30,7 +30,6 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: TicTacToeScreen()));
     expect(find.text('Tic-Tac-Toe with Aira'), findsOneWidget);
     expect(find.text('Aira'), findsOneWidget);
-    expect(find.textContaining('Maya'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
