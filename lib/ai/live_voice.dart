@@ -308,6 +308,21 @@ final class LiveCorrected extends LiveEvent {
   final String text;
 }
 
+/// THE MANAGER ANSWERS (owner, 2026-12-02: "call a manager … the voice
+/// should change"). hand_to_manager came back with his answer ([line]),
+/// made on the server by the strong model: the app says it in HIS voice
+/// ([voice], the other gender to the assistant's) and completes [done]
+/// with whether it was said. Until then Live is told nothing, so the
+/// assistant cannot talk over him.
+final class LiveManager extends LiveEvent {
+  const LiveManager(
+      {required this.line, required this.voice, required this.label, required this.done});
+  final String line;
+  final String voice;
+  final String label;
+  final Completer<bool> done;
+}
+
 /// Live could not answer: the cascade takes over. [words]: the owner's
 /// question, still unanswered — the cascade answers it (only when no tool
 /// ran, so nothing is ever done twice). [line]: something to say instead
@@ -586,6 +601,10 @@ class LiveVoice {
   int _turns = 0;
   int _stalls = 0;
   bool _dropOutput = false;
+
+  /// The Manager is speaking (through the app's own speech, in his voice):
+  /// Live hears silence meanwhile, never his words as the owner's.
+  bool _managerHold = false;
   final _cancelledIds = <String>{};
   Timer? _watch;
   Timer? _idle;
@@ -1176,6 +1195,10 @@ class LiveVoice {
     final ms = MicStream.msOf(c);
     final now = _now();
     _lastFrameUs = now;
+    if (_managerHold) {
+      _send(Uint8List(c.length));
+      return;
+    }
     if (_bargedIn && !_player.playing) _bargedIn = false;
     if (!_player.playing || _bargedIn) {
       _wasPlaying = false;
@@ -1842,6 +1865,9 @@ class LiveVoice {
         };
       }
       if (id != null && _cancelledIds.contains(id)) return null;
+      if (c.name == managerTool && answer['ok'] == true) {
+        answer = await _managerAnswers(answer);
+      }
       return FunctionResponse(c.name, answer, id: id);
     }
 
@@ -1866,6 +1892,56 @@ class LiveVoice {
     if (responses.isNotEmpty) session.sendToolResponses(responses);
     if (!t.finished && !t.spoke) _armWatch(timeouts.afterTool);
   }
+
+  /// The server tool that hands the owner to the Manager.
+  static const managerTool = 'hand_to_manager';
+
+  /// How long the Manager may take to say his answer.
+  static const managerSpeaks = Duration(seconds: 90);
+
+  /// The Manager's answer is said by the app in his own voice BEFORE Live
+  /// is given the tool's result, so the assistant carries on only once he
+  /// has finished. Not said (muted speech failed, nobody listening): Live
+  /// is told to say it herself.
+  Future<Map<String, Object?>> _managerAnswers(Map<String, Object?> answer) async {
+    final m = managerOf(answer);
+    if (m == null) return answer;
+    final done = Completer<bool>();
+    _managerHold = true;
+    AppLog.add('live', 'the Manager answers (${m.voice}, ${m.line.length} chars)');
+    var said = false;
+    try {
+      _emit(LiveManager(line: m.line, voice: m.voice, label: m.label, done: done));
+      said = await done.future.timeout(managerSpeaks, onTimeout: () => false);
+    } finally {
+      _managerHold = false;
+    }
+    return said ? answer : notHeard(answer);
+  }
+
+  /// The Manager's words, voice and name in what hand_to_manager answered;
+  /// null when it carries none (an older server, or a refusal).
+  static ({String line, String voice, String label})? managerOf(
+      Map<String, Object?> answer) {
+    final line = '${answer['result'] ?? ''}'.trim();
+    final data = answer['data'];
+    final m = data is Map ? data['manager'] : null;
+    if (answer['ok'] != true || line.isEmpty || m is! Map) return null;
+    final label = '${m['label'] ?? ''}'.trim();
+    return (
+      line: line,
+      voice: '${m['voice'] ?? ''}'.trim(),
+      label: label.isEmpty ? 'Manager' : label,
+    );
+  }
+
+  /// [answer] for Live when the Manager's words were not said aloud: the
+  /// assistant says them herself, never "do not repeat it".
+  static Map<String, Object?> notHeard(Map<String, Object?> answer) => {
+        ...answer,
+        'note': 'The Manager could not be heard on this phone. Say his answer '
+            'to the owner yourself now, beginning with: My manager says.',
+      };
 
   // ------------------------------------------------------------ turn over
 

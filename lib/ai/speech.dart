@@ -249,9 +249,12 @@ class SpeechEngine {
 
   /// A reply to speak as it is written: see [SpeechStream]. [style] is its
   /// tone ("bright and sunny"); without one, the configured default.
-  SpeechStream open({String? style}) {
+  /// [voice] is another voice for this reply only (the Manager's); null is
+  /// the assistant's own.
+  SpeechStream open({String? style, String? voice}) {
     final given = (style ?? '').trim();
-    final s = SpeechStream._(this, given.isNotEmpty ? given : _config().models.ttsStyle, _generation);
+    final s = SpeechStream._(this, given.isNotEmpty ? given : _config().models.ttsStyle, _generation,
+        voice: (voice ?? '').trim().isEmpty ? null : voice!.trim());
     _open.add(s);
     s._done.future.whenComplete(() => _open.remove(s));
     return s;
@@ -262,8 +265,8 @@ class SpeechEngine {
 
   /// Each sentence's audio, in order, as it streams in; a sentence that
   /// cannot be made is skipped.
-  Stream<SpeechChunk> synthesizeChunks(String text, {String? style}) {
-    final s = open(style: style);
+  Stream<SpeechChunk> synthesizeChunks(String text, {String? style, String? voice}) {
+    final s = open(style: style, voice: voice);
     for (final p in pieces(forSpeech(text))) {
       s.add(p);
     }
@@ -328,7 +331,11 @@ class _Part {
 /// sink as soon as it exists and the sentences before it have been handed
 /// over, with no gap between them. [cancel] drops everything.
 class SpeechStream {
-  SpeechStream._(this._engine, this.style, this._generation);
+  SpeechStream._(this._engine, this.style, this._generation, {this.voice});
+
+  /// Another voice for this reply only (the Manager's); null is the
+  /// assistant's own, or her current role's.
+  final String? voice;
 
   final SpeechEngine _engine;
 
@@ -457,7 +464,7 @@ class SpeechStream {
           generationConfig: GenerationConfig(
             responseModalities: [ResponseModalities.audio],
             speechConfig: SpeechConfig(
-              voiceName: AssistantRole.voiceOr(cfg.models.ttsVoice),
+              voiceName: voice ?? AssistantRole.voiceOr(cfg.models.ttsVoice),
               languageCode: SpeechEngine.languageFor(p.text, cfg.models.ttsLanguage),
             ),
           ),
