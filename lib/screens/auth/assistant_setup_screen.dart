@@ -14,12 +14,10 @@ import '../../services/api_service.dart';
 import '../../services/assistant_identity.dart';
 import '../../services/auth_service.dart';
 import '../../services/persona.dart';
+import '../../features/home/get_started_card.dart';
 import '../../shell/home_shell.dart';
 import '../splash_screen.dart';
-import 'guide_screen.dart';
 import 'permissions_screen.dart';
-import 'profession_screen.dart';
-import 'welcome_screen.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
 ///  NAME YOUR ASSISTANT — the last step of registration.
@@ -43,29 +41,17 @@ class AssistantSetupGate extends StatefulWidget {
 
 class _AssistantSetupGateState extends State<AssistantSetupGate> {
   static const _doneKey = 'assistant_named_v1';
-  static const _welcomeKey = 'welcomed_v1';
   bool? _needed;
 
-  /// "What do you do?" — asked before naming, once per account. Decides
-  /// which workspaces exist (Clinic for doctors). Accounts created before
-  /// this step existed get it once too, on their next launch.
-  bool _personaNeeded = false;
-
-
-  /// Permission gate: false until the MICROPHONE is granted — the one the
-  /// app cannot work without (see permissions_screen.dart). Checked on
-  /// every launch, so revoking it brings the gate back; the recommended
-  /// ones never lock the user out.
+  /// Permission gate: false until the MICROPHONE is granted or the user
+  /// chose to type (see permissions_screen.dart). Checked on every launch,
+  /// so revoking it brings the step back.
   bool _permsOk = false;
 
-  /// One welcome moment per INSTALL: brand-new accounts get it after the
-  /// naming step; a returning account on a fresh install gets it right
-  /// after sign-in (a reinstall that lands silently on the dashboard read
-  /// as broken).
-  bool _celebrate = false;
-
-  /// The quick guide that follows the celebration, skippable throughout.
-  bool _guide = false;
+  // THREE STEPS, THEN HOME (owner, 2026-12-02: a quicker first minute).
+  // "What do you do?", the welcome screen and the four-slide guide used to
+  // follow; the profession is now a row on Home's Get Started card, and a
+  // new account is greeted there by its welcome gift and a first task.
 
   @override
   void initState() {
@@ -90,27 +76,17 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
   Future<void> _check() async {
     bool needed = false;
     bool unknown = false;
-    bool welcomed = false;
-    bool personaNeeded = false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      welcomed = prefs.getBool(_welcomeKey) == true;
       // The cached session may predate the persona field — ask the server
       // before concluding it was never chosen. Offline → don't block.
       Map<String, dynamic>? p;
       if (!Persona.isChosen) {
         p = await ApiService.getJson('/profile/full');
         final server = ((p?['user'] as Map?)?['persona'] as String?) ?? '';
-        if (server.isNotEmpty) {
-          AuthService.instance.applyPersona(server);
-        } else {
-          // Only ask when the server actually stores a profession: an older
-          // backend has no `persona` field, and asking there would trap the
-          // user on a step that can never save. They are asked once the
-          // backend supports it.
-          final supported = (p?['user'] as Map?)?.containsKey('persona') ?? false;
-          personaNeeded = p != null && supported;
-        }
+        // Never asked here any more: an account without a profession is
+        // offered it on Home (Get Started).
+        if (server.isNotEmpty) AuthService.instance.applyPersona(server);
       }
       if (prefs.getBool(_doneKey) == true) {
         needed = false;
@@ -141,20 +117,9 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
     if (mounted) {
       setState(() {
         _needed = needed;
-        _personaNeeded = personaNeeded;
         _permsOk = permsOk;
-        // Returning account, fresh install → welcome now (naming flow
-        // handles its own celebration through _markDone).
-        _celebrate = !needed && !welcomed;
       });
     }
-  }
-
-  Future<void> _markWelcomed() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_welcomeKey, true);
-    } catch (_) {}
   }
 
   Future<void> _markDone() async {
@@ -162,37 +127,19 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_doneKey, true);
     } catch (_) {}
-    if (mounted) {
-      setState(() {
-        _needed = false;
-        _celebrate = true; // fresh onboarding → one welcome moment
-      });
-    }
+    // A new account: Home offers it a first task.
+    await GetStarted.markFresh();
+    if (mounted) setState(() => _needed = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_needed != null && _personaNeeded) {
-      // The photo step no longer follows (owner, 2026-12-02: a quicker
-      // registration). The photo is added from the card on Home instead.
-      return ProfessionScreen(onDone: () => setState(() => _personaNeeded = false));
-    }
     return switch (_needed) {
       null => const SplashScreen(),
       true => AssistantSetupScreen(onDone: _markDone),
       false => !_permsOk
           ? PermissionsScreen(onDone: () => setState(() => _permsOk = true))
-          : _celebrate
-              ? WelcomeScreen(onDone: () {
-                  _markWelcomed();
-                  setState(() {
-                    _celebrate = false;
-                    _guide = true;
-                  });
-                })
-              : _guide
-                  ? GuideScreen(onDone: () => setState(() => _guide = false))
-                  : const RewardWatcher(child: HomeShell()),
+          : const RewardWatcher(child: HomeShell()),
     };
   }
 }
@@ -287,7 +234,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                   Text(
                     'Name Your Assistant',
                     style: GoogleFonts.interTight(
-                      fontSize: 26,
+                      fontSize: NeonType.title2,
                       fontWeight: FontWeight.w700,
                       color: Neon.textHi,
                       letterSpacing: -0.5,
@@ -295,11 +242,11 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Select any name you prefer. This is the assistant you will be '
-                    'speaking with. You can rename it at any time by '
-                    'telling it so.',
+                    'This is who you will be talking to.',
                     style: TextStyle(
-                        color: Neon.textLo, fontSize: 15, height: 1.45),
+                        color: Neon.textLo,
+                        fontSize: NeonType.callout,
+                        height: 1.45),
                   ),
                   const SizedBox(height: 26),
                   TextField(
@@ -335,18 +282,11 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Assistant Language',
+                    'Language',
                     style: TextStyle(
                         color: Neon.textHi,
-                        fontSize: 15,
+                        fontSize: NeonType.callout,
                         fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Your assistant greets and speaks in this language. '
-                    'You can change it at any time by asking.',
-                    style: TextStyle(
-                        color: Neon.textLo, fontSize: NeonType.footnote),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -382,7 +322,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                         halo: 0.35,
                         rimWidth: 1.4,
                         radius: Neon.rMd,
-                        padding: const EdgeInsets.all(12.6),
+                        padding: const EdgeInsets.all(Neon.s3),
                         child: Row(
                           children: [
                             Icon(Icons.graphic_eq_rounded,
@@ -390,10 +330,10 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                '“Hello, I am $n. How may I assist you today?”',
+                                '“Hello, I am $n. What can I do for you?”',
                                 style: TextStyle(
                                     color: Neon.textLo,
-                                    fontSize: 14,
+                                    fontSize: NeonType.body,
                                     fontStyle: FontStyle.italic,
                                     height: 1.35),
                               ),
@@ -406,7 +346,8 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                   if (_error != null) ...[
                     const SizedBox(height: 14),
                     Text(_error!,
-                        style: TextStyle(color: Neon.errorInk, fontSize: 13)),
+                        style: TextStyle(
+                            color: Neon.errorInk, fontSize: NeonType.footnote)),
                   ],
                   const SizedBox(height: 24),
                   GlowCta(
@@ -420,7 +361,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                   // everywhere and reads broken. Naming is mandatory —
                   // renaming later by voice stays free.
                   Text(
-                    'Required. You can rename it at any time.',
+                    'You can change the name and the language later.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         color: Neon.textLo, fontSize: NeonType.caption),

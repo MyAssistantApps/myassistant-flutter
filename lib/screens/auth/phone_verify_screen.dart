@@ -314,7 +314,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Neon.error.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
@@ -400,7 +400,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                         foregroundColor: Neon.textHi,
                         side: BorderSide(color: Neon.textLo.withValues(alpha: 0.5)),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text('Skip Verification',
                           style: TextStyle(fontWeight: FontWeight.w600)),

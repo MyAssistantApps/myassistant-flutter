@@ -8,6 +8,7 @@ import '../design/neon_tokens.dart';
 import 'clients_screen.dart';
 import 'listing/my_listing_screen.dart';
 import 'listing/nearby_pros_screen.dart';
+import '../services/assistant_identity.dart';
 import '../services/persona.dart';
 import 'connected_apps_screen.dart';
 import 'calendar_screen.dart';
@@ -328,7 +329,7 @@ class _HubScreenState extends State<HubScreen> {
               (c) => const QuickMathsScreen(),
             ),
             _Row(
-              'Tic-Tac-Toe with Aira',
+              'Tic-Tac-Toe with ${AssistantIdentity.name}',
               'Three in a row against a strong opponent',
               Icons.tag_rounded,
               Neon.accentD,

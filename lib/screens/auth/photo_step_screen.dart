@@ -214,7 +214,7 @@ class _PhotoStepScreenState extends State<PhotoStepScreen> {
             Expanded(
                 child: Text(t,
                     style: TextStyle(
-                        color: Neon.textLo, fontSize: 13.5, height: 1.4))),
+                        color: Neon.textLo, fontSize: 13, height: 1.4))),
           ]),
         );
     final ok = await showAppSheet<bool>(
@@ -294,7 +294,7 @@ class _PhotoStepScreenState extends State<PhotoStepScreen> {
                             ? 'Your professional headshot is ready. Compare it with your original and choose the one you prefer.'
                             : 'It appears on your assistant card on Home. We can turn a clear selfie into a studio-quality professional headshot.',
                         style: TextStyle(
-                            color: Neon.textLo, fontSize: 14.5, height: 1.45),
+                            color: Neon.textLo, fontSize: 14, height: 1.45),
                       ),
                       const SizedBox(height: 20),
                       if (done) ...[
@@ -357,7 +357,7 @@ class _PhotoStepScreenState extends State<PhotoStepScreen> {
       onPressed: busy ? null : widget.onDone,
       child: Text(widget.editing ? 'Cancel' : 'Skip for Now',
           style: TextStyle(
-              color: Neon.textLo, fontSize: 13.5, fontWeight: FontWeight.w500)),
+              color: Neon.textLo, fontSize: 13, fontWeight: FontWeight.w500)),
     );
     if (!has) {
       return [
@@ -379,7 +379,7 @@ class _PhotoStepScreenState extends State<PhotoStepScreen> {
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: busy ? null : _use,
           child: _saving
@@ -529,7 +529,7 @@ class _PhotoFrame extends StatelessWidget {
                             Text(badge!,
                                 style: TextStyle(
                                     color: Neon.onBrand,
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700)),
                           ]),
                         ),
@@ -563,7 +563,7 @@ class _PhotoFrame extends StatelessWidget {
                   color: Neon.textHi, fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text('Face and shoulders, in good light',
-              style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+              style: TextStyle(color: Neon.textDim, fontSize: 12)),
         ],
       );
 
@@ -580,7 +580,7 @@ class _PhotoFrame extends StatelessWidget {
             const SizedBox(height: 4),
             Text('This takes about 30 seconds',
                 style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5)),
+                    color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
           ],
         ),
       );
