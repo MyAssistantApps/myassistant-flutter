@@ -6,7 +6,7 @@ void main() {
   test('a tone note or closing tag at the END is never shown (2026-11-01)', () {
     for (final raw in [
       'Hello Sir! What can I do for you?</tone: warm and reassuring>',
-      'My name is Maya.</tone:>',
+      'My name is Aira.</tone:>',
       '<tone: warm> Hello Sir! What can I do for you? <tone: bright>',
     ]) {
       final shown = SpeechMarkup.parse(raw).display;

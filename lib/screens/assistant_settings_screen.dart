@@ -36,7 +36,7 @@ import '../features/widgets/widget_picker.dart';
 ///  ASSISTANT SETTINGS — how the assistant sounds and looks, plus the
 ///  user's standing rules.
 ///
-///  The name: tap the top card to type one, or just say "your name is Maya
+///  The name: tap the top card to type one, or just say "your name is Aira
 ///  from now on" (owner, 2026-11-22). Everything else on this page saves
 ///  the moment it's tapped; there is no Save button to forget.
 /// ─────────────────────────────────────────────────────────────────────────

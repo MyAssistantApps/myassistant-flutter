@@ -158,7 +158,7 @@ const double _pulsePush = 0.065;
 
 /// The words in the disc for the assistant's [name]: "My Assistant" until
 /// the owner has named it (the neutral default, the same rule the splash
-/// uses), and the name he chose after that — the "Maya" on the You tab.
+/// uses), and the name he chose after that — the "Aira" on the You tab.
 String orbLabelFor(String name) {
   final n = name.trim();
   return n.isEmpty || n == AssistantIdentity.fallback ? 'My Assistant' : n;

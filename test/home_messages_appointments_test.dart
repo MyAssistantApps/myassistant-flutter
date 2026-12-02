@@ -6,7 +6,7 @@ import 'package:myassistant/models/brief.dart';
 void main() {
   group('messages on Home', () {
     test('labels from older servers are removed', () {
-      expect(cleanMessageText('(Call with your assistant Maya) The caller wants a call.'),
+      expect(cleanMessageText('(Call with your assistant Aira) The caller wants a call.'),
           'The caller wants a call.');
       expect(cleanMessageText('[URGENT] (Left with your assistant Nova) Server down'),
           'Server down');
