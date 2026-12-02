@@ -51,6 +51,63 @@ void main() {
     expect(ownerOverHer(d, 500), isTrue);
   });
 
+  group('a steady sound is not the owner (client, 2026-12-02: "not for each and every fan sound")', () {
+    /// [ms] of her voice with a fan running: the fan alone in the gaps
+    /// between her words, the fan plus her echo on them.
+    bool herVoiceWithFan(BargeInDetector d, int ms, {double fan = 0.12}) {
+      var any = false;
+      for (var t = 0; t < ms; t += frame) {
+        final word = (t ~/ 200).isEven;
+        any |= d.feed(
+            mic: fan + (word ? 0.06 : 0),
+            echo: word ? 0.2 : 0.0,
+            floor: floor,
+            speechBar: speechBar,
+            ms: frame);
+      }
+      return any;
+    }
+
+    test('a fan that started after the room was learnt never stops her', () {
+      final d = BargeInDetector();
+      herVoice(d, 2000);
+      // The fan is four times the speech bar and far above her echo: the
+      // old check took every frame of it for the owner.
+      expect(herVoiceWithFan(d, 8000), isFalse);
+      expect(d.steady, closeTo(0.12, 0.001));
+    });
+
+    test('the owner speaking over the fan still stops her', () {
+      final d = BargeInDetector();
+      herVoice(d, 2000);
+      expect(herVoiceWithFan(d, 4000), isFalse);
+      expect(ownerOverHer(d, 600), isTrue);
+    });
+
+    test('in a quiet room his ordinary voice is enough, as before', () {
+      final d = BargeInDetector();
+      herVoice(d, 3000);
+      var any = false;
+      for (var t = 0; t < 600; t += frame) {
+        any |= d.feed(mic: 0.2, echo: 0.2, floor: floor, speechBar: speechBar, ms: frame);
+      }
+      expect(any, isTrue);
+    });
+  });
+
+  group('what a search found is said, not "Done."', () {
+    test('a short finding is said whole', () {
+      expect(LiveVoice.spokenPart('  He practises at  Leeds. '), 'He practises at Leeds.');
+    });
+
+    test('a long one stops at the end of a sentence', () {
+      final long = List.filled(30, 'He is a consultant surgeon in Leeds.').join(' ');
+      final said = LiveVoice.spokenPart(long);
+      expect(said.length, lessThanOrEqualTo(420));
+      expect(said.endsWith('Leeds.'), isTrue);
+    });
+  });
+
   test('before it knows this phone\'s echo, nothing counts', () {
     final d = BargeInDetector();
     expect(ownerOverHer(d, 1000), isFalse, reason: 'not warm yet');

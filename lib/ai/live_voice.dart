@@ -1682,7 +1682,25 @@ class LiveVoice {
   static String _toolLine(_LiveTurn t) {
     final log = t.tools?.toolLog ?? const [];
     final ok = log.isNotEmpty && log.every((e) => e['ok'] == true);
-    return ok ? 'Done.' : "I was unable to complete that.";
+    if (!ok) return "I was unable to complete that.";
+    // WHAT IT FOUND, NOT "DONE." (the client, 2026-12-02: he asked about a
+    // doctor five times; the search had the answer each time and all he
+    // heard was "Done."). The last tool's own words, kept short.
+    for (final e in log.reversed) {
+      final found = e['speak'];
+      if (found is String && found.trim().isNotEmpty) return spokenPart(found);
+    }
+    return 'Done.';
+  }
+
+  /// The opening of what a tool found, short enough to say aloud: whole
+  /// sentences up to about [max] characters.
+  static String spokenPart(String found, {int max = 420}) {
+    final text = found.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (text.length <= max) return text;
+    final cut = text.substring(0, max);
+    final end = cut.lastIndexOf(RegExp(r'[.!?।] '));
+    return end > 80 ? cut.substring(0, end + 1) : '${cut.trimRight()}…';
   }
 
   /// No word from her in [after]: the turn is handed on.
@@ -1914,7 +1932,7 @@ class LiveVoice {
         turnId: tid,
         user: user,
         reply: reply,
-        tools: t.tools?.toolLog ?? const [],
+        tools: toolLogForServer(t.tools?.toolLog ?? const []),
         latency: t.latency(),
         cutOffAfter: t.interrupted ? (t.cutOffAfter ?? 0) : null,
         timeout: timeouts.record,

@@ -659,7 +659,7 @@ class AssistantBrain {
           user: words,
           reply: reply,
           engine: engine.name,
-          tools: toolLog,
+          tools: toolLogForServer(toolLog),
           latencyMs: latencyMs,
           mode: mode.name,
           timeout: timeouts.record,
@@ -1026,6 +1026,10 @@ class AssistantBrain {
     // token was sent and refused ("approval not accepted"): a new question.
     final ran = res.ok && !res.needsConfirmation;
     final log = <String, Object?>{'name': name, 'ok': ran};
+    // What the tool found, in words: said for her when the fast voice
+    // never says it (live_voice.dart). Kept on the phone, never sent.
+    final found = (res.speak ?? '').trim();
+    if (ran && found.isNotEmpty) log['speak'] = found;
     toolLog.add(log);
     if (res.needsConfirmation) _askLater(t, name, args, res);
     var answer = res.toFunctionResponse();
@@ -1245,6 +1249,16 @@ class _VoiceFeed {
     return probe.length == pieces.length + 1 && probe[pieces.length - 1] == pieces.last;
   }
 }
+
+/// The tool log as the server is told it: without what a tool found
+/// ('speak'), which stays on the phone.
+List<Map<String, Object?>> toolLogForServer(List<Map<String, Object?>> log) => [
+      for (final e in log)
+        {
+          for (final k in e.keys)
+            if (k != 'speak') k: e[k]
+        }
+    ];
 
 /// The tool side of one Live turn ([AssistantBrain.openToolTurn]):
 /// what the Live model calls runs here exactly as in a cascade turn.
