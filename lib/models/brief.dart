@@ -292,7 +292,7 @@ class DateItem {
 }
 
 /// A message as people should read it: without the "[URGENT]" marker or
-/// the "(Call with your assistant Maya)" / "(Left with your assistant …)"
+/// the "(Call with your assistant Aira)" / "(Left with your assistant …)"
 /// labels older servers put in front (owner, 2026-11-21: "I don't need
 /// that text").
 String cleanMessageText(String raw) => raw

@@ -211,7 +211,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
   bool _busy = false;
   String? _error;
 
-  static const _suggestions = ['Maya', 'Aarav', 'Zara', 'Dev', 'Ira', 'Nova'];
+  static const _suggestions = ['Aira', 'Aarav', 'Zara', 'Dev', 'Ira', 'Nova'];
 
   /// The assistant greets and speaks in this language from the very first
   /// conversation, until the user asks it to switch (by voice).
@@ -311,7 +311,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
                     onSubmitted: (_) => _save(),
                     decoration: const InputDecoration(
                       labelText: 'Assistant Name',
-                      hintText: 'e.g. Maya',
+                      hintText: 'e.g. Aira',
                       counterText: '',
                       prefixIcon: Icon(Icons.badge_outlined),
                     ),

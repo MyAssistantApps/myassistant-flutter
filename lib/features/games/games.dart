@@ -12,7 +12,7 @@ import '../../design/neon_tokens.dart';
 /// THE GAMES HUB (client, 2026-11-01: "add a Games section within the Hubs,
 /// lightweight casual games users can play directly within the app").
 /// Three short games of our own, offline, in the app's colours: memory
-/// pairs, a 60-second maths sprint, and tic-tac-toe against Maya. Each
+/// pairs, a 60-second maths sprint, and tic-tac-toe against Aira. Each
 /// keeps its best result on the phone.
 
 /// The best result a game keeps, lower-is-better or higher-is-better.
@@ -513,7 +513,7 @@ String? ticWinner(List<String?> b) {
   return b.every((c) => c != null) ? 'draw' : null;
 }
 
-/// Maya's move: win if she can, block if she must, else centre, a corner,
+/// Aira's move: win if she can, block if she must, else centre, a corner,
 /// anything — and now and then a plain random move, so she can be beaten.
 int mayaMove(List<String?> b, math.Random rand, {double slip = 0.15}) {
   final free = [
@@ -581,12 +581,12 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
     final w = ticWinner(_b);
     final line = switch (w) {
       'X' => 'You have won.',
-      'O' => 'Maya wins this round.',
+      'O' => 'Aira wins this round.',
       'draw' => "It is a draw.",
-      _ => _thinking ? 'Maya is thinking…' : 'Your move. You are X.',
+      _ => _thinking ? 'Aira is thinking…' : 'Your move. You are X.',
     };
     return NeonScaffold(
-      appBar: appleAppBar(context, 'Tic-Tac-Toe with Maya'),
+      appBar: appleAppBar(context, 'Tic-Tac-Toe with Aira'),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -597,7 +597,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
                 children: [
                   _stat('you', '$_you'),
                   _stat('draws', '$_draws'),
-                  _stat('Maya', '$_maya')
+                  _stat('Aira', '$_maya')
                 ],
               ),
               const SizedBox(height: 18),

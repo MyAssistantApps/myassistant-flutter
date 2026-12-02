@@ -328,7 +328,7 @@ class _HubScreenState extends State<HubScreen> {
               (c) => const QuickMathsScreen(),
             ),
             _Row(
-              'Tic-Tac-Toe with Maya',
+              'Tic-Tac-Toe with Aira',
               'Three in a row against a strong opponent',
               Icons.tag_rounded,
               Neon.accentD,
