@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/store_build.dart';
 import '../design/motion.dart';
 
 import '../design/apple_kit.dart';
@@ -74,6 +75,11 @@ class _OverlaySectionState extends State<OverlaySection> with WidgetsBindingObse
   Future<void> _setReplies(bool on, {OverlayStatus? status}) async {
     HapticFeedback.selectionClick();
     final s = status ?? _s;
+    // The notification reader is not in the Google Play version (2026-11-28).
+    if (on && kPlayStoreBuild) {
+      _say('Replying to notifications is not available in this version of the app.');
+      return;
+    }
     if (on && !s.overlay) {
       _wanted = 'replies';
       _say('Allow "Display over other apps" for MyAssistant, then return to the app.');

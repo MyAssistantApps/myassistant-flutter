@@ -63,10 +63,10 @@ const premiumPlans = <PremiumPlan>[
     monthly: 199,
     yearly: 1999,
     credits: 1500,
-    highlights: ['Unlimited chat', '60 min voice per day', '1,500 credits'],
+    highlights: ['Typed chat', 'Live voice', '1,500 credits a month'],
     includes: [
-      'Unlimited typed chat and photo questions',
-      'Live voice conversation, 60 minutes per day',
+      'Typed chat and photo questions',
+      'Live voice conversation, paid from your credits',
       'Reminders, alarms, calendar and daily brief',
       'Play my morning, read aloud',
       'Messages, email read and reply, missed calls',
@@ -88,7 +88,7 @@ const premiumPlans = <PremiumPlan>[
     highlights: ['Everything in Plus', 'Meetings and research', '5,000 credits'],
     includes: [
       'Everything in Plus',
-      'Live voice conversation, 180 minutes per day',
+      'Live voice conversation, paid from 5,000 credits a month',
       'AI calls on your behalf in six languages, with recordings',
       'Meeting recording: minutes, decisions, action items',
       'Deep research and arranging meetings',
@@ -111,7 +111,7 @@ const premiumPlans = <PremiumPlan>[
     highlights: ['Everything in Pro', 'Clients and payments', '15,000 credits'],
     includes: [
       'Everything in Pro',
-      'Live voice conversation, 300 minutes per day',
+      'Live voice conversation, paid from 15,000 credits a month',
       'Clients and patients: pending dues, recalls, and records',
       'Collect payments with links: "collect ₹15,000 from Ravi"',
       'Indian law: statutes and case law, quoted',

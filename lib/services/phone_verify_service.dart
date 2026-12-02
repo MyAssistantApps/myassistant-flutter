@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
 import 'auth_service.dart';
@@ -87,6 +89,21 @@ class PhoneVerifyService {
   /// refuses it unless its switch is on.
   Future<String?> devVerify(String e164) => _register('/phone/dev-verify', {'phone': e164});
 
+  /// TESTING — finish registration without a number. The server remembers
+  /// it on the account, so signing in again does not ask again. False when
+  /// the server did not take it (an older server, or no connection).
+  Future<bool> skip() async {
+    try {
+      final r = await _post('/phone/skip', const {});
+      if (r.statusCode >= 300) return false;
+      await _refreshUser();
+      AppLog.add('phone', 'number step skipped');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Asks our caller to ring [e164] and read a code. Null when the call is
   /// on its way, or words safe to show.
   Future<String?> requestCall(String e164) async {
@@ -146,6 +163,50 @@ class PhoneVerifyService {
         'network' => 'Unable to connect. Check your internet connection.',
         _ => 'Unable to confirm your number. Please try again.',
       };
+}
+
+/// TESTING: INTO THE APP WITHOUT A NUMBER (owner, 2026-11-30: "add a button
+/// to bypass that" while number verification is not set up).
+///
+/// The verify screen offers it ONLY while the server's testing switch (a
+/// typed number) is on, and it lapses by itself once that switch is turned
+/// off for the market release: [restore] asks the server again at every
+/// launch. The account then has no number, so other people's assistants
+/// cannot reach it, and the server still refuses what needs a verified one.
+class PhoneGateSkip {
+  PhoneGateSkip._();
+  static const prefKey = 'phone_gate_skipped_v1';
+
+  /// True while this account has chosen to go in without a number.
+  static final ValueNotifier<bool> active = ValueNotifier<bool>(false);
+
+  static Future<void> skip() async {
+    active.value = true;
+    try {
+      (await SharedPreferences.getInstance()).setBool(prefKey, true);
+    } catch (_) {}
+  }
+
+  static Future<void> clear() async {
+    active.value = false;
+    try {
+      (await SharedPreferences.getInstance()).remove(prefKey);
+    } catch (_) {}
+  }
+
+  /// At launch, once signed in: honour an earlier skip, unless the server
+  /// has since stopped allowing it. No answer (offline) changes nothing.
+  static Future<void> restore({PhoneVerifyService? service}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(prefKey) != true) return;
+    } catch (_) {
+      return;
+    }
+    active.value = true;
+    final m = await (service ?? PhoneVerifyService.instance).methods();
+    if (m.reached && !m.typed) await clear();
+  }
 }
 
 /// What the verify screen may offer.

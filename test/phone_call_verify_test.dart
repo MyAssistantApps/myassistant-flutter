@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:myassistant/screens/auth/phone_verify_screen.dart';
+import 'package:myassistant/services/auth_service.dart';
 import 'package:myassistant/services/phone_verify_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoSim implements SimNumberPort {
   @override
@@ -79,5 +81,58 @@ void main() {
     expect(refreshed, 1);
     // Let the cooldown timer finish so the test ends clean.
     await t.pump(const Duration(seconds: 46));
+  });
+
+  group('skip verification (testing)', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      PhoneGateSkip.active.value = false;
+    });
+
+    testWidgets('with no number entered, the app opens without one', (t) async {
+      await t.pumpWidget(MaterialApp(home: PhoneVerifyScreen(service: svc(typed: true))));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Skip Verification'));
+      await t.tap(find.text('Skip Verification'));
+      await t.pumpAndSettle();
+      expect(PhoneGateSkip.active.value, isTrue);
+      expect(posts.single.$1, '/phone/skip', reason: 'remembered on the account; no number is claimed');
+      expect(refreshed, 1);
+      expect((await SharedPreferences.getInstance()).getBool(PhoneGateSkip.prefKey), isTrue);
+    });
+
+    testWidgets('with a number entered, that number is claimed as before', (t) async {
+      await t.pumpWidget(MaterialApp(home: PhoneVerifyScreen(service: svc(typed: true))));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).at(1), '9845012345');
+      await t.ensureVisible(find.text('Skip Verification'));
+      await t.tap(find.text('Skip Verification'));
+      await t.pumpAndSettle();
+      expect(posts.single.$1, '/phone/dev-verify');
+      expect(posts.single.$2['phone'], '+919845012345');
+      expect(PhoneGateSkip.active.value, isFalse);
+    });
+
+    testWidgets('not offered when the server has the testing switch off', (t) async {
+      await t.pumpWidget(MaterialApp(home: PhoneVerifyScreen(service: svc())));
+      await t.pumpAndSettle();
+      expect(find.text('Skip Verification'), findsNothing);
+    });
+
+    test('an earlier skip lapses once the server stops allowing it', () async {
+      SharedPreferences.setMockInitialValues({PhoneGateSkip.prefKey: true});
+      await PhoneGateSkip.restore(service: svc(typed: true));
+      expect(PhoneGateSkip.active.value, isTrue);
+      await PhoneGateSkip.restore(service: svc(typed: false));
+      expect(PhoneGateSkip.active.value, isFalse);
+      expect((await SharedPreferences.getInstance()).getBool(PhoneGateSkip.prefKey), isNull);
+    });
+  });
+
+  test('an account that skipped the number step reports it', () {
+    final u = AppUser.fromJson({'id': 7, 'provider': 'google', 'phoneVerified': false, 'phoneSkipped': true});
+    expect(u.phoneSkipped, isTrue);
+    expect(u.copyWith(persona: 'personal').phoneSkipped, isTrue);
+    expect(AppUser.fromJson({'id': 8, 'provider': 'google'}).phoneSkipped, isFalse);
   });
 }

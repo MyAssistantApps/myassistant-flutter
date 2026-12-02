@@ -32,6 +32,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
 
   bool _isSignUp = false;
+
+  /// The email form is open (it starts folded: Google is one tap).
+  bool _emailOpen = false;
   String? _gender; 
   bool _busy = false;
   bool _obscure = true;
@@ -124,7 +127,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        _isSignUp ? 'Create Your Account' : 'Welcome Back',
+                        !_emailOpen
+                            ? 'Meet Your Assistant'
+                            : (_isSignUp ? 'Create Your Account' : 'Welcome Back'),
                         style: GoogleFonts.interTight(
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
@@ -134,14 +139,86 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        _isSignUp
-                            ? 'Your personal assistant — wherever you are.'
-                            : 'Sign in to continue.',
+                        !_emailOpen
+                            ? 'One tap and you are in. New or returning, it is the same button.'
+                            : (_isSignUp
+                                ? 'Your personal assistant — wherever you are.'
+                                : 'Sign in to continue.'),
                         style: TextStyle(
                             color: Neon.textLo, fontSize: 15, height: 1.4),
                       ),
                       const SizedBox(height: 28),
 
+                      OutlinedButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(AuthService.instance.signInWithGoogle),
+                        icon: const _GoogleG(),
+                        label: const Text('Continue with Google'),
+                        // Secondary: the theme's rim on the raised surface;
+                        // the G keeps Google's own blue.
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Neon.surface,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                      if (auth.appleAvailable) ...[
+                        const SizedBox(height: 10),
+                        SignInWithAppleButton(
+                          onPressed: () {
+                            if (!_busy) {
+                              _run(AuthService.instance.signInWithApple);
+                            }
+                          },
+                          height: 48,
+                          style: SignInWithAppleButtonStyle.white,
+                        ),
+                      ],
+
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          // 2026-09-30 visual QA: a loose Flexible(flex: 3)
+                          // left its unused share empty at the end, so the
+                          // words sat left of centre and the right rule
+                          // stopped short. Capped instead of flexed.
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 240),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text('or continue with',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Neon.textLo,
+                                      fontSize: NeonType.footnote)),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+
+                      // EMAIL IS THE SECOND WAY IN (owner, 2026-12-02: "make the
+                      // process much easier so that he will register quickly"). One
+                      // tap with Google comes first; the form opens only when asked.
+                      if (!_emailOpen)
+                        OutlinedButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _emailOpen = true),
+                          icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                          label: const Text('Continue with Email'),
+                          style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14)),
+                        ),
+                      Collapse(
+                        open: _emailOpen,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                       // The app's own expand (Collapse, Motion tokens; it
                       // was a raw 200 ms AnimatedSize), and still with
                       // "Remove animations" on.
@@ -355,58 +432,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         onPressed: _submitEmail,
                       ),
 
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          // 2026-09-30 visual QA: a loose Flexible(flex: 3)
-                          // left its unused share empty at the end, so the
-                          // words sat left of centre and the right rule
-                          // stopped short. Capped instead of flexed.
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 240),
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('or continue with',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: Neon.textLo,
-                                      fontSize: NeonType.footnote)),
-                            ),
-                          ),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-
-                      OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _run(AuthService.instance.signInWithGoogle),
-                        icon: const _GoogleG(),
-                        label: const Text('Continue with Google'),
-                        // Secondary: the theme's rim on the raised surface;
-                        // the G keeps Google's own blue.
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Neon.surface,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                      if (auth.appleAvailable) ...[
-                        const SizedBox(height: 10),
-                        SignInWithAppleButton(
-                          onPressed: () {
-                            if (!_busy) {
-                              _run(AuthService.instance.signInWithApple);
-                            }
-                          },
-                          height: 48,
-                          style: SignInWithAppleButtonStyle.white,
-                        ),
-                      ],
-
                       const SizedBox(height: 20),
                       TextButton(
                         onPressed: _busy
@@ -419,6 +444,9 @@ class _AuthScreenState extends State<AuthScreen> {
                           _isSignUp
                               ? 'Already have an account? Sign In'
                               : 'New to MyAssistant? Create Account',
+                        ),
+                      ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 8),

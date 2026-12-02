@@ -43,5 +43,13 @@
     <application>
         <receiver android:name=".InstallResultReceiver" tools:node="remove" />
         <service android:name=".QuietInstallJob" tools:node="remove" />
+        <!-- Not in the first Play release (owner, 2026-11-28): the screen
+             agent (an accessibility service that reads and taps in other
+             apps) and the notification reader. Both stay in the
+             direct-download build. Google asks for a disclosure screen, a
+             declaration and a video for each, and may refuse an
+             accessibility service that acts on its own. -->
+        <service android:name=".ScreenAgentService" tools:node="remove" />
+        <service android:name=".HariNotificationListener" tools:node="remove" />
     </application>
 </manifest>

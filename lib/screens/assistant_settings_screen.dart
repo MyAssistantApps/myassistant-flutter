@@ -21,7 +21,7 @@ import '../features/assistant/state/assistant_engine.dart';
 import 'account_section.dart';
 import 'help_feedback_sheet.dart';
 import 'linked_accounts_screen.dart';
-import '../features/premium/premium_screen.dart';
+import '../features/wallet/wallet_screen.dart';
 import 'app_lock_section.dart';
 import 'theme_colour_screen.dart';
 import 'voice_picker_screen.dart';
@@ -204,7 +204,7 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                           color: Neon.textDim, size: 20),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                            builder: (_) => const PremiumScreen()),
+                            builder: (_) => const WalletEntry()),
                       ),
                     ),
                   ],

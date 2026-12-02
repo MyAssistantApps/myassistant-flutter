@@ -1,3 +1,4 @@
+import '../../features/wallet/reward_popup.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,6 @@ import '../splash_screen.dart';
 import 'guide_screen.dart';
 import 'permissions_screen.dart';
 import 'profession_screen.dart';
-import 'photo_step_screen.dart';
 import 'welcome_screen.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
@@ -51,8 +51,6 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
   /// this step existed get it once too, on their next launch.
   bool _personaNeeded = false;
 
-  /// Right after the profession step in a fresh onboarding.
-  bool _photoStep = false;
 
   /// Permission gate: false until the MICROPHONE is granted — the one the
   /// app cannot work without (see permissions_screen.dart). Checked on
@@ -175,16 +173,9 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
   @override
   Widget build(BuildContext context) {
     if (_needed != null && _personaNeeded) {
-      return ProfessionScreen(
-          onDone: () => setState(() {
-                _personaNeeded = false;
-                // Fresh onboarding only: the photo step follows the
-                // profession it is dressed for.
-                _photoStep = true;
-              }));
-    }
-    if (_photoStep) {
-      return PhotoStepScreen(onDone: () => setState(() => _photoStep = false));
+      // The photo step no longer follows (owner, 2026-12-02: a quicker
+      // registration). The photo is added from the card on Home instead.
+      return ProfessionScreen(onDone: () => setState(() => _personaNeeded = false));
     }
     return switch (_needed) {
       null => const SplashScreen(),
@@ -201,7 +192,7 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
                 })
               : _guide
                   ? GuideScreen(onDone: () => setState(() => _guide = false))
-                  : const HomeShell(),
+                  : const RewardWatcher(child: HomeShell()),
     };
   }
 }
