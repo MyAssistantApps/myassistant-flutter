@@ -170,7 +170,7 @@ class GroupedCard extends StatelessWidget {
     // sits in the same light as Home's cards.
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -350,7 +350,7 @@ class AppleSearchField extends StatelessWidget {
         fillColor: Neon.surfaceHigh,
         contentPadding: const EdgeInsets.symmetric(vertical: 9),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
       ),

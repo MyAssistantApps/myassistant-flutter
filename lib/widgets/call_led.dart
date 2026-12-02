@@ -87,7 +87,7 @@ class _CallLedState extends State<CallLed> with SingleTickerProviderStateMixin {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(100),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const CallsScreen()),
           ),
@@ -95,7 +95,7 @@ class _CallLedState extends State<CallLed> with SingleTickerProviderStateMixin {
             padding: const EdgeInsets.fromLTRB(11, 7, 13, 7),
             decoration: BoxDecoration(
               color: green.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(100),
               border: Border.all(color: green.withValues(alpha: 0.32)),
             ),
             child: Row(

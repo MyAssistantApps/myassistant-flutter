@@ -205,7 +205,7 @@ class _RoleMicOrbState extends State<RoleMicOrb> {
               Text(label,
                   style: TextStyle(
                       color: widget.labelColor,
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ],
           ],

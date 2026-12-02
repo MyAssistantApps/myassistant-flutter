@@ -270,7 +270,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                     : _transcribing
                         ? 'Transcribing…'
                         : 'Reading the prescription…',
-                style: TextStyle(color: Neon.violet, fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Neon.violet, fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           const SizedBox(height: 18),
@@ -344,7 +344,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 10),
       decoration: BoxDecoration(
         color: Neon.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Neon.line),
       ),
       child: Column(children: [

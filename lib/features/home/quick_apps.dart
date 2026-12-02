@@ -686,7 +686,7 @@ class _AppPickerState extends State<_AppPicker> {
                     filled: true,
                     fillColor: Neon.surfaceHigh,
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none),
                   ),
                 ),

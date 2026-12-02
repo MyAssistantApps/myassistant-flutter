@@ -163,7 +163,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     .copyWith(color: Neon.textHi)),
             const SizedBox(height: 4),
             Text('The three things that would make today a success.',
-                style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 13)),
             const SizedBox(height: 14),
             for (var i = 0; i < 3; i++) ...[
               TextField(
@@ -336,7 +336,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                             : plan.source == 'ai'
                                 ? 'Planned around your priorities and reminders.'
                                 : 'Your typical working day.',
-                        style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                        style: TextStyle(color: Neon.textLo, fontSize: 12)),
                   ]),
             ),
             if (plan != null)
@@ -389,7 +389,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: _planning ? null : _plan,
                 icon: _planning
@@ -425,7 +425,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               Text('$done of ${o.priorities.length} done',
                   style: TextStyle(
                       color: Neon.textLo,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600)),
             IconButton(
               tooltip: 'Edit Priorities',
@@ -445,13 +445,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 child: Text(
                     'Set the three things that would make today a success.',
                     style: TextStyle(
-                        color: Neon.textLo, fontSize: 13.5, height: 1.4)),
+                        color: Neon.textLo, fontSize: 13, height: 1.4)),
               ),
             )
           else
             for (final p in o.priorities)
               InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => _tickPriority(p),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -477,7 +477,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                       child: Text(p.title,
                           style: TextStyle(
                             color: p.done ? Neon.textDim : Neon.textHi,
-                            fontSize: 14.5,
+                            fontSize: 14,
                             decoration:
                                 p.done ? TextDecoration.lineThrough : null,
                           )),
@@ -546,7 +546,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               height: 46,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(Icons.timer_rounded, color: Neon.onBrand),
             ),
@@ -558,7 +558,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     Text('Start a ${o.pack.focus}-Minute Focus Session',
                         style: TextStyle(
                             color: Neon.onBrand,
-                            fontSize: 15.5,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
@@ -569,7 +569,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: Neon.onBrand.withValues(alpha: 0.85),
-                            fontSize: 12.5)),
+                            fontSize: 12)),
                   ]),
             ),
             Icon(Icons.play_arrow_rounded, color: Neon.onBrand, size: 28),
@@ -599,12 +599,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               Text(r.title,
                   style: TextStyle(
                       color: Neon.textHi,
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(r.detail,
                   style: TextStyle(
-                      color: Neon.textLo, fontSize: 12.5, height: 1.3)),
+                      color: Neon.textLo, fontSize: 12, height: 1.3)),
               const SizedBox(height: 6),
               InkWell(
                 borderRadius: BorderRadius.circular(100),
@@ -624,7 +624,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     Text('${r.when}, ${_twelve(time)}',
                         style: TextStyle(
                             color: on ? Neon.violet : Neon.textLo,
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600)),
                   ]),
                 ),
@@ -671,14 +671,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         for (final a in o.pack.actions)
           Material(
             color: Neon.surface,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             child: InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               onTap: () => _ask(a),
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Neon.line),
                 ),
                 child: Column(
@@ -691,7 +691,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: Neon.textHi,
-                            fontSize: 13.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                             height: 1.25)),
                   ],
@@ -835,7 +835,7 @@ class _Hero extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            color: Neon.textLo, fontSize: 12.5, height: 1.3)),
+                            color: Neon.textLo, fontSize: 12, height: 1.3)),
                   ]),
             ),
           ]),
@@ -868,7 +868,7 @@ class _Stat extends StatelessWidget {
               style: NeonType.manrope(20, FontWeight.w800)
                   .copyWith(color: Neon.textHi)),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: Neon.textLo, fontSize: 11.5)),
+          Text(label, style: TextStyle(color: Neon.textLo, fontSize: 12)),
         ]),
       );
 }
@@ -963,7 +963,7 @@ class _BlockRow extends StatelessWidget {
                     Row(children: [
                       Text('${block.start} – ${block.end}',
                           style:
-                              TextStyle(color: Neon.textDim, fontSize: 11.5)),
+                              TextStyle(color: Neon.textDim, fontSize: 12)),
                       const SizedBox(width: 8),
                       Text(
                           now
@@ -971,7 +971,7 @@ class _BlockRow extends StatelessWidget {
                               : labelFor(block.kind),
                           style: TextStyle(
                               color: past ? Neon.textDim : c,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700)),
                     ]),
                   ]),
@@ -1032,7 +1032,7 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 2),
           Text(subtitle,
               style:
-                  TextStyle(color: Neon.textLo, fontSize: 12.5, height: 1.35)),
+                  TextStyle(color: Neon.textLo, fontSize: 12, height: 1.35)),
         ]),
       );
 }

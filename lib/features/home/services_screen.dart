@@ -153,7 +153,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 .copyWith(color: Neon.textHi, letterSpacing: -0.6)),
         const SizedBox(height: 4),
         Text('Shopping, moving, travel and more, in one place.',
-            style: TextStyle(color: Neon.textLo, fontSize: 14.5)),
+            style: TextStyle(color: Neon.textLo, fontSize: 14)),
         const SizedBox(height: 14),
         // Cashback (2026-11-27): shown only when the server offers it on
         // at least one partner.
@@ -224,7 +224,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
           : 'Open ${p.name}',
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => _open(p),
         child: Column(
           children: [
@@ -267,7 +267,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: Neon.textHi,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     height: 1.2)),
           ],

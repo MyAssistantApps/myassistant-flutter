@@ -408,14 +408,14 @@ class _DraftPadScreenState extends State<DraftPadScreen> {
                   keyboardType: TextInputType.multiline,
                   textCapitalization: TextCapitalization.sentences,
                   style: TextStyle(
-                      color: Neon.textHi, fontSize: 16.5, height: 1.65),
+                      color: Neon.textHi, fontSize: 16, height: 1.65),
                   cursorColor: Neon.violet,
                   focusNode: _paperFocus,
                   decoration: _bare(
                     busy
                         ? 'Writing…'
                         : 'Begin typing, or describe what to write below',
-                    TextStyle(color: Neon.textDim, fontSize: 16.5),
+                    TextStyle(color: Neon.textDim, fontSize: 16),
                   ),
                 ),
               ),
@@ -455,7 +455,7 @@ class _DraftPadScreenState extends State<DraftPadScreen> {
               onPressed: () => _run(ask),
               labelStyle: TextStyle(
                   color: Neon.textHi,
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600),
               backgroundColor: Neon.surfaceHigh,
               side: BorderSide(color: Neon.violet.withValues(alpha: 0.35)),
@@ -482,7 +482,7 @@ class _DraftPadScreenState extends State<DraftPadScreen> {
                 minimumSize: const Size.fromHeight(48),
                 side: BorderSide(color: off ? Neon.surfaceHigh : Neon.textLo),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                    borderRadius: BorderRadius.circular(12)),
                 textStyle:
                     const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
@@ -501,7 +501,7 @@ class _DraftPadScreenState extends State<DraftPadScreen> {
                 disabledForegroundColor: Neon.textDim,
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                    borderRadius: BorderRadius.circular(12)),
                 textStyle:
                     const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),

@@ -198,7 +198,7 @@ class _AssistantActivityPillState extends State<AssistantActivityPill>
             padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
             decoration: BoxDecoration(
               color: Neon.surface,
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(28),
               border: Border.all(color: Neon.line),
               boxShadow: [
                 BoxShadow(

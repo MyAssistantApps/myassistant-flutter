@@ -289,13 +289,13 @@ class _ProTile extends StatelessWidget {
     final post = card.posts.isEmpty ? null : card.posts.first;
     return Material(
       color: Neon.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: onOpen,
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: Neon.line)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Neon.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _Avatar(card: card),
@@ -305,11 +305,11 @@ class _ProTile extends StatelessWidget {
                   Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: Neon.textHi, fontSize: 16, fontWeight: FontWeight.w800)),
                   if (card.subtitle.isNotEmpty)
-                    Text(card.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 13.5)),
+                    Text(card.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 13)),
                   const SizedBox(height: 3),
                   Text(
                     [distanceLabel(card.distanceKm), if (card.where.isNotEmpty) card.where].where((s) => s.isNotEmpty).join(' · '),
-                    style: TextStyle(color: _personaTint(card.persona), fontSize: 12.5, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: _personaTint(card.persona), fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ]),
               ),
@@ -327,7 +327,7 @@ class _ProTile extends StatelessWidget {
                   '${post.isOffer ? 'Offer: ' : ''}${post.title.isNotEmpty ? post.title : post.body}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Neon.textHi, fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: Neon.textHi, fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -466,7 +466,7 @@ class _ProDetailScreenState extends State<ProDetailScreen> {
                     if (c.about.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       _label('About'),
-                      Text(c.about, style: TextStyle(color: Neon.textHi, fontSize: 14.5, height: 1.45)),
+                      Text(c.about, style: TextStyle(color: Neon.textHi, fontSize: 14, height: 1.45)),
                     ],
                     const SizedBox(height: 18),
                     _label('Details'),
@@ -508,8 +508,8 @@ class _ProDetailScreenState extends State<ProDetailScreen> {
   Widget _fact(IconData icon, String k, String v) => ListTile(
         dense: true,
         leading: Icon(icon, color: Neon.textLo, size: 20),
-        title: Text(k, style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
-        subtitle: Text(v, style: TextStyle(color: Neon.textHi, fontSize: 14.5)),
+        title: Text(k, style: TextStyle(color: Neon.textLo, fontSize: 12)),
+        subtitle: Text(v, style: TextStyle(color: Neon.textHi, fontSize: 14)),
       );
 }
 

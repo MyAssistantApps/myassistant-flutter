@@ -723,7 +723,7 @@ class _StudioScreenState extends State<StudioScreen> {
             onTap: () => _openLooks(i),
             semanticLabel: 'Look ${i + 1}',
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 color: Neon.surfaceHigh,
                 child: Image.network(

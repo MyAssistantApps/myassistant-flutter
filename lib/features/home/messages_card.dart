@@ -159,7 +159,7 @@ class MessagesCard extends StatelessWidget {
     final n = g.messages.length;
     final tint = g.urgent ? Neon.error : Neon.violet;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       onTap: () => MessageDetailSheet.show(context, g),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),

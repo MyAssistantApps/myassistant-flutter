@@ -195,7 +195,7 @@ class _ShortcutsScreenState extends State<ShortcutsScreen> {
         else if (list.isEmpty)
           const NeonEmptyState(
             icon: Icons.bolt_rounded,
-            title: 'No shortcuts yet',
+            title: 'No Shortcuts Yet',
             body: 'To create a shortcut, say "Create a shortcut called office mode that '
                 'puts my phone on silent and gives me directions to '
                 'office."',

@@ -291,7 +291,7 @@ class _AvatarMessageDialogState extends State<_AvatarMessageDialog> {
                   constraints: BoxConstraints(
                       maxHeight: MediaQuery.sizeOf(context).height * 0.6),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     child: AspectRatio(
                       aspectRatio: _video!.value.aspectRatio == 0
                           ? 1

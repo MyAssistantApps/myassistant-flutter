@@ -388,7 +388,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
           const SizedBox(height: 28),
           DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               gradient: LinearGradient(colors: [
                 Color.lerp(Neon.accentFill, Colors.white, 0.12)!,
                 Neon.accentFill,
@@ -403,7 +403,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 onTap: _search,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 17),
@@ -451,7 +451,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                       Text(a.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                          style: TextStyle(color: Neon.textDim, fontSize: 12)),
                   ],
                 ),
               ),
@@ -483,7 +483,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                 Text(value,
                     style: NeonType.manrope(17, FontWeight.w800)
                         .copyWith(color: Neon.textHi)),
-                Text(sub, style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                Text(sub, style: TextStyle(color: Neon.textDim, fontSize: 12)),
               ],
             ),
           ),
@@ -508,7 +508,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                     style: NeonType.manrope(17, FontWeight.w800)
                         .copyWith(color: Neon.textHi)),
                 Text(_adults == 1 ? ' adult' : ' adults',
-                    style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                    style: TextStyle(color: Neon.textDim, fontSize: 12)),
                 const Spacer(),
                 _step(Icons.remove_rounded,
                     _adults > 1 ? () => setState(() => _adults--) : null),
@@ -583,7 +583,7 @@ class _AirportPickerState extends State<_AirportPicker> {
                 filled: true,
                 fillColor: Neon.glassFill.colors.first,
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none),
               ),
             ),
@@ -602,7 +602,7 @@ class _AirportPickerState extends State<_AirportPicker> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: Neon.violet.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(a.code,
                         style: NeonType.manrope(14, FontWeight.w800)

@@ -163,7 +163,7 @@ class _PriceCompareSectionState extends State<PriceCompareSection> {
                     Text(line,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                        style: TextStyle(color: Neon.textLo, fontSize: 12)),
                   ],
                 ),
               ),

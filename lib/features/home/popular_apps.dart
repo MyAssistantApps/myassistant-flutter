@@ -169,7 +169,7 @@ class _PopularAppsSectionState extends State<PopularAppsSection> {
         label: 'Open ${a.name}',
         excludeSemantics: true,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => _open(a),
           child: Column(
             children: [
@@ -177,7 +177,7 @@ class _PopularAppsSectionState extends State<PopularAppsSection> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
                         color: Colors.black.withValues(alpha: 0.3),

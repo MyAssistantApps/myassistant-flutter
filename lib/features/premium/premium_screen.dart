@@ -190,7 +190,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
             color: _P.card,
             border: Border.all(color: _P.violet.withValues(alpha: 0.45)),
           ),
@@ -406,7 +406,7 @@ class _PeriodToggle extends StatelessWidget {
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(24),
               gradient: on ? _P.brand : null,
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -440,7 +440,7 @@ class _PeriodToggle extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _P.card,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         border: Border.all(color: _P.rim),
       ),
       child: Row(children: [
@@ -544,7 +544,7 @@ class _PlanCard extends StatelessWidget {
               Expanded(
                 child: Text(h,
                     style: TextStyle(
-                        color: _P.textLo, fontSize: 11.5, height: 1.25)),
+                        color: _P.textLo, fontSize: 12, height: 1.25)),
               ),
             ]),
           ),
@@ -583,7 +583,7 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         gradient: star ? _P.brand : null,
         color: star ? null : _P.card,
         border: Border.all(color: _P.violet.withValues(alpha: 0.55)),
@@ -641,7 +641,7 @@ class _BuyButton extends StatelessWidget {
                   style: TextStyle(
                       color: filled ? _P.onBrand : _P.text,
                       fontWeight: FontWeight.w700,
-                      fontSize: 13.5)),
+                      fontSize: 13)),
             ]),
           ),
         ),
@@ -687,7 +687,7 @@ class _TrialNote extends StatelessWidget {
                       ? 'All Pro features and ${grouped(freeTrialCredits)} credits. '
                           'We will remind you 2 days before it ends.'
                       : 'Join the early-access list. Your free trial begins when Pro opens.',
-                  style: TextStyle(color: _P.textLo, fontSize: 12.5, height: 1.3)),
+                  style: TextStyle(color: _P.textLo, fontSize: 12, height: 1.3)),
             ]),
           ),
           Icon(Icons.chevron_right_rounded, color: _P.textDim),
@@ -720,7 +720,7 @@ class _Includes extends StatelessWidget {
                     color: _P.text, fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
             Text('${plan.tagline} · select a plan above to compare',
-                style: TextStyle(color: _P.textDim, fontSize: 12.5)),
+                style: TextStyle(color: _P.textDim, fontSize: 12)),
             const SizedBox(height: 12),
             for (final line in plan.includes)
               Padding(
@@ -768,7 +768,7 @@ class _CreditPacks extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 12),
         child: Text('For AI calls, images, edits, and videos. Top-ups never expire.',
-            style: TextStyle(color: _P.textDim, fontSize: 12.5)),
+            style: TextStyle(color: _P.textDim, fontSize: 12)),
       ),
       Row(children: [
         for (var i = 0; i < creditPacks.length; i++) ...[
@@ -854,7 +854,7 @@ class _SecureStrip extends StatelessWidget {
                 style: TextStyle(color: _P.text, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text('Cancel at any time',
-                style: TextStyle(color: _P.textDim, fontSize: 11.5)),
+                style: TextStyle(color: _P.textDim, fontSize: 12)),
           ]),
         ),
         Container(width: 1, height: 30, color: _P.rim),

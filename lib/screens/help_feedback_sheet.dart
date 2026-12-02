@@ -108,7 +108,7 @@ class _HelpFeedbackSheetState extends State<HelpFeedbackSheet> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     gradient: LinearGradient(
                       colors: [Neon.violet, Neon.accentC],
                       begin: Alignment.topLeft,
@@ -152,7 +152,7 @@ class _HelpFeedbackSheetState extends State<HelpFeedbackSheet> {
                   hintText: _kind == 'bug'
                       ? 'What happened, and what did you expect?'
                       : 'Tell the team what you have in mind.',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(height: 8),

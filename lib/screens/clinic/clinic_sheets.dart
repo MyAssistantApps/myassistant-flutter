@@ -366,7 +366,7 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
               child: Text(_label(_due),
                   style: TextStyle(
                       color: Neon.textHi,
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600)),
             ),
             TextButton(onPressed: _pickTime, child: const Text('Change Time')),
@@ -392,7 +392,7 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
                 style: TextStyle(color: Neon.textHi, fontSize: 15)),
             subtitle: Text(
                 'Your assistant calls them shortly before the follow-up.',
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ),
           const SizedBox(height: 12),
           ApplePrimaryButton(
@@ -701,7 +701,7 @@ class _BookSheetState extends State<_BookSheet> {
                 style: TextStyle(color: Neon.textHi, fontSize: 15)),
             subtitle: Text(
                 'Your assistant calls the ${ProWords.current.person.toLowerCase()} a few hours before.',
-                style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                style: TextStyle(color: Neon.textLo, fontSize: 12)),
           ),
           const SizedBox(height: 10),
           ApplePrimaryButton(

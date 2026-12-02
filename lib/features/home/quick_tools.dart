@@ -276,7 +276,7 @@ class _Card extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: Neon.textLo,
-                              fontSize: 13.5,
+                              fontSize: 13,
                               height: 1.35)),
                       const Spacer(),
                       Container(

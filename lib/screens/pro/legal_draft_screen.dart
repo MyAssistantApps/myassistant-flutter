@@ -234,7 +234,7 @@ class _LegalDraftScreenState extends State<LegalDraftScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(_recording ? 'Listening… Tap Stop when finished.' : 'Transcribing…',
-                style: TextStyle(color: Neon.violet, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: Neon.violet, fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         const SizedBox(height: 16),
         ApplePrimaryButton(
@@ -265,7 +265,7 @@ class _LegalDraftScreenState extends State<LegalDraftScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text('This is a draft for you to review and sign. You can edit any part before creating the PDF.',
-                style: TextStyle(color: Neon.textHi, fontSize: 12.5, height: 1.35)),
+                style: TextStyle(color: Neon.textHi, fontSize: 12, height: 1.35)),
           ),
         ]),
       ),

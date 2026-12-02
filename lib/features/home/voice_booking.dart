@@ -972,7 +972,7 @@ class _VoiceFillButtonState extends State<VoiceFillButton> with TickerProviderSt
           if (!listening && _reply.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(_reply,
-                style: TextStyle(color: Neon.textHi, fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: Neon.textHi, fontSize: 15, height: 1.35, fontWeight: FontWeight.w700)),
           ],
           if (!listening && _filled.isNotEmpty) ...[
             const SizedBox(height: 8),

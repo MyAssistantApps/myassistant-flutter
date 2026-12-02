@@ -55,7 +55,7 @@ class TimelineRow extends StatelessWidget {
       label: '$time, $title',
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 60),
@@ -63,7 +63,7 @@ class TimelineRow extends StatelessWidget {
           decoration: color == null
               ? null
               : BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   gradient: LinearGradient(colors: [
                     color!.withValues(alpha: Neon.isDark ? 0.20 : 0.12),
                     color!.withValues(alpha: Neon.isDark ? 0.05 : 0.03),

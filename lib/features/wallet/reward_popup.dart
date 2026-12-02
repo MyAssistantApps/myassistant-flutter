@@ -211,7 +211,7 @@ class _RewardDialogState extends State<RewardDialog> with SingleTickerProviderSt
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                        color: Neon.violet.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+                        color: Neon.violet.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(100)),
                     child: Text(r.badge!,
                         style: NeonType.manrope(12, FontWeight.w700).copyWith(color: Neon.textHi)),
                   ),

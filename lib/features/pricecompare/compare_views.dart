@@ -47,7 +47,7 @@ Widget _section(String title, {String? trailing, IconData? icon}) => Padding(
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
-                  style: TextStyle(color: Neon.textDim, fontSize: 12.5)),
+                  style: TextStyle(color: Neon.textDim, fontSize: 12)),
             ),
         ],
       ),
@@ -134,7 +134,7 @@ class ProductDetailsCard extends StatelessWidget {
                   children: [
                     if (result.category == PriceCategory.shopping || image.startsWith('https://')) ...[
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         child: Container(
                           width: 84,
                           height: 84,
@@ -178,7 +178,7 @@ class ProductDetailsCard extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(reviews == null ? 'Rating' : '${_count(reviews)} ratings & reviews',
-                                      style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                                      style: TextStyle(color: Neon.textLo, fontSize: 12)),
                                 ),
                               ],
                             ),
@@ -439,7 +439,7 @@ class _HotelListState extends State<HotelList> {
                   height: 54,
                   decoration: BoxDecoration(
                     color: Neon.violet.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(Icons.apartment_rounded, color: Neon.violet, size: 28),
                 ),
@@ -457,7 +457,7 @@ class _HotelListState extends State<HotelList> {
                           for (var s = 0; s < stars.round().clamp(1, 5); s++)
                             Icon(Icons.star_rounded, size: 14, color: Neon.warning),
                           const SizedBox(width: 4),
-                          Text('${stars.round()}-star hotel', style: TextStyle(color: Neon.textDim, fontSize: 11.5)),
+                          Text('${stars.round()}-star hotel', style: TextStyle(color: Neon.textDim, fontSize: 12)),
                         ]),
                       if (area.isNotEmpty)
                         Padding(
@@ -470,7 +470,7 @@ class _HotelListState extends State<HotelList> {
                                 child: Text(area,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                                    style: TextStyle(color: Neon.textLo, fontSize: 12)),
                               ),
                             ],
                           ),
@@ -492,7 +492,7 @@ class _HotelListState extends State<HotelList> {
                       const SizedBox(height: 2),
                       Text(word, style: NeonType.manrope(11.5, FontWeight.w800).copyWith(color: rc)),
                       if (reviews != null)
-                        Text('${reviews.round()} reviews', style: TextStyle(color: Neon.textDim, fontSize: 10.5)),
+                        Text('${reviews.round()} reviews', style: TextStyle(color: Neon.textDim, fontSize: 11)),
                     ],
                   ),
                 ],
@@ -792,7 +792,7 @@ class RideOptions extends StatelessWidget {
                           Row(children: [
                             Icon(Icons.person_rounded, size: 15, color: Neon.textLo),
                             Text(' ${g.first.info.num('seats')!.round()}',
-                                style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                                style: TextStyle(color: Neon.textLo, fontSize: 12)),
                           ]),
                       ],
                     ),
@@ -894,7 +894,7 @@ class GroceryView extends StatelessWidget {
               children: [
                 Icon(Icons.lightbulb_rounded, color: Neon.warning, size: 20),
                 const SizedBox(width: 10),
-                Expanded(child: Text(f.str('tip'), style: TextStyle(color: Neon.textHi, fontSize: 13.5, height: 1.4))),
+                Expanded(child: Text(f.str('tip'), style: TextStyle(color: Neon.textHi, fontSize: 13, height: 1.4))),
               ],
             ),
           ),
@@ -924,7 +924,7 @@ class GroceryView extends StatelessWidget {
                                   height: 26,
                                   decoration: BoxDecoration(
                                     color: Neon.hairline,
-                                    borderRadius: BorderRadius.circular(13),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 AnimatedContainer(
@@ -935,7 +935,7 @@ class GroceryView extends StatelessWidget {
                                   padding: const EdgeInsets.only(right: 10),
                                   decoration: BoxDecoration(
                                     color: k == 0 ? Neon.success : Neon.cyan.withValues(alpha: 0.7),
-                                    borderRadius: BorderRadius.circular(13),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     k == 0 ? '⚡ ${m.round()} min' : '${m.round()} min',
@@ -996,7 +996,7 @@ class GroceryView extends StatelessWidget {
                         Text(pack.isNotEmpty ? pack : o.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Neon.textLo, fontSize: 12.5)),
+                            style: TextStyle(color: Neon.textLo, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -1045,7 +1045,7 @@ class GroceryView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 9.5)),
+            Text(label.toUpperCase(), style: NeonType.eyebrow.copyWith(color: Neon.textDim, fontSize: 10)),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,

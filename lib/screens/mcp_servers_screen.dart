@@ -372,7 +372,7 @@ class _McpServersScreenState extends State<McpServersScreen> {
           filled: true,
           fillColor: Neon.surfaceHigh,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none),
         ),
       );

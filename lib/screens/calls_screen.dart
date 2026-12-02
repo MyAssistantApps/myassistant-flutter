@@ -128,7 +128,7 @@ class _CallsScreenState extends State<CallsScreen> {
         children: const [
           NeonEmptyState(
             icon: Icons.phone_in_talk_rounded,
-            title: 'No calls yet',
+            title: 'No Calls Yet',
             body: 'Say "Call Ravi and inform him I am running late". '
                 'The outcome of each call appears here.',
             tone: NeonTone.success,
@@ -211,7 +211,7 @@ class _CallsScreenState extends State<CallsScreen> {
             padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
             decoration: BoxDecoration(
               color: Neon.surfaceHigh,
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(12),
               border: Border(left: BorderSide(color: tone.rim.first, width: 2.5)),
             ),
             child: Column(

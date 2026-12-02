@@ -380,7 +380,7 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Neon.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Neon.line),
             ),
             child: Column(children: [
@@ -427,7 +427,7 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
       padding: const EdgeInsets.fromLTRB(12, 4, 6, 10),
       decoration: BoxDecoration(
         color: Neon.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Neon.line),
       ),
       child: Column(children: [

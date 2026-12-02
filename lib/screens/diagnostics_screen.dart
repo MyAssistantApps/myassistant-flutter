@@ -91,7 +91,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               filled: true,
               fillColor: Neon.surface,
               border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none),
             ),
           ),
@@ -207,7 +207,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Neon.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Neon.line),
         ),
         child: SelectableText(
