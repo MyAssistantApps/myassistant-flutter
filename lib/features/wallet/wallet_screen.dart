@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/store_build.dart';
@@ -47,12 +48,16 @@ class _WalletEntryState extends State<WalletEntry> {
 ///  how to get more: a plan for the month, or a pack of credits.
 /// ─────────────────────────────────────────────────────────────────────────
 class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key, this.service, this.initial, this.openUrl, this.playBuild = kPlayStoreBuild});
+  const WalletScreen(
+      {super.key, this.service, this.initial, this.openUrl, this.share, this.playBuild = kPlayStoreBuild});
   final WalletService? service;
   final WalletSummary? initial;
 
   /// Test seam: opens the payment page.
   final Future<bool> Function(String url)? openUrl;
+
+  /// Test seam: hands the invite text to the share sheet.
+  final Future<void> Function(String text)? share;
 
   /// A Google Play build may not sell credits through our own payment page.
   final bool playBuild;
@@ -151,6 +156,8 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
       children: [
         _balance(s),
+        if (s.low) _lowCard(s, sell),
+        if (s.trialDays > 0) _trialCard(s),
         const GroupLabel('What Things Cost'),
         GroupedCard(children: [
           for (final e in _priceRows(s.prices))
@@ -195,6 +202,31 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                     : 'Recharges are not available yet. Your free credits return every day.',
                 style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
           ),
+        if (s.invite.code.isNotEmpty) ...[
+          const GroupLabel('Invite Friends'),
+          GroupedCard(children: [
+            AppleRow(
+              title: 'Your Code · ${s.invite.code}',
+              subtitle: 'You get ${WalletService.count(s.invite.yourCredits)} credits and your friend gets '
+                  '${WalletService.count(s.invite.friendCredits)} when they join with it.'
+                  '${s.invite.joined > 0 ? ' Joined so far: ${s.invite.joined}.' : ''}',
+              titleMaxLines: 2,
+              trailing: FilledButton(
+                onPressed: () => _share(s.invite),
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), minimumSize: const Size(64, 36)),
+                child: const Text('Share'),
+              ),
+            ),
+            if (s.invite.canRedeem)
+              AppleRow(
+                title: 'Enter a Friend\'s Code',
+                subtitle: 'Add ${WalletService.count(s.invite.friendCredits)} credits to your wallet.',
+                trailing: Icon(Icons.chevron_right_rounded, color: Neon.textLo),
+                onTap: _enterCode,
+              ),
+          ]),
+        ],
         if (s.activity.isNotEmpty) ...[
           const GroupLabel('Activity'),
           GroupedCard(children: [
@@ -219,6 +251,97 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       ],
     );
   }
+
+  Future<void> _share(WalletInvite invite) async {
+    HapticFeedback.selectionClick();
+    final share = widget.share ?? (t) async => Share.share(t);
+    try {
+      await share(invite.shareText);
+    } catch (_) {
+      if (mounted) {
+        AppFeedback.show('Unable to open sharing. Please try again.', context: context, tone: FeedbackTone.error);
+      }
+    }
+  }
+
+  Future<void> _enterCode() async {
+    final field = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Enter Invite Code'),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(hintText: 'Your friend\'s code'),
+          onSubmitted: (v) => Navigator.of(c).pop(v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(c).pop(field.text), child: const Text('Apply')),
+        ],
+      ),
+    );
+    if (code == null || code.trim().isEmpty || !mounted) return;
+    final err = await _service.redeem(code);
+    if (!mounted) return;
+    if (err == null) {
+      setState(() => _s = _service.summary.value ?? _s);
+      AppFeedback.show('Invite code applied. Credits were added to your wallet.',
+          context: context, tone: FeedbackTone.success);
+    } else {
+      AppFeedback.show(err, context: context, tone: FeedbackTone.error);
+    }
+  }
+
+  Future<void> _startTrial() async {
+    if (_buying != null) return;
+    setState(() => _buying = 'trial');
+    final err = await _service.startTrial();
+    if (!mounted) return;
+    setState(() {
+      _buying = null;
+      if (err == null) _s = _service.summary.value ?? _s;
+    });
+    AppFeedback.show(err ?? 'Your Professional trial has started.',
+        context: context, tone: err == null ? FeedbackTone.success : FeedbackTone.error);
+  }
+
+  Widget _lowCard(WalletSummary s, bool sell) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: GlassCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('You Are Running Low', style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+            const SizedBox(height: 4),
+            Text(
+                sell
+                    ? 'Add credits below to keep going today, or invite a friend for more.'
+                    : 'Your free credits return tomorrow. Invite a friend for more today.',
+                style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
+          ]),
+        ),
+      );
+
+  Widget _trialCard(WalletSummary s) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: GlassCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Try Professional Free for ${s.trialDays} Days',
+                style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+            const SizedBox(height: 4),
+            Text(
+                '${WalletService.count(s.trialCredits)} credits, live voice and reminder calls for your practice. '
+                'No payment is taken; it returns to Free when the trial ends.',
+                style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: _buying == null ? _startTrial : null,
+              child: Text(_buying == 'trial' ? '…' : 'Start Free Trial'),
+            ),
+          ]),
+        ),
+      );
 
   Widget _balance(WalletSummary s) => GlassCard(
         glow: Neon.violet,

@@ -167,4 +167,83 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(WalletScreen), findsOneWidget);
   });
+
+  group('growth: invites, the trial, running low', () {
+    Map<String, dynamic> grown({bool low = false, bool canRedeem = true, bool trial = true}) => {
+          ..._summary(canBuy: false),
+          'low': low,
+          'invite': {'code': 'ABC2345', 'link': 'https://example.test/get', 'friendCredits': 500, 'yourCredits': 500,
+            'joined': 2, 'earned': 1000, 'canRedeem': canRedeem, 'needsNumber': false},
+          'trial': {'available': trial, 'days': 14, 'credits': 3000, 'plan': 'professional'},
+        };
+    WalletService svc(List<(String, Object)> sent, {Map<String, dynamic>? Function(String path)? answer}) {
+      final s = WalletService();
+      s.getJson = (_) async => grown();
+      s.send = (path, body) async {
+        sent.add((path, body));
+        return answer == null ? {'ok': true, 'wallet': grown(canRedeem: false, trial: false)} : answer(path);
+      };
+      return s;
+    }
+
+    test('what the server sends is read; an older server has none of it', () {
+      final s = WalletSummary.fromJson(grown(low: true));
+      expect([s.low, s.invite.code, s.invite.joined, s.invite.canRedeem, s.trialDays, s.trialCredits],
+          [true, 'ABC2345', 2, true, 14, 3000]);
+      expect(s.invite.shareText, contains('ABC2345'));
+      expect(s.invite.shareText, contains('https://example.test/get'));
+      final old = WalletSummary.fromJson(_summary());
+      expect([old.low, old.invite.code, old.trialDays], [false, '', 0]);
+      expect(WalletInvite.fromJson({'code': 'X', 'link': 'intent://evil'}).link, '');
+    });
+
+    testWidgets('share the code, enter a friend\'s code, start the trial', (tester) async {
+      final sent = <(String, Object)>[];
+      final shared = <String>[];
+      await _pump(tester, WalletScreen(service: svc(sent), playBuild: false, share: (t) async => shared.add(t)));
+      expect(find.text('Your Code · ABC2345'), findsOneWidget);
+      expect(find.text('You Are Running Low'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Share'));
+      await tester.pump();
+      expect(shared.single, contains('ABC2345'));
+
+      await tester.tap(find.text("Enter a Friend's Code"));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'xyz7890');
+      await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+      await tester.pumpAndSettle();
+      expect(sent.single.$1, '/wallet/invite');
+      expect(sent.single.$2, {'code': 'xyz7890'});
+      expect(find.text("Enter a Friend's Code"), findsNothing, reason: 'a code is used once');
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('the trial card starts the trial and goes away', (tester) async {
+      final sent = <(String, Object)>[];
+      await _pump(tester, WalletScreen(service: svc(sent), playBuild: false));
+      expect(find.text('Try Professional Free for 14 Days'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Start Free Trial'));
+      await tester.pumpAndSettle();
+      expect(sent.single.$1, '/wallet/trial');
+      expect(find.text('Try Professional Free for 14 Days'), findsNothing);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    test('a refused code says the server\'s words', () async {
+      final s = svc([], answer: (_) => {'error': 'That invite code is not valid.', 'rejected': true});
+      expect(await s.redeem('nope'), 'That invite code is not valid.');
+      expect(await svc([], answer: (_) => null).redeem('x'), contains('check your connection'));
+    });
+
+    test('live voice refused for credits is said once in ten minutes', () {
+      final s = WalletService();
+      final said = <String>[];
+      final t0 = DateTime(2026, 12, 2, 10);
+      s.onRefused('You are out of credits for live voice.', show: said.add, now: t0);
+      s.onRefused('You are out of credits for live voice.', show: said.add, now: t0.add(const Duration(minutes: 3)));
+      s.onRefused('You are out of credits for live voice.', show: said.add, now: t0.add(const Duration(minutes: 11)));
+      s.onRefused('  ', show: said.add, now: t0.add(const Duration(hours: 1)));
+      expect(said.length, 2);
+    });
+  });
 }

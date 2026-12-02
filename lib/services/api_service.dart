@@ -223,6 +223,9 @@ class ApiService {
   /// POST a JSON body and read a JSON answer. The twin of [getJson] —
   /// same auth headers, same "null rather than throw" contract, so a
   /// screen can treat a dead network and a refusal the same way.
+  /// Told when the server refuses a request for lack of credits (402).
+  static void Function(String message)? onPaymentRequired;
+
   static Future<Map<String, dynamic>?> postJson(String path, Object body,
       {Duration timeout = const Duration(seconds: 12)}) async {
     try {
@@ -233,6 +236,14 @@ class ApiService {
       if (r.statusCode < 200 || r.statusCode >= 300) {
         _flagAuthFailure(r.statusCode);
         AppLog.add('api', '$path -> ${r.statusCode}');
+        // 402: the wallet cannot cover this. Still a null to the caller
+        // (which falls back as on any failure); the reason is passed on.
+        if (r.statusCode == 402) {
+          try {
+            final d = jsonDecode(r.body);
+            if (d is Map && d['error'] is String) onPaymentRequired?.call(d['error'] as String);
+          } catch (_) {}
+        }
         return null;
       }
       if (r.body.isEmpty) return const {};

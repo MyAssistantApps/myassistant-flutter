@@ -76,6 +76,41 @@ class WalletEntryRow {
   }
 }
 
+/// Invite a friend: both get credits when a NEW account enters the code.
+class WalletInvite {
+  const WalletInvite({this.code = '', this.link = '', this.friendCredits = 0, this.yourCredits = 0,
+      this.joined = 0, this.earned = 0, this.canRedeem = false, this.needsNumber = false});
+  final String code;
+  final String link;
+  final int friendCredits;
+  final int yourCredits;
+  final int joined;
+  final int earned;
+
+  /// This account is new enough, has a verified number, and has not used a code.
+  final bool canRedeem;
+  final bool needsNumber;
+
+  static WalletInvite fromJson(Object? v) {
+    if (v is! Map) return const WalletInvite();
+    final link = '${v['link'] ?? ''}';
+    return WalletInvite(
+      code: '${v['code'] ?? ''}',
+      link: link.startsWith('https://') ? link : '',
+      friendCredits: _int(v['friendCredits']) ?? 0,
+      yourCredits: _int(v['yourCredits']) ?? 0,
+      joined: _int(v['joined']) ?? 0,
+      earned: _int(v['earned']) ?? 0,
+      canRedeem: v['canRedeem'] == true,
+      needsNumber: v['needsNumber'] == true,
+    );
+  }
+
+  /// What is sent to a friend.
+  String get shareText => 'Join me on MyAssistant. Enter my invite code $code in Wallet and we both get '
+      '${WalletService.count(friendCredits)} credits.${link.isEmpty ? '' : '\n$link'}';
+}
+
 class WalletSummary {
   const WalletSummary({
     required this.enabled,
@@ -92,6 +127,10 @@ class WalletSummary {
     this.plans = const [],
     this.packs = const [],
     this.activity = const [],
+    this.low = false,
+    this.invite = const WalletInvite(),
+    this.trialDays = 0,
+    this.trialCredits = 0,
   });
 
   static const off = WalletSummary(enabled: false);
@@ -114,6 +153,14 @@ class WalletSummary {
   final List<WalletPlan> plans;
   final List<WalletPack> packs;
   final List<WalletEntryRow> activity;
+
+  /// The server says the credits are nearly used.
+  final bool low;
+  final WalletInvite invite;
+
+  /// Above zero when the Professional plan's free trial can be started.
+  final int trialDays;
+  final int trialCredits;
 
   int get total => free + monthly + pack;
 
@@ -143,6 +190,10 @@ class WalletSummary {
       plans: list(j['plans'], WalletPlan.fromJson),
       packs: list(j['packs'], WalletPack.fromJson),
       activity: list(j['activity'], WalletEntryRow.fromJson),
+      low: j['low'] == true,
+      invite: WalletInvite.fromJson(j['invite']),
+      trialDays: j['trial'] is Map && (j['trial'] as Map)['available'] == true ? (_int((j['trial'] as Map)['days']) ?? 0) : 0,
+      trialCredits: j['trial'] is Map ? (_int((j['trial'] as Map)['credits']) ?? 0) : 0,
     );
   }
 }
@@ -182,7 +233,41 @@ class WalletService {
     return (url: null, message: said.isEmpty ? 'The recharge could not be started. Please try again.' : said);
   }
 
-  void reset() => summary.value = null;
+  /// A new person enters a friend's invite code. Null on success.
+  Future<String?> redeem(String code) => _grow('/wallet/invite', {'code': code.trim()});
+
+  /// Starts the Professional plan's free trial. Null on success.
+  Future<String?> startTrial() => _grow('/wallet/trial', const {});
+
+  Future<String?> _grow(String path, Object body) async {
+    final j = await send(path, body);
+    if (j == null) return 'That did not work. Please check your connection and try again.';
+    if (j['ok'] == true) {
+      final w = j['wallet'];
+      if (w is Map<String, dynamic>) summary.value = WalletSummary.fromJson(w);
+      return null;
+    }
+    final said = '${j['error'] ?? ''}'.trim();
+    return said.isEmpty ? 'That did not work. Please try again.' : said;
+  }
+
+  /// LIVE VOICE REFUSED FOR CREDITS (the server's 402): the conversation
+  /// goes on in the standard voice by itself; this says why, at most once
+  /// in ten minutes. [show] is the toast.
+  DateTime? _saidAt;
+  void onRefused(String message, {required void Function(String) show, DateTime? now}) {
+    final text = message.trim();
+    if (text.isEmpty) return;
+    final at = now ?? DateTime.now();
+    if (_saidAt != null && at.difference(_saidAt!) < const Duration(minutes: 10)) return;
+    _saidAt = at;
+    show(text);
+  }
+
+  void reset() {
+    summary.value = null;
+    _saidAt = null;
+  }
 
   /// 12,500 — credits with Indian grouping.
   static String count(int n) {
