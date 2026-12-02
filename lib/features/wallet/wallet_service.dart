@@ -131,6 +131,15 @@ class WalletSummary {
     this.invite = const WalletInvite(),
     this.trialDays = 0,
     this.trialCredits = 0,
+    this.welcomed = false,
+    this.welcomeCredits = 0,
+    this.paisePerCredit = 0,
+    this.streakDays = 0,
+    this.streakBonus = 0,
+    this.streakJustEarned = false,
+    this.streakTomorrow = 0,
+    this.streakWeekAt = 0,
+    this.streakWeekBonus = 0,
   });
 
   static const off = WalletSummary(enabled: false);
@@ -162,6 +171,29 @@ class WalletSummary {
   final int trialDays;
   final int trialCredits;
 
+  /// True only in the answer that GAVE the welcome credits.
+  final bool welcomed;
+  final int welcomeCredits;
+
+  /// What a credit costs in the smallest pack on sale; 0 when unknown.
+  final double paisePerCredit;
+
+  /// Days in a row the app was opened, and today's gift for it.
+  final int streakDays;
+  final int streakBonus;
+
+  /// True only in the answer that GAVE today's gift.
+  final bool streakJustEarned;
+  final int streakTomorrow;
+  final int streakWeekAt;
+  final int streakWeekBonus;
+
+  /// "₹50" for [credits] at the smallest pack's price; null when unknown.
+  String? worth(int credits) {
+    final paise = (credits * paisePerCredit).round();
+    return paise < 100 ? null : WalletService.rupees((paise / 100).round() * 100);
+  }
+
   int get total => free + monthly + pack;
 
   static WalletSummary fromJson(Map<String, dynamic> j) {
@@ -169,6 +201,7 @@ class WalletSummary {
     final plan = j['plan'] is Map ? j['plan'] as Map : const {};
     final c = j['credits'] is Map ? j['credits'] as Map : const {};
     final end = _int(plan['periodEnd']) ?? 0;
+    final streak = j['streak'] is Map ? j['streak'] as Map : const {};
     List<T> list<T>(Object? v, T? Function(Object?) parse) =>
         [for (final x in (v is List ? v : const [])) parse(x)].whereType<T>().toList();
     return WalletSummary(
@@ -194,6 +227,15 @@ class WalletSummary {
       invite: WalletInvite.fromJson(j['invite']),
       trialDays: j['trial'] is Map && (j['trial'] as Map)['available'] == true ? (_int((j['trial'] as Map)['days']) ?? 0) : 0,
       trialCredits: j['trial'] is Map ? (_int((j['trial'] as Map)['credits']) ?? 0) : 0,
+      welcomed: j['welcomed'] == true,
+      welcomeCredits: _int(j['welcome']) ?? 0,
+      paisePerCredit: j['paisePerCredit'] is num ? (j['paisePerCredit'] as num).toDouble() : 0,
+      streakDays: _int(streak['days']) ?? 0,
+      streakBonus: _int(streak['bonus']) ?? 0,
+      streakJustEarned: streak['justEarned'] == true,
+      streakTomorrow: _int(streak['tomorrow']) ?? 0,
+      streakWeekAt: _int(streak['weekAt']) ?? 0,
+      streakWeekBonus: _int(streak['weekBonus']) ?? 0,
     );
   }
 }

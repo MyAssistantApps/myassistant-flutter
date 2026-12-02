@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/premium/premium_plans.dart';
+import 'package:myassistant/features/wallet/reward_popup.dart';
 import 'package:myassistant/features/wallet/wallet_screen.dart';
 import 'package:myassistant/features/wallet/wallet_service.dart';
 
@@ -114,14 +115,28 @@ void main() {
     expect(find.text('Plus plan until 28 Dec 2026'), findsOneWidget);
     expect(find.text('60'), findsOneWidget);
     expect(find.text('1,240'), findsOneWidget);
-    expect(find.text('320 credits'), findsOneWidget);
-    expect(find.text('Pro · ₹499'), findsOneWidget);
-    expect(find.textContaining('· your plan'), findsOneWidget);
-    expect(find.text('10,000 credits · ₹999'), findsOneWidget);
+    // One thing at a time: plans first, with the reference lists folded.
+    expect(find.text('Get More Credits'), findsOneWidget);
+    expect(find.text('Pro'), findsOneWidget);
+    expect(find.textContaining('₹499', findRichText: true), findsOneWidget);
+    expect(find.text('Your Plan'), findsOneWidget);
+    expect(find.text('Most Popular'), findsNothing, reason: 'the first plan is already theirs');
+    expect(find.widgetWithText(FilledButton, 'Renew'), findsOneWidget);
+    expect(find.text('10,000 Credits'), findsNothing, reason: 'packs are behind their tab');
+    expect(find.text('320 credits'), findsNothing, reason: 'the price list is folded');
     expect(find.text('Live voice, 1 min'), findsOneWidget);
     expect(find.text('+5,000'), findsOneWidget);
-    expect(find.text('Free · ₹0'), findsNothing, reason: 'the free plan is not for sale');
-    expect(find.widgetWithText(FilledButton, 'Renew'), findsOneWidget);
+
+    await tester.tap(find.text('Credit Packs'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('10,000 Credits'), findsOneWidget);
+    expect(find.text('₹999'), findsOneWidget);
+    expect(find.text('Best Value'), findsOneWidget);
+    expect(find.text('Pro'), findsNothing);
+
+    await tester.tap(find.text('What Things Cost'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('320 credits'), findsOneWidget);
   });
 
   testWidgets('buying opens the payment page; back in the app the wallet is read again', (tester) async {
@@ -137,6 +152,8 @@ void main() {
       return true;
     }));
     expect(loads, 1);
+    await tester.tap(find.text('Credit Packs'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(FilledButton, 'Buy').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(sent, [{'sku': 'pack_1000'}]);
@@ -202,6 +219,7 @@ void main() {
       final shared = <String>[];
       await _pump(tester, WalletScreen(service: svc(sent), playBuild: false, share: (t) async => shared.add(t)));
       expect(find.text('Your Code · ABC2345'), findsOneWidget);
+      expect(find.text('Invite a Friend, Both Get 500'), findsOneWidget);
       expect(find.text('You Are Running Low'), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, 'Share'));
       await tester.pump();
@@ -244,6 +262,57 @@ void main() {
       s.onRefused('You are out of credits for live voice.', show: said.add, now: t0.add(const Duration(minutes: 11)));
       s.onRefused('  ', show: said.add, now: t0.add(const Duration(hours: 1)));
       expect(said.length, 2);
+    });
+  });
+
+  group('gifts are celebrated once', () {
+    Map<String, dynamic> withGift({bool welcomed = false, bool earned = false}) => {
+          ..._summary(),
+          'welcomed': welcomed, 'welcome': 500, 'paisePerCredit': 9.9,
+          'streak': {'days': 3, 'bonus': earned ? 15 : 0, 'justEarned': earned, 'tomorrow': 20, 'weekAt': 7, 'weekBonus': 100},
+        };
+
+    test('welcome credits: the real number and what it is worth', () {
+      final r = Reward.from(WalletSummary.fromJson(withGift(welcomed: true)))!;
+      expect([r.title, r.credits], ['Welcome Gift', 500]);
+      expect(r.lines.first, 'Worth ₹50, added to your wallet.');
+      expect(r.lines.last, 'Plus 100 free credits every day.');
+    });
+
+    test('the coming-back gift: the day, tomorrow, and the week ahead', () {
+      final r = Reward.from(WalletSummary.fromJson(withGift(earned: true)))!;
+      expect([r.title, r.credits, r.badge], ['3 Days in a Row', 15, 'Day 3']);
+      expect(r.lines, ['Come back tomorrow for 20 more.', '100 bonus credits in 4 days.']);
+    });
+
+    test('nothing to celebrate when the server gave nothing now, or has no wallet', () {
+      expect(Reward.from(WalletSummary.fromJson(withGift())), isNull);
+      expect(Reward.from(WalletSummary.off), isNull);
+      expect(Reward.from(WalletSummary.fromJson(_summary())), isNull, reason: 'an older server');
+    });
+
+    testWidgets('over Home the gift pops up once, counts up, and closes', (tester) async {
+      var loads = 0;
+      final s = WalletService();
+      s.getJson = (_) async => withGift(earned: loads++ == 0);
+      await tester.pumpWidget(MaterialApp(home: RewardWatcher(service: s, child: const Scaffold(body: Text('Home')))));
+      expect(find.text('3 Days in a Row'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('3 Days in a Row'), findsOneWidget);
+      expect(find.text('+15'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 Days in a Row'), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(loads, 1);
+    });
+
+    testWidgets('the wallet shows the days in a row', (tester) async {
+      final s = WalletService()..getJson = (_) async => withGift();
+      await _pump(tester, WalletScreen(service: s, playBuild: false));
+      expect(find.text('3 days in a row · 20 credits tomorrow'), findsOneWidget);
     });
   });
 }

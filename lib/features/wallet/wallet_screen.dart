@@ -73,6 +73,11 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
   String? _buying;
   bool _awaitingPayment = false;
 
+  /// Credit Packs showing (else Monthly Plans); the two folded lists.
+  bool _packsTab = false;
+  bool _prices = false;
+  bool _allActivity = false;
+
   @override
   void initState() {
     super.initState();
@@ -148,9 +153,15 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
     );
   }
 
+  /// THE PAGE, IN ORDER OF WHAT PEOPLE COME FOR (redesign, owner
+  /// 2026-12-02: "overcrowded ... redesign that billing UI much more
+  /// clearly"): what I have; how to get more (ONE of plans or packs on
+  /// screen at a time); invite; and the reference lists folded away.
   Widget _body(WalletSummary s) {
     final sell = s.canBuy && !widget.playBuild;
     final paid = s.plans.where((p) => p.pricePaise > 0).toList();
+    final showPacks = _packsTab && s.packs.isNotEmpty || paid.isEmpty;
+    final shown = _allActivity ? s.activity.take(30).toList() : s.activity.take(4).toList();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
@@ -158,85 +169,121 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
         _balance(s),
         if (s.low) _lowCard(s, sell),
         if (s.trialDays > 0) _trialCard(s),
-        const GroupLabel('What Things Cost'),
-        GroupedCard(children: [
-          for (final e in _priceRows(s.prices))
-            AppleRow(
-              title: e.$1,
-              subtitle: e.$2,
-              trailing: Text('${WalletService.count(e.$3)} credits',
-                  style: NeonType.manrope(14, FontWeight.w700).copyWith(color: Neon.textHi)),
+        if (paid.isNotEmpty || s.packs.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text('Get More Credits', style: NeonType.manrope(18, FontWeight.w800).copyWith(color: Neon.textHi)),
+          const SizedBox(height: 10),
+          if (paid.isNotEmpty && s.packs.isNotEmpty) ...[
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Monthly Plans')),
+                ButtonSegment(value: true, label: Text('Credit Packs')),
+              ],
+              selected: {_packsTab},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => _packsTab = v.first),
             ),
-        ]),
-        if (paid.isNotEmpty) ...[
-          const GroupLabel('Plans for 30 Days'),
-          GroupedCard(children: [
-            for (final p in paid)
-              AppleRow(
-                title: '${p.name} · ${WalletService.rupees(p.pricePaise)}',
-                subtitle: '${WalletService.count(p.credits)} credits for the month'
-                    '${p.liveVoice ? ', live voice' : ''}'
-                    '${p.id == s.planId ? ' · your plan' : ''}',
-                titleMaxLines: 2,
-                trailing: sell ? _buyButton(p.id, p.id == s.planId ? 'Renew' : 'Get', '${p.name} plan') : null,
-              ),
-          ]),
-        ],
-        if (s.packs.isNotEmpty) ...[
-          const GroupLabel('Extra Credits'),
-          GroupedCard(children: [
-            for (final p in s.packs)
-              AppleRow(
-                title: '${WalletService.count(p.credits)} credits · ${WalletService.rupees(p.pricePaise)}',
-                subtitle: 'Bought credits do not expire.',
-                trailing: sell ? _buyButton(p.id, 'Buy', '${WalletService.count(p.credits)} credits') : null,
-              ),
-          ]),
-        ],
-        if (!sell)
+            const SizedBox(height: 12),
+          ],
+          if (!showPacks)
+            for (var i = 0; i < paid.length; i++)
+              _planCard(s, paid[i], sell, popular: paid.length > 1 && i == 0)
+          else
+            for (var i = 0; i < s.packs.length; i++)
+              _packCard(s, s.packs[i], sell, best: s.packs.length > 1 && i == s.packs.length - 1),
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
-                widget.playBuild
-                    ? 'Plans and credits will be available here through Google Play.'
-                    : 'Recharges are not available yet. Your free credits return every day.',
+                !sell
+                    ? (widget.playBuild
+                        ? 'Plans and credits will be available here through Google Play.'
+                        : 'Recharges are not available yet. Your free credits return every day.')
+                    : (showPacks
+                        ? 'Bought credits do not expire.'
+                        : 'A plan lasts 30 days and does not renew by itself.'),
                 style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
           ),
-        if (s.invite.code.isNotEmpty) ...[
-          const GroupLabel('Invite Friends'),
-          GroupedCard(children: [
-            AppleRow(
-              title: 'Your Code · ${s.invite.code}',
-              subtitle: 'You get ${WalletService.count(s.invite.yourCredits)} credits and your friend gets '
-                  '${WalletService.count(s.invite.friendCredits)} when they join with it.'
-                  '${s.invite.joined > 0 ? ' Joined so far: ${s.invite.joined}.' : ''}',
-              titleMaxLines: 2,
-              trailing: FilledButton(
-                onPressed: () => _share(s.invite),
-                style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), minimumSize: const Size(64, 36)),
-                child: const Text('Share'),
-              ),
-            ),
-            if (s.invite.canRedeem)
-              AppleRow(
-                title: 'Enter a Friend\'s Code',
-                subtitle: 'Add ${WalletService.count(s.invite.friendCredits)} credits to your wallet.',
-                trailing: Icon(Icons.chevron_right_rounded, color: Neon.textLo),
-                onTap: _enterCode,
-              ),
-          ]),
         ],
+        if (s.invite.code.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.group_add_rounded, color: Neon.violet, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('Invite a Friend, Both Get ${WalletService.count(s.invite.friendCredits)}',
+                      style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                        color: Neon.surfaceHigh,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Neon.line)),
+                    child: Text('Your Code · ${s.invite.code}',
+                        style: NeonType.manrope(15, FontWeight.w700).copyWith(color: Neon.textHi, letterSpacing: 0.5)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                FilledButton(onPressed: () => _share(s.invite), child: const Text('Share')),
+              ]),
+              if (s.invite.joined > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                    '${s.invite.joined} ${s.invite.joined == 1 ? 'friend has' : 'friends have'} joined · '
+                    '${WalletService.count(s.invite.earned)} credits earned',
+                    style: TextStyle(color: Neon.textLo, fontSize: 13)),
+              ],
+              if (s.invite.canRedeem)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _enterCode,
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 40)),
+                    child: const Text('Enter a Friend\'s Code'),
+                  ),
+                ),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 22),
+        GroupedCard(children: [
+          AppleRow(
+            title: 'What Things Cost',
+            subtitle: _prices ? null : 'Credits for a reply, a minute of voice, a picture',
+            trailing: Icon(_prices ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Neon.textLo),
+            onTap: () => setState(() => _prices = !_prices),
+          ),
+          if (_prices)
+            for (final e in _priceRows(s.prices))
+              AppleRow(
+                title: e.$1,
+                subtitle: e.$2,
+                trailing: Text('${WalletService.count(e.$3)} credits',
+                    style: NeonType.manrope(14, FontWeight.w700).copyWith(color: Neon.textHi)),
+              ),
+        ]),
         if (s.activity.isNotEmpty) ...[
-          const GroupLabel('Activity'),
+          const GroupLabel('Recent Activity'),
           GroupedCard(children: [
-            for (final a in s.activity.take(20))
+            for (final a in shown)
               AppleRow(
                 title: a.what.isEmpty ? (a.credits >= 0 ? 'Credits added' : 'Credits used') : a.what,
                 subtitle: a.at == null ? null : _date(a.at!),
                 trailing: Text('${a.credits > 0 ? '+' : ''}${WalletService.count(a.credits)}',
                     style: NeonType.manrope(14, FontWeight.w700)
                         .copyWith(color: a.credits > 0 ? Neon.successInk : Neon.textHi)),
+              ),
+            if (s.activity.length > 4)
+              AppleRow(
+                title: _allActivity ? 'Show Less' : 'Show All',
+                titleColor: Neon.violet,
+                onTap: () => setState(() => _allActivity = !_allActivity),
               ),
           ]),
         ],
@@ -251,6 +298,64 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       ],
     );
   }
+
+  Widget _tag(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: Neon.violet.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99)),
+        child: Text(text, style: NeonType.manrope(11, FontWeight.w700).copyWith(color: Neon.textHi)),
+      );
+
+  Widget _planCard(WalletSummary s, WalletPlan p, bool sell, {required bool popular}) {
+    final mine = p.id == s.planId;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        glow: popular ? Neon.violet : null,
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(p.name, style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+                if (mine) _tag('Your Plan') else if (popular) _tag('Most Popular'),
+              ]),
+              const SizedBox(height: 4),
+              Text.rich(TextSpan(children: [
+                TextSpan(
+                    text: WalletService.rupees(p.pricePaise),
+                    style: NeonType.manrope(22, FontWeight.w800).copyWith(color: Neon.textHi)),
+                TextSpan(text: '  for 30 days', style: TextStyle(color: Neon.textLo, fontSize: 13)),
+              ])),
+              const SizedBox(height: 4),
+              Text('${WalletService.count(p.credits)} credits${p.liveVoice ? ' · Live voice' : ''}',
+                  style: TextStyle(color: Neon.textLo, fontSize: 13)),
+            ]),
+          ),
+          if (sell) _buyButton(p.id, mine ? 'Renew' : 'Get', '${p.name} plan'),
+        ]),
+      ),
+    );
+  }
+
+  Widget _packCard(WalletSummary s, WalletPack p, bool sell, {required bool best}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: GlassCard(
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text('${WalletService.count(p.credits)} Credits',
+                      style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+                  if (best) _tag('Best Value'),
+                ]),
+                const SizedBox(height: 4),
+                Text(WalletService.rupees(p.pricePaise),
+                    style: NeonType.manrope(22, FontWeight.w800).copyWith(color: Neon.textHi)),
+              ]),
+            ),
+            if (sell) _buyButton(p.id, 'Buy', '${WalletService.count(p.credits)} credits'),
+          ]),
+        ),
+      );
 
   Future<void> _share(WalletInvite invite) async {
     HapticFeedback.selectionClick();
@@ -360,6 +465,19 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                   ? '${s.planName} plan'
                   : '${s.planName} plan until ${_date(s.periodEnd!)}',
               style: TextStyle(color: Neon.textLo, fontSize: 13)),
+          if (s.streakDays > 0) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(Icons.local_fire_department_rounded, size: 18, color: Neon.warning),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    '${s.streakDays} ${s.streakDays == 1 ? 'day' : 'days'} in a row'
+                    '${s.streakTomorrow > 0 ? ' · ${WalletService.count(s.streakTomorrow)} credits tomorrow' : ''}',
+                    style: TextStyle(color: Neon.textLo, fontSize: 13)),
+              ),
+            ]),
+          ],
           const SizedBox(height: 14),
           Row(children: [
             Expanded(child: _pot('Free Today', s.free)),

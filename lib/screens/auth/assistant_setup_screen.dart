@@ -1,3 +1,4 @@
+import '../../features/wallet/reward_popup.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -201,7 +202,7 @@ class _AssistantSetupGateState extends State<AssistantSetupGate> {
                 })
               : _guide
                   ? GuideScreen(onDone: () => setState(() => _guide = false))
-                  : const HomeShell(),
+                  : const RewardWatcher(child: HomeShell()),
     };
   }
 }
