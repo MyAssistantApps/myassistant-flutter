@@ -256,7 +256,7 @@ class AuthGate extends StatefulWidget {
   /// only when the server actually told us the number is missing.
   static bool _needsPhone(AuthService auth) {
     final u = auth.user;
-    return !_skipPhoneGate && !PhoneGateSkip.active.value && u != null && u.id > 0 && !u.phoneVerified;
+    return !_skipPhoneGate && !PhoneGateSkip.active.value && u != null && u.id > 0 && !u.phoneVerified && !u.phoneSkipped;
   }
 
   @override

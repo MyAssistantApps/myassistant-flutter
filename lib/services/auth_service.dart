@@ -30,6 +30,10 @@ class AppUser {
   /// as not yet finished signing up.
   final bool phoneVerified;
 
+  /// The number step was skipped at registration while the server's
+  /// testing switch is on: signing in again does not ask again.
+  final bool phoneSkipped;
+
   /// What the user does, chosen at registration: doctor | professional |
   /// business | student | personal — or '' when not chosen yet. Decides
   /// which workspaces the app shows (see [Persona]).
@@ -53,6 +57,7 @@ class AppUser {
         birthday: birthday,
         phone: phone,
         phoneVerified: phoneVerified,
+        phoneSkipped: phoneSkipped,
         persona: persona ?? this.persona,
         specialty: specialty ?? this.specialty,
         profession: profession ?? this.profession,
@@ -67,6 +72,7 @@ class AppUser {
     this.birthday,
     this.phone,
     this.phoneVerified = false,
+    this.phoneSkipped = false,
     this.persona = '',
     this.specialty = '',
     this.profession = '',
@@ -81,6 +87,7 @@ class AppUser {
         birthday: j['birthday'] as String?,
         phone: j['phone'] as String?,
         phoneVerified: j['phoneVerified'] == true,
+        phoneSkipped: j['phoneSkipped'] == true,
         persona: (j['persona'] as String?) ?? '',
         specialty: (j['specialty'] as String?) ?? '',
         profession: (j['profession'] as String?) ?? '',

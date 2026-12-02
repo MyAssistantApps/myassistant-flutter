@@ -117,7 +117,15 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   Future<void> _skip() async {
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length >= 6) return _claimTyped();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    // On the account, so signing in again does not ask again; on this
+    // phone too, so it opens at once and with a server that lacks it.
+    await _svc.skip();
     await PhoneGateSkip.skip();
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _claimTyped() async {

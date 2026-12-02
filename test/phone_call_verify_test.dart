@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:myassistant/screens/auth/phone_verify_screen.dart';
+import 'package:myassistant/services/auth_service.dart';
 import 'package:myassistant/services/phone_verify_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,7 +96,8 @@ void main() {
       await t.tap(find.text('Skip Verification'));
       await t.pumpAndSettle();
       expect(PhoneGateSkip.active.value, isTrue);
-      expect(posts, isEmpty, reason: 'no number is claimed');
+      expect(posts.single.$1, '/phone/skip', reason: 'remembered on the account; no number is claimed');
+      expect(refreshed, 1);
       expect((await SharedPreferences.getInstance()).getBool(PhoneGateSkip.prefKey), isTrue);
     });
 
@@ -125,5 +127,12 @@ void main() {
       expect(PhoneGateSkip.active.value, isFalse);
       expect((await SharedPreferences.getInstance()).getBool(PhoneGateSkip.prefKey), isNull);
     });
+  });
+
+  test('an account that skipped the number step reports it', () {
+    final u = AppUser.fromJson({'id': 7, 'provider': 'google', 'phoneVerified': false, 'phoneSkipped': true});
+    expect(u.phoneSkipped, isTrue);
+    expect(u.copyWith(persona: 'personal').phoneSkipped, isTrue);
+    expect(AppUser.fromJson({'id': 8, 'provider': 'google'}).phoneSkipped, isFalse);
   });
 }

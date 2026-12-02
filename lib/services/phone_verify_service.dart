@@ -89,6 +89,21 @@ class PhoneVerifyService {
   /// refuses it unless its switch is on.
   Future<String?> devVerify(String e164) => _register('/phone/dev-verify', {'phone': e164});
 
+  /// TESTING — finish registration without a number. The server remembers
+  /// it on the account, so signing in again does not ask again. False when
+  /// the server did not take it (an older server, or no connection).
+  Future<bool> skip() async {
+    try {
+      final r = await _post('/phone/skip', const {});
+      if (r.statusCode >= 300) return false;
+      await _refreshUser();
+      AppLog.add('phone', 'number step skipped');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Asks our caller to ring [e164] and read a code. Null when the call is
   /// on its way, or words safe to show.
   Future<String?> requestCall(String e164) async {
