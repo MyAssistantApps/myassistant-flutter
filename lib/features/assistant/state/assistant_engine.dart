@@ -800,6 +800,49 @@ class AssistantEngine extends ChangeNotifier {
   /// Bumped to silence a fixed line mid-way (barge-in, leaving, pausing).
   int _sayEpoch = 0;
 
+  /// THE MANAGER HAS THE FLOOR (owner, 2026-12-02): true while his answer
+  /// is being said in his own voice. The voice screen shows his panel.
+  final ValueNotifier<bool> managerOn = ValueNotifier(false);
+
+  /// Says the Manager's answer in his voice and tells Live whether it was
+  /// heard ([LiveManager.done]): the assistant carries on only after it.
+  Future<void> _managerSpeaks(LiveManager m) async {
+    var said = false;
+    try {
+      transcript.add(TranscriptEntry(
+          TranscriptRole.assistant, '${m.label}: ${m.line}'));
+      _captionLine('hari', m.line);
+      managerOn.value = true;
+      notifyListeners();
+      if (speakerMuted) {
+        // Muted: his words are on screen, which counts as said.
+        said = true;
+        return;
+      }
+      if (!_foreground || PhoneStateGuard.instance.inCall) return;
+      // Her "let me get my manager" is heard out first.
+      if (_player.playing) {
+        await _player
+            .drained()
+            .timeout(const Duration(seconds: 8), onTimeout: () {});
+      }
+      final epoch = _sayEpoch;
+      await for (final c
+          in _speech.synthesizeChunks(m.line, voice: m.voice)) {
+        if (epoch != _sayEpoch) break;
+        await _player.play(c.pcm, sampleRate: c.sampleRate);
+        said = true;
+      }
+      if (epoch == _sayEpoch) await _player.drained();
+    } catch (e) {
+      AppLog.add('voice', 'the Manager could not speak: $e');
+    } finally {
+      managerOn.value = false;
+      if (!m.done.isCompleted) m.done.complete(said);
+      notifyListeners();
+    }
+  }
+
   /// Says [text] in the assistant's own voice with NO model behind it:
   /// Gemini TTS through the speech engine, into the player. For words that
   /// are fixed — someone's message read out when no conversation is
@@ -1730,6 +1773,10 @@ class AssistantEngine extends ChangeNotifier {
         }
         respond(const DeviceOutcome.failed('The conversation had ended.'));
       }
+      // The Manager's turn is always answered too, or its tool waits.
+      if (e case LiveManager(:final done)) {
+        if (!done.isCompleted) done.complete(false);
+      }
       return;
     }
     switch (e) {
@@ -1822,6 +1869,8 @@ class AssistantEngine extends ChangeNotifier {
               TranscriptEntry(TranscriptRole.assistant, text);
         }
         _captionLine('hari', text);
+      case LiveManager():
+        unawaited(_managerSpeaks(e));
       case LiveFallback():
         _onLiveFallback(e);
     }

@@ -17,8 +17,14 @@ const _intent = MethodChannel('hari/intent');
 /// link from GET /go/:id, which carries the click's own id; launching the
 /// installed app directly skips that link, and the purchase would earn the
 /// user nothing. [opensInstalledAppFirst] is the one place that decides.
-bool opensInstalledAppFirst({required String? pkg, required bool cashback}) =>
-    !cashback && pkg != null && pkg.isNotEmpty;
+///
+/// NOR IS ONE THAT EARNS US COMMISSION (owner, 2026-12-03). [earns] is
+/// GET /go's "earns": the partner's link carries our affiliate tracking.
+/// Opening the installed app directly skipped it, so a purchase earned
+/// nothing even with cashback switched off.
+bool opensInstalledAppFirst(
+        {required String? pkg, required bool cashback, bool earns = false}) =>
+    !cashback && !earns && pkg != null && pkg.isNotEmpty;
 
 Future<bool> openPartnerApp(String id, String? pkg) async {
   if (pkg == null || pkg.isEmpty) return false;

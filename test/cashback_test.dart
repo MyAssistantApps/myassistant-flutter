@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/cashback/cashback_screen.dart';
 import 'package:myassistant/features/cashback/cashback_service.dart';
 import 'package:myassistant/features/home/partner_app.dart';
+import 'package:myassistant/features/pricecompare/shop_browser.dart';
 import 'package:myassistant/services/sign_out_cleanup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -159,6 +160,37 @@ void main() {
     expect(opensInstalledAppFirst(pkg: 'com.myntra.android', cashback: false), isTrue);
     expect(opensInstalledAppFirst(pkg: null, cashback: false), isFalse);
     expect(opensInstalledAppFirst(pkg: '', cashback: false), isFalse);
+  });
+
+  test('a partner whose link earns us commission is opened through its link too', () {
+    expect(
+        opensInstalledAppFirst(
+            pkg: 'com.myntra.android', cashback: false, earns: true),
+        isFalse);
+    expect(
+        opensInstalledAppFirst(
+            pkg: 'com.myntra.android', cashback: false, earns: false),
+        isTrue);
+  });
+
+  test('Amazon and our tracked links never open in the in-app browser', () {
+    for (final u in [
+      'https://www.amazon.in/s?k=shoes&tag=ours-21',
+      'https://amazon.com/dp/B000',
+      'https://amzn.in/d/abc',
+      'https://linksredirect.com/?cid=1&url=https%3A%2F%2Fwww.myntra.com%2F',
+      'https://clnk.in/xY7z',
+    ]) {
+      expect(opensOutsideTheApp(u), isTrue, reason: u);
+    }
+    for (final u in [
+      'https://www.myntra.com/',
+      'https://www.flipkart.com/p/x',
+      'https://notamazon.in/',
+      'https://amazon.in.evil.com/',
+    ]) {
+      expect(opensOutsideTheApp(u), isFalse, reason: u);
+    }
   });
 
   group('the Cashback screen', () {

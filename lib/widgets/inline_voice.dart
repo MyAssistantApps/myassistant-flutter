@@ -19,6 +19,7 @@ import '../services/assistant_identity.dart';
 import '../services/auth_service.dart';
 import '../services/mic_color.dart';
 import 'caption_scroll.dart';
+import 'manager_panel.dart';
 import 'neuron_orb.dart';
 import 'streaming_caption.dart';
 import 'voice_orb.dart';
@@ -901,7 +902,11 @@ class _InlineCaptionOverlayState extends State<InlineCaptionOverlay>
                         Expanded(
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: _SessionTitle(engine: engine),
+                            // The Manager's panel while he answers.
+                            child: ManagerPanel(
+                              engine: engine,
+                              otherwise: _SessionTitle(engine: engine),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
