@@ -116,6 +116,7 @@ class WalletSummary {
     required this.enabled,
     this.enforced = false,
     this.canBuy = false,
+    this.playBilling = false,
     this.planId = 'free',
     this.planName = 'Free',
     this.periodEnd,
@@ -151,6 +152,9 @@ class WalletSummary {
 
   /// Recharges are on sale on this server.
   final bool canBuy;
+
+  /// Google Play purchases are confirmed by this server (the Play build).
+  final bool playBilling;
   final String planId;
   final String planName;
   final DateTime? periodEnd;
@@ -208,6 +212,7 @@ class WalletSummary {
       enabled: true,
       enforced: j['enforced'] == true,
       canBuy: j['canBuy'] == true,
+      playBilling: j['playBilling'] == true,
       planId: '${plan['id'] ?? 'free'}',
       planName: '${plan['name'] ?? 'Free'}',
       periodEnd: end > 0 ? DateTime.fromMillisecondsSinceEpoch(end) : null,
