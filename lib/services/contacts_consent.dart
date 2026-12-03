@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../design/motion.dart';
 import '../design/neon_tokens.dart';
+import 'funnel.dart';
 
 /// CONTACT UPLOAD CONSENT (2026-12-03, Play User Data policy and DPDP).
 ///
@@ -37,6 +38,7 @@ class ContactsConsent {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(prefsKey, agreed);
     } catch (_) {}
+    Funnel.step(agreed ? 'contacts_agreed' : 'contacts_declined');
   }
 
   /// Shows the disclosure if the user has not answered yet and returns the

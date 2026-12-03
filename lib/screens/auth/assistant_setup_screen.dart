@@ -18,6 +18,7 @@ import '../../features/home/get_started_card.dart';
 import '../../shell/home_shell.dart';
 import '../splash_screen.dart';
 import 'permissions_screen.dart';
+import '../../services/funnel.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
 ///  NAME YOUR ASSISTANT — the last step of registration.
@@ -207,6 +208,7 @@ class _AssistantSetupScreenState extends State<AssistantSetupScreen> {
         method: 'PUT', body: {'preferred_language': _language});
     await AssistantIdentity.set(n);
     HapticFeedback.lightImpact();
+    Funnel.step('assistant_named');
     widget.onDone();
   }
 

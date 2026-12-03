@@ -9,6 +9,7 @@ import '../../services/api_service.dart';
 import '../../services/app_feedback.dart';
 import '../../widgets/robot_badge.dart';
 import 'premium_plans.dart';
+import '../../services/funnel.dart';
 
 /// PREMIUM (2026-11-12) — the plans page: Plus, Pro and Business, monthly or
 /// yearly, a 14-day free trial of Pro and credit top-ups.
@@ -68,8 +69,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   bool _joining = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Funnel.step('plans_viewed');
+    Funnel.moment('plans_view');
+  }
+
   Future<void> _buy(String productId) async {
     HapticFeedback.mediumImpact();
+    Funnel.moment('plan_tapped', {'plan': productId});
     final cb = widget.onPurchase;
     if (cb == null) {
       await _joinEarlyAccess(productId);

@@ -11,6 +11,7 @@ import '../../services/assistant_identity.dart';
 import '../../services/contacts_consent.dart';
 import '../../services/persona.dart';
 import '../assistant/state/assistant_engine.dart';
+import '../../services/funnel.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
 ///  GET STARTED — the first minute, on Home (owner, 2026-12-02).
@@ -159,6 +160,7 @@ class _GetStartedCardState extends State<GetStartedCard>
     final r = await widget.requestCalling();
     if (!mounted) return;
     if (r == 'granted') {
+      Funnel.step('calling_allowed');
       setState(() => _calling = true);
     } else if (r == 'blocked') {
       AppFeedback.toast('Contacts or Phone is blocked by Android. Allow it '
