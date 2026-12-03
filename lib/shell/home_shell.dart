@@ -49,6 +49,9 @@ import '../services/app_feedback.dart';
 import '../services/documents_lock.dart';
 import '../services/app_update_service.dart';
 import '../services/assistant_identity.dart';
+import '../core/store_build.dart';
+import '../services/contacts_consent.dart';
+import '../services/contacts_sync_service.dart';
 import '../services/brief_service.dart';
 import '../services/home_widgets.dart';
 import '../features/widgets/widget_picker.dart';
@@ -692,6 +695,8 @@ class _HomeShellState extends State<HomeShell>
     }
     if (!mounted || _conversationRunning) return;
     if (await _maybeShowCallNotesIntro()) return;
+    if (!mounted || _conversationRunning) return;
+    if (await _maybeAskContactsUpload()) return;
     // The one-time "Help improve" question is not shown (owner, 2026-09-27:
     // every tester has agreed); the switch stays in You → Privacy.
     if (!mounted || _conversationRunning) return;
@@ -706,6 +711,9 @@ class _HomeShellState extends State<HomeShell>
   /// silently died forever. Now: skip while granted, otherwise re-ask at
   /// most once a week until it is granted.
   Future<void> _requestBatteryExemptionOnce() async {
+    // Google Play allows this permission only for a few kinds of app, and
+    // the Play build removes it (playRelease manifest).
+    if (kPlayStoreBuild) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final status = await Permission.ignoreBatteryOptimizations.status;
@@ -719,6 +727,23 @@ class _HomeShellState extends State<HomeShell>
       await prefs.setInt('battery_exemption_last_ask',
           DateTime.now().millisecondsSinceEpoch);
     } catch (_) {}
+  }
+
+  /// People who allowed Contacts before the upload disclosure existed are
+  /// asked once. Until they agree nothing is uploaded (ContactsSyncService).
+  /// True when the sheet was shown.
+  Future<bool> _maybeAskContactsUpload() async {
+    try {
+      if (await ContactsConsent.decision() != null) return false;
+      if (!await Permission.contacts.isGranted) return false;
+      if (!mounted) return false;
+      final agreed = await ContactsConsent.ask(context,
+          assistantName: AssistantIdentity.name);
+      if (agreed) ContactsSyncService.instance.maybeSync(force: true);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// True while the conversation route is on top — the notification-tap

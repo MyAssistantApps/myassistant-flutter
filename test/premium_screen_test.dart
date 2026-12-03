@@ -69,9 +69,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('₹499'), findsOneWidget);
 
-    await tester.tap(find.text('Business'));
+    await tester.tap(find.text('Professional'));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Included in Business'), findsOneWidget);
+    expect(find.text('Included in Professional'), findsOneWidget);
 
     await tester.tap(find.text('Join Early Access').at(1));
     await tester.pump(const Duration(milliseconds: 600));

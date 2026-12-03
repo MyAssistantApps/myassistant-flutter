@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myassistant/services/contacts_consent.dart';
 import 'package:myassistant/features/home/get_started_card.dart';
 import 'package:myassistant/screens/auth/auth_screen.dart';
 import 'package:myassistant/screens/auth/permissions_screen.dart';
@@ -78,12 +79,21 @@ void main() {
     expect(find.text('Set Your First Reminder'), findsNothing, reason: 'not a new account');
     await t.tap(find.text('Let Zara Place Calls'));
     await t.pumpAndSettle();
+    // The contact-upload disclosure comes first (Play User Data policy),
+    // naming the user's own assistant.
+    expect(find.text('Upload Your Contacts?'), findsOneWidget);
+    expect(find.textContaining('Zara can upload'), findsOneWidget);
+    await t.ensureVisible(find.text('Agree and Upload'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Agree and Upload'));
+    await t.pumpAndSettle();
     expect(find.text('Let Zara Place Calls'), findsNothing);
     expect(find.byTooltip('Close'), findsNothing);
   });
 
   testWidgets('a refused permission keeps the row', (t) async {
-    SharedPreferences.setMockInitialValues({});
+    // Already answered the disclosure: straight to Android's prompt.
+    SharedPreferences.setMockInitialValues({ContactsConsent.prefsKey: false});
     Persona.notifier.value = 'personal';
     await pumpCard(t, calling: false, request: 'denied');
     await t.tap(find.text('Let Zara Place Calls'));

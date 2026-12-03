@@ -22,7 +22,7 @@ import 'premium_plans.dart';
 class PremiumScreen extends StatefulWidget {
   const PremiumScreen({super.key, this.onPurchase});
 
-  /// Called with the plan id ('plus' | 'pro' | 'business' | 'credits_1000'…)
+  /// Called with the plan id ('plus' | 'pro' | 'professional' | 'credits_1000'…)
   /// and the period. Plug Play Billing in here.
   final Future<void> Function(String productId, BillingPeriod period)? onPurchase;
 

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
 import 'call_service.dart';
+import 'contacts_consent.dart';
 import '../core/log.dart';
 
 /// Mirrors the phone's address book so the assistant can resolve a name.
@@ -36,6 +37,12 @@ class ContactsSyncService {
       final last = prefs.getInt(_lastSyncKey) ?? 0;
       final due = DateTime.now().millisecondsSinceEpoch - last > _minInterval.inMilliseconds;
       if (!force && !due) return;
+      // Nothing leaves the phone until the user agreed on the disclosure
+      // (ContactsConsent, Play User Data policy).
+      if (!await ContactsConsent.granted()) {
+        AppLog.add('contacts', 'upload not agreed — skipping sync');
+        return;
+      }
 
       if (!await CallService.instance.ensurePermission()) {
         AppLog.add('contacts', 'permission not granted — skipping sync');

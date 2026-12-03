@@ -40,6 +40,9 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="Manifest.permission.CAPTURE_AUDIO_OUTPUT" tools:node="remove" />
+    <!-- Play allows battery-optimisation exemption only for a few kinds of
+         app (2026-12-03); home_shell skips the request when kPlayStoreBuild. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
     <application>
         <receiver android:name=".InstallResultReceiver" tools:node="remove" />
         <service android:name=".QuietInstallJob" tools:node="remove" />

@@ -102,8 +102,8 @@ const premiumPlans = <PremiumPlan>[
     ],
   ),
   PremiumPlan(
-    id: 'business',
-    name: 'Business',
+    id: 'professional',
+    name: 'Professional',
     tagline: 'For doctors, lawyers and consultants',
     monthly: 1499,
     yearly: 14999,

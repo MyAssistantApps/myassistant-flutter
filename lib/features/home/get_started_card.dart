@@ -8,6 +8,7 @@ import '../../screens/auth/permissions_screen.dart';
 import '../../screens/auth/profession_screen.dart';
 import '../../services/app_feedback.dart';
 import '../../services/assistant_identity.dart';
+import '../../services/contacts_consent.dart';
 import '../../services/persona.dart';
 import '../assistant/state/assistant_engine.dart';
 
@@ -151,6 +152,10 @@ class _GetStartedCardState extends State<GetStartedCard>
   }
 
   Future<void> _allowCalling() async {
+    // The disclosure comes BEFORE Android's Contacts prompt. Either answer
+    // continues: declining only keeps contact search on the phone.
+    await ContactsConsent.ask(context, assistantName: AssistantIdentity.name);
+    if (!mounted) return;
     final r = await widget.requestCalling();
     if (!mounted) return;
     if (r == 'granted') {
