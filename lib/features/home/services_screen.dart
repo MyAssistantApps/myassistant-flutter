@@ -26,6 +26,7 @@ class _Partner {
         category = '${j['category']}',
         pkg = j['pkg'] as String?,
         cashback = j['cashback'] == true,
+        earns = j['earns'] == true,
         cashbackText = '${j['cashbackText'] ?? ''}'.trim(),
         color = _hex('${j['color'] ?? ''}');
   final String id;
@@ -33,6 +34,10 @@ class _Partner {
   /// A purchase here earns the user cashback (2026-11-27): opened through
   /// the tracked link, never straight into the installed app.
   final bool cashback;
+
+  /// Our affiliate link earns commission here: opened through it, never
+  /// straight into the installed app (partner_app.dart).
+  final bool earns;
 
   /// "Up to 6%" when the owner set a rate; empty otherwise.
   final String cashbackText;
@@ -95,7 +100,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
     HapticFeedback.selectionClick();
     // Its own app when installed, else its Play Store page (2026-11-13) —
     // unless it earns cashback: then only the tracked link will do.
-    if (opensInstalledAppFirst(pkg: p.pkg, cashback: p.cashback) &&
+    if (opensInstalledAppFirst(
+            pkg: p.pkg, cashback: p.cashback, earns: p.earns) &&
         await openPartnerApp(p.id, p.pkg)) {
       return;
     }
