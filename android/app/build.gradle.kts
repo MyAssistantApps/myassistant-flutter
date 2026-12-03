@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 import java.io.FileInputStream
 
 plugins {
@@ -49,7 +50,7 @@ gradle.taskGraph.whenReady {
         val raw: String = (project.findProperty("dart-defines") as String?) ?: ""
         val defines: List<String> = raw.split(",")
             .filter { part: String -> part.isNotBlank() }
-            .map { part: String -> java.util.Base64.getDecoder().decode(part).toString(Charsets.UTF_8) }
+            .map { part: String -> Base64.getDecoder().decode(part).toString(Charsets.UTF_8) }
         if ("STORE=play" !in defines) {
             throw GradleException("store=play needs --dart-define=STORE=play too (use tool/build_play.sh).")
         }
