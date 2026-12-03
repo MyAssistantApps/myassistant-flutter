@@ -198,7 +198,15 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
         onNavigationRequest: (r) {
           final u = Uri.tryParse(r.url);
           if (u == null) return NavigationDecision.prevent;
-          if (u.scheme == 'http' || u.scheme == 'https') return NavigationDecision.navigate;
+          if (u.scheme == 'http' || u.scheme == 'https') {
+            // A tap inside a page onto Amazon or one of our tracked links:
+            // the phone's browser or the store's app, never this WebView.
+            if (r.isMainFrame && opensOutsideTheApp(r.url)) {
+              openPriceLink(r.url);
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          }
           // "Open in app" links (intent://, market://): stay here — the
           // compare bar only works in this browser. An intent link often
           // carries the web page to use instead; load that.
@@ -1198,7 +1206,9 @@ class PageProduct {
 void openInShopBrowser(BuildContext context, String url, [PriceCategory? category]) {
   final u = Uri.tryParse(url);
   if (u == null || (u.scheme != 'https' && u.scheme != 'http')) return;
-  if (category == PriceCategory.flights || category == PriceCategory.hotels) {
+  if (category == PriceCategory.flights ||
+      category == PriceCategory.hotels ||
+      opensOutsideTheApp(url)) {
     openPriceLink(url);
     return;
   }
@@ -1214,6 +1224,21 @@ void openInShopBrowser(BuildContext context, String url, [PriceCategory? categor
     return;
   }
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopBrowserScreen(url: url, category: cat)));
+}
+
+/// AFFILIATE LINKS NEVER OPEN IN THIS BROWSER (owner, 2026-12-03).
+/// Amazon's Associates agreement forbids showing Amazon pages in an app's
+/// WebView (a breach ends the agreement), and a store reached through our
+/// Cuelinks link tracks the purchase best in the phone's browser or the
+/// store's own app. So Amazon and our tracked links open outside the app.
+bool opensOutsideTheApp(String url) {
+  final h = (Uri.tryParse(url)?.host ?? '').toLowerCase();
+  bool on(String d) => h == d || h.endsWith('.$d');
+  return on('linksredirect.com') ||
+      on('clnk.in') ||
+      on('amzn.in') ||
+      on('amzn.to') ||
+      RegExp(r'(^|\.)amazon\.(in|com)$').hasMatch(h);
 }
 
 /// The web page an Android `intent://` link names for browsers
