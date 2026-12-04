@@ -181,7 +181,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     final code = _code.text.replaceAll(RegExp(r'\D'), '');
     if (to == null) return;
     if (code.length != 6) {
-      setState(() => _error = 'Enter the 6-digit code from the call.');
+      setState(() => _error = _methods?.byWhatsApp == true
+          ? 'Enter the 6-digit code from WhatsApp.'
+          : 'Enter the 6-digit code from the call.');
       return;
     }
     setState(() {
@@ -208,6 +210,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     if (!m.reached) return 'Unable to connect. Check your internet connection.';
     if (m.call) {
       final to = _calledTo;
+      if (m.byWhatsApp) {
+        return to == null
+            ? 'Your number allows friends and family to reach you through their assistant. '
+                'We will send a 6-digit code to this number on WhatsApp.'
+            : 'A 6-digit code was sent to $to on WhatsApp. Enter it below.';
+      }
       return to == null
           ? 'Your number allows friends and family to reach you through their assistant. '
               "We will call your number and read out a 6-digit code."
@@ -348,7 +356,11 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                   else if (_methods!.call && _calledTo != null)
                     GlowCta(label: 'Verify', onPressed: _submitCode)
                   else if (_methods!.call)
-                    GlowCta(label: 'Request Code by Call', onPressed: _callMe)
+                    GlowCta(
+                        label: _methods!.byWhatsApp
+                            ? 'Send Code on WhatsApp'
+                            : 'Request Code by Call',
+                        onPressed: _callMe)
                   else if (_methods!.typed)
                     GlowCta(
                       label: 'Continue',
@@ -380,9 +392,13 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                         ),
                         TextButton(
                           onPressed: _busy || _cooldown > 0 ? null : _callMe,
-                          child: Text(_cooldown > 0
-                              ? 'Call Again in ${_cooldown}s'
-                              : 'Call Again'),
+                          child: Text(_methods!.byWhatsApp
+                              ? (_cooldown > 0
+                                  ? 'Send Again in ${_cooldown}s'
+                                  : 'Send Again')
+                              : (_cooldown > 0
+                                  ? 'Call Again in ${_cooldown}s'
+                                  : 'Call Again')),
                         ),
                       ],
                     ),

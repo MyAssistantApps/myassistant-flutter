@@ -19,10 +19,10 @@ void main() {
   final posts = <(String, Map<String, dynamic>)>[];
   var refreshed = 0;
 
-  PhoneVerifyService svc({bool call = true, bool typed = false, int codeStatus = 200}) =>
+  PhoneVerifyService svc({bool call = true, bool typed = false, int codeStatus = 200, String? channel}) =>
       PhoneVerifyService(
         sim: _NoSim(),
-        getJson: (_) async => {'sim': true, 'call': call, 'typed': typed},
+        getJson: (_) async => {'sim': true, 'call': call, 'typed': typed, if (channel != null) 'channel': channel},
         post: (path, body) async {
           posts.add((path, body));
           if (path == '/phone/call-verify' && body['code'] != '482913') {
@@ -80,6 +80,30 @@ void main() {
     expect(posts.last.$2['code'], '482913');
     expect(refreshed, 1);
     // Let the cooldown timer finish so the test ends clean.
+    await t.pump(const Duration(seconds: 46));
+  });
+
+  test('methods: an older server that does not say how means a call', () async {
+    expect((await svc().methods()).byWhatsApp, isFalse);
+    expect((await svc(channel: 'whatsapp').methods()).byWhatsApp, isTrue);
+  });
+
+  testWidgets('the screen: a code by WhatsApp says WhatsApp, never a call', (t) async {
+    final s = svc(channel: 'whatsapp');
+    await t.pumpWidget(MaterialApp(home: PhoneVerifyScreen(service: s)));
+    await t.pumpAndSettle();
+    expect(find.text('Send Code on WhatsApp'), findsOneWidget);
+    expect(find.text('Request Code by Call'), findsNothing);
+    expect(find.textContaining('on WhatsApp'), findsWidgets);
+
+    await t.enterText(find.byType(TextField).at(1), '9845012345');
+    await t.tap(find.text('Send Code on WhatsApp'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(posts.last.$1, '/phone/call-code');
+    expect(find.textContaining('was sent to +919845012345 on WhatsApp'), findsOneWidget);
+    expect(find.textContaining('Send Again in'), findsOneWidget);
+    expect(find.textContaining('Calling'), findsNothing);
     await t.pump(const Duration(seconds: 46));
   });
 

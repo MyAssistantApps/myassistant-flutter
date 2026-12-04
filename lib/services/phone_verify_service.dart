@@ -70,7 +70,11 @@ class PhoneVerifyService {
     }
     if (server == null) return const PhoneVerifyMethods(sim: false, typed: false, reached: false);
     final sim = server['sim'] == true && await _sim.supported();
-    return PhoneVerifyMethods(sim: sim, call: server['call'] == true, typed: server['typed'] == true);
+    return PhoneVerifyMethods(
+        sim: sim,
+        call: server['call'] == true,
+        channel: server['channel'] == 'whatsapp' ? 'whatsapp' : 'call',
+        typed: server['typed'] == true);
   }
 
   /// Android's consent sheet, then the server. Null on success, or words
@@ -211,10 +215,21 @@ class PhoneGateSkip {
 
 /// What the verify screen may offer.
 class PhoneVerifyMethods {
-  const PhoneVerifyMethods({required this.sim, required this.typed, this.call = false, this.reached = true});
+  const PhoneVerifyMethods(
+      {required this.sim,
+      required this.typed,
+      this.call = false,
+      this.channel = 'call',
+      this.reached = true});
 
-  /// Our caller can ring the number and read a code (Indian numbers).
+  /// A 6-digit code can be sent to the number (Indian numbers).
   final bool call;
+
+  /// How the code travels: 'whatsapp' (2026-12-03) or 'call' (our caller
+  /// reads it out). Older servers do not say, which means 'call'.
+  final String channel;
+
+  bool get byWhatsApp => channel == 'whatsapp';
 
   /// Google can confirm this SIM's number, and the server takes its token.
   final bool sim;
