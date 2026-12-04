@@ -19,14 +19,21 @@ void main() {
   final posts = <(String, Map<String, dynamic>)>[];
   var refreshed = 0;
 
-  PhoneVerifyService svc({bool call = true, bool typed = false, int codeStatus = 200, String? channel}) =>
+  PhoneVerifyService svc({bool call = true, bool typed = false, int codeStatus = 200, String? channel, List<String>? channels}) =>
       PhoneVerifyService(
         sim: _NoSim(),
-        getJson: (_) async => {'sim': true, 'call': call, 'typed': typed, if (channel != null) 'channel': channel},
+        getJson: (_) async => {
+          'sim': true, 'call': call, 'typed': typed,
+          if (channel != null) 'channel': channel,
+          if (channels != null) 'channels': channels,
+        },
         post: (path, body) async {
           posts.add((path, body));
           if (path == '/phone/call-verify' && body['code'] != '482913') {
             return http.Response(jsonEncode({'error': 'The code is incorrect. 4 attempts remaining.'}), 400);
+          }
+          if (path == '/phone/call-code' && channel != null) {
+            return http.Response(jsonEncode({'ok': true, 'channel': body['via'] ?? channel}), codeStatus);
           }
           return http.Response(jsonEncode({'ok': true}), codeStatus);
         },
@@ -104,6 +111,29 @@ void main() {
     expect(find.textContaining('was sent to +919845012345 on WhatsApp'), findsOneWidget);
     expect(find.textContaining('Send Again in'), findsOneWidget);
     expect(find.textContaining('Calling'), findsNothing);
+    await t.pump(const Duration(seconds: 46));
+  });
+
+  testWidgets('the screen: not on WhatsApp, the code can come by SMS instead', (t) async {
+    final s = svc(channel: 'whatsapp', channels: ['whatsapp', 'sms']);
+    await t.pumpWidget(MaterialApp(home: PhoneVerifyScreen(service: s)));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(1), '9845012345');
+    await t.tap(find.text('Send Code on WhatsApp'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.text('Send by SMS Instead'), findsOneWidget);
+    // Offered after 15 seconds, when a WhatsApp message would have arrived.
+    await t.tap(find.text('Send by SMS Instead'));
+    await t.pump();
+    expect(posts.where((p) => p.$1 == '/phone/call-code').length, 1, reason: 'not yet');
+    await t.pump(const Duration(seconds: 16));
+    await t.tap(find.text('Send by SMS Instead'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(posts.last.$2['via'], 'sms');
+    expect(find.textContaining('was sent to +919845012345 by SMS'), findsOneWidget);
+    expect(find.text('Send by SMS Instead'), findsNothing);
     await t.pump(const Duration(seconds: 46));
   });
 
