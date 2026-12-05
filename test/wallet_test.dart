@@ -315,4 +315,18 @@ void main() {
       expect(find.text('3 days in a row · 20 credits tomorrow'), findsOneWidget);
     });
   });
+
+  test('a change of plan fetches the voice settings again (phone voice <-> cloud voice)', () async {
+    var plan = 'free';
+    final s = _service(() => {..._summary(), 'plan': {'id': plan, 'name': plan}});
+    var refreshed = 0;
+    s.onPlanChanged = () => refreshed++;
+    await s.load();
+    expect(refreshed, 0, reason: 'the first load is not a change');
+    await s.load();
+    expect(refreshed, 0);
+    plan = 'plus';
+    await s.load();
+    expect(refreshed, 1);
+  });
 }
