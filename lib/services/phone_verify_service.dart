@@ -70,7 +70,17 @@ class PhoneVerifyService {
     }
     if (server == null) return const PhoneVerifyMethods(sim: false, typed: false, reached: false);
     final sim = server['sim'] == true && await _sim.supported();
-    return PhoneVerifyMethods(sim: sim, call: server['call'] == true, typed: server['typed'] == true);
+    return PhoneVerifyMethods(
+        sim: sim,
+        call: server['call'] == true,
+        channel: server['channel'] is String && '${server['channel']}'.isNotEmpty
+            ? '${server['channel']}'
+            : 'call',
+        channels: [
+          for (final c in (server['channels'] is List ? server['channels'] as List : const []))
+            if (c is String) c
+        ],
+        typed: server['typed'] == true);
   }
 
   /// Android's consent sheet, then the server. Null on success, or words
@@ -104,14 +114,24 @@ class PhoneVerifyService {
     }
   }
 
-  /// Asks our caller to ring [e164] and read a code. Null when the call is
-  /// on its way, or words safe to show.
-  Future<String?> requestCall(String e164) async {
+  /// How the last code was actually sent: 'whatsapp', 'sms' or 'call'.
+  /// The server may fall back from WhatsApp to SMS by itself.
+  String? lastChannel;
+
+  /// Sends a code to [e164] (WhatsApp, SMS, or our caller reads it out;
+  /// [via] asks for one). Null when it is on its way, or words safe to show.
+  Future<String?> requestCall(String e164, {String? via}) async {
     try {
-      final r = await _post('/phone/call-code', {'phone': e164});
+      final r = await _post('/phone/call-code', {'phone': e164, if (via != null) 'via': via});
       if (r.statusCode == 409) return 'This number is already registered to another account.';
-      if (r.statusCode >= 300) return _errorOf(r) ?? "Unable to place the call. Please try again.";
-      AppLog.add('phone', 'verification call requested');
+      if (r.statusCode >= 300) return _errorOf(r) ?? 'Unable to send the code. Please try again.';
+      String? channel;
+      try {
+        final d = jsonDecode(r.body);
+        if (d is Map && d['channel'] is String) channel = d['channel'] as String;
+      } catch (_) {}
+      lastChannel = channel ?? via ?? 'call';
+      AppLog.add('phone', 'verification code requested ($lastChannel)');
       return null;
     } catch (_) {
       return 'Unable to reach the server. Check your connection.';
@@ -211,10 +231,27 @@ class PhoneGateSkip {
 
 /// What the verify screen may offer.
 class PhoneVerifyMethods {
-  const PhoneVerifyMethods({required this.sim, required this.typed, this.call = false, this.reached = true});
+  const PhoneVerifyMethods(
+      {required this.sim,
+      required this.typed,
+      this.call = false,
+      this.channel = 'call',
+      this.channels = const [],
+      this.reached = true});
 
-  /// Our caller can ring the number and read a code (Indian numbers).
+  /// Every way the server can send a code, best first.
+  final List<String> channels;
+
+  bool get canSms => channels.contains('sms');
+
+  /// A 6-digit code can be sent to the number (Indian numbers).
   final bool call;
+
+  /// How the code travels: 'whatsapp' (2026-12-03) or 'call' (our caller
+  /// reads it out). Older servers do not say, which means 'call'.
+  final String channel;
+
+  bool get byWhatsApp => channel == 'whatsapp';
 
   /// Google can confirm this SIM's number, and the server takes its token.
   final bool sim;

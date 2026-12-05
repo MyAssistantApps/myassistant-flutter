@@ -92,6 +92,10 @@ the secrets from Bitwarden and runs the backend and the app.
 
 # Project guide (for Claude and the team)
 
+**Plans, research and the current to-do list live in the backend repo's
+`docs/` — start at `myassistant-backend/docs/README.md`** (launch readiness,
+Play Store, scaling, growth, affiliates).
+
 MyAssistant is a voice-first personal assistant. Users name their own
 assistant — never hardcode a name (the client's old name "Hari" must not
 appear in the UI). Backend: `myassistant-backend` (Node/Express/Postgres).

@@ -11,6 +11,8 @@ import '../../services/app_feedback.dart';
 import '../../widgets/neon_cards.dart';
 import '../premium/premium_screen.dart';
 import 'wallet_service.dart';
+import '../../services/auth_service.dart';
+import 'play_billing.dart';
 
 /// THE WAY IN: the Wallet when the server has one, else the plans screen
 /// that was there before (an older server, or the wallet switched off).
@@ -83,6 +85,13 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_s == null) _load();
+    if (widget.playBuild) {
+      // Also picks up a purchase left unconfirmed last time (PlayBilling).
+      PlayBilling.instance.onCredited = () {
+        if (mounted) _load();
+      };
+      PlayBilling.instance.listen();
+    }
   }
 
   @override
@@ -113,6 +122,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
   Future<void> _buy(String sku, String label) async {
     if (_buying != null) return;
     HapticFeedback.selectionClick();
+    if (widget.playBuild) return _buyOnPlay(sku, label);
     setState(() => _buying = sku);
     final r = await _service.buy(sku);
     if (!mounted) return;
@@ -153,12 +163,30 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
     );
   }
 
+  /// The Play build: Google Play takes the payment, our server adds it.
+  Future<void> _buyOnPlay(String sku, String label) async {
+    final uid = AuthService.instance.user?.id;
+    if (uid == null) return;
+    setState(() => _buying = sku);
+    final message = await PlayBilling.instance.buy(sku, userId: uid);
+    if (!mounted) return;
+    setState(() => _buying = null);
+    if (message == null) {
+      AppFeedback.show('$label is now in your wallet.', context: context);
+      _load();
+    } else {
+      AppFeedback.show(message, context: context);
+    }
+  }
+
   /// THE PAGE, IN ORDER OF WHAT PEOPLE COME FOR (redesign, owner
   /// 2026-12-02: "overcrowded ... redesign that billing UI much more
   /// clearly"): what I have; how to get more (ONE of plans or packs on
   /// screen at a time); invite; and the reference lists folded away.
   Widget _body(WalletSummary s) {
-    final sell = s.canBuy && !widget.playBuild;
+    // The Play build sells through Google Play once this server can confirm
+    // Play purchases; the other builds through the payment page.
+    final sell = widget.playBuild ? s.playBilling : s.canBuy;
     final paid = s.plans.where((p) => p.pricePaise > 0).toList();
     final showPacks = _packsTab && s.packs.isNotEmpty || paid.isEmpty;
     final shown = _allActivity ? s.activity.take(30).toList() : s.activity.take(4).toList();

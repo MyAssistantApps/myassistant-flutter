@@ -44,6 +44,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   /// The number a code was called to; non-null = waiting for the code.
   String? _calledTo;
 
+  /// How the code that is on its way was sent ('whatsapp', 'sms', 'call').
+  String? _sentBy;
+
   /// Seconds before "Call me again" is offered.
   int _cooldown = 0;
   Timer? _tick;
@@ -142,7 +145,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     }
   }
 
-  Future<void> _callMe() async {
+  Future<void> _callMe({String? via}) async {
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (_calledTo == null && digits.length < 10) {
       setState(() => _error = 'Enter your 10-digit mobile number.');
@@ -153,13 +156,14 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
       _busy = true;
       _error = null;
     });
-    final err = await _svc.requestCall(to);
+    final err = await _svc.requestCall(to, via: via);
     if (!mounted) return;
     setState(() {
       _busy = false;
       _error = err;
       if (err == null) {
         _calledTo = to;
+        _sentBy = _svc.lastChannel;
         _code.clear();
         _startCooldown();
       }
@@ -181,7 +185,11 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     final code = _code.text.replaceAll(RegExp(r'\D'), '');
     if (to == null) return;
     if (code.length != 6) {
-      setState(() => _error = 'Enter the 6-digit code from the call.');
+      setState(() => _error = _sentBy == 'whatsapp'
+          ? 'Enter the 6-digit code from WhatsApp.'
+          : _sentBy == 'sms'
+              ? 'Enter the 6-digit code from the SMS.'
+              : 'Enter the 6-digit code from the call.');
       return;
     }
     setState(() {
@@ -208,6 +216,16 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     if (!m.reached) return 'Unable to connect. Check your internet connection.';
     if (m.call) {
       final to = _calledTo;
+      if (to != null && _sentBy == 'sms') {
+        return 'A 6-digit code was sent to $to by SMS. Enter it below.';
+      }
+      if (to != null && _sentBy == 'whatsapp') {
+        return 'A 6-digit code was sent to $to on WhatsApp. Enter it below.';
+      }
+      if (to == null && (m.byWhatsApp || m.channel == 'sms')) {
+        return 'Your number allows friends and family to reach you through their assistant. '
+            '${m.byWhatsApp ? 'We will send a 6-digit code to this number on WhatsApp.' : 'We will send a 6-digit code to this number by SMS.'}';
+      }
       return to == null
           ? 'Your number allows friends and family to reach you through their assistant. '
               "We will call your number and read out a 6-digit code."
@@ -348,7 +366,13 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                   else if (_methods!.call && _calledTo != null)
                     GlowCta(label: 'Verify', onPressed: _submitCode)
                   else if (_methods!.call)
-                    GlowCta(label: 'Request Code by Call', onPressed: _callMe)
+                    GlowCta(
+                        label: _methods!.byWhatsApp
+                            ? 'Send Code on WhatsApp'
+                            : _methods!.channel == 'sms'
+                                ? 'Send Code by SMS'
+                                : 'Request Code by Call',
+                        onPressed: _callMe)
                   else if (_methods!.typed)
                     GlowCta(
                       label: 'Continue',
@@ -378,11 +402,25 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                                   }),
                           child: const Text('Change Number'),
                         ),
+                        // Not on WhatsApp, or the message did not arrive.
+                        if (_sentBy == 'whatsapp' && _methods!.canSms)
+                          TextButton(
+                            // After 15 seconds: WhatsApp often accepts a message for a
+                            // number not on it and only fails it later.
+                            onPressed: _busy || _cooldown > 30 ? null : () => _callMe(via: 'sms'),
+                            child: const Text('Send by SMS Instead'),
+                          ),
                         TextButton(
-                          onPressed: _busy || _cooldown > 0 ? null : _callMe,
-                          child: Text(_cooldown > 0
-                              ? 'Call Again in ${_cooldown}s'
-                              : 'Call Again'),
+                          onPressed: _busy || _cooldown > 0
+                              ? null
+                              : () => _callMe(via: _sentBy == 'sms' ? 'sms' : null),
+                          child: Text(_sentBy != 'call'
+                              ? (_cooldown > 0
+                                  ? 'Send Again in ${_cooldown}s'
+                                  : 'Send Again')
+                              : (_cooldown > 0
+                                  ? 'Call Again in ${_cooldown}s'
+                                  : 'Call Again')),
                         ),
                       ],
                     ),

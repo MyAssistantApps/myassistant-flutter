@@ -227,13 +227,59 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     });
   }
 
-  Future<void> _send() async {
+  /// SEND AS URGENT (owner, 2026-12-05): hold the send button. Their phone
+  /// rings with a chime now, and once more in 5 minutes if unopened.
+  Future<void> _sendUrgent() async {
+    if (_input.text.trim().isEmpty || _sending) {
+      AppFeedback.show('Type your message, then hold Send to send it as urgent.',
+          context: context);
+      return;
+    }
+    final yes = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Send as Urgent?',
+                  style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                  "Their phone will ring with an alert now, and once more in "
+                  "5 minutes if they have not opened it. You can send up to 3 "
+                  "urgent messages a day to one person.",
+                  style: Theme.of(ctx).textTheme.bodyMedium),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Send as Urgent'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (yes == true) await _send(urgent: true);
+  }
+
+  Future<void> _send({bool urgent = false}) async {
     final text = _input.text.trim();
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      final r = await ApiService.sendJson('/chat/send',
-          method: 'POST', body: {'phone': widget.phone, 'text': text});
+      final r = await ApiService.sendJson('/chat/send', method: 'POST', body: {
+        'phone': widget.phone,
+        'text': text,
+        if (urgent) 'urgent': true,
+      });
       if (r?['ok'] == true && mounted) {
         _input.clear();
         // The message IS sent: an odd reply shape must not report it as
@@ -246,13 +292,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         } else {
           setState(() => _items = [
                 ..._items,
-                _ChatItem(id, true, text,
+                _ChatItem(id, true, urgent ? '[URGENT] $text' : text,
                     at ?? DateTime.now().millisecondsSinceEpoch, false, null),
               ]);
         }
         _jumpToEnd();
+        if (urgent) {
+          AppFeedback.toast('Sent as urgent. Their phone is ringing.');
+        }
       } else if (mounted) {
-        AppFeedback.show("Unable to send. The recipient may not be on MyAssistant.", context: context);
+        final why = r?['error'];
+        AppFeedback.show(
+            why is String && why.isNotEmpty
+                ? why
+                : "Unable to send. The recipient may not be on MyAssistant.",
+            context: context);
       }
     } catch (_) {
       if (mounted) {
@@ -343,6 +397,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               child: ChatComposer(
                 controller: _input,
                 onSend: _send,
+                onHoldSend: _sendUrgent,
                 sending: _sending,
               ),
             ),

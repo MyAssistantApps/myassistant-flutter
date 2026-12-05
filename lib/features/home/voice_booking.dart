@@ -525,7 +525,9 @@ Answer with ONLY this JSON, nothing else:
           ))
           .timeout(const Duration(seconds: 15));
       final text = r.text ?? '';
-      AppLog.add('voicefill', 'agent: ${text.replaceAll('\n', ' ')}');
+      // Length only: the reply echoes what the user said, and AppLog is
+      // uploaded with diagnostics reports.
+      AppLog.add('voicefill', 'agent reply: ${text.length} chars');
       final reply = AgentReply.parse(text);
       if (reply == null) return null;
       _history

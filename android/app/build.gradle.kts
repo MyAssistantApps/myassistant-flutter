@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 import java.io.FileInputStream
 
 plugins {
@@ -41,6 +42,19 @@ val playStoreBuild: Boolean = (project.findProperty("store") as String?) == "pla
 // debug keystore.
 gradle.taskGraph.whenReady {
     val packaging = allTasks.any { it.name == "bundleRelease" || it.name == "assembleRelease" }
+    // The two switches must travel together (2026-12-03): store=play without
+    // --dart-define=STORE=play would ship the Dart updater and Razorpay
+    // buttons inside a Play bundle. Flutter passes dart-defines to Gradle as
+    // a comma-separated list of base64 strings. tool/build_play.sh sets both.
+    if (playStoreBuild && packaging) {
+        val raw: String = (project.findProperty("dart-defines") as String?) ?: ""
+        val defines: List<String> = raw.split(",")
+            .filter { part: String -> part.isNotBlank() }
+            .map { part: String -> Base64.getDecoder().decode(part).toString(Charsets.UTF_8) }
+        if ("STORE=play" !in defines) {
+            throw GradleException("store=play needs --dart-define=STORE=play too (use tool/build_play.sh).")
+        }
+    }
     if (playStoreBuild && packaging && !rootProject.file("key.properties").exists()) {
         throw GradleException("store=play needs android/key.properties (the upload key).")
     }

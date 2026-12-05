@@ -39,6 +39,7 @@ import 'services/background_scan.dart';
 import 'services/push_service.dart';
 import 'services/telemetry.dart';
 import 'theme/app_theme.dart';
+import 'services/funnel.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -374,8 +375,15 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   Widget _gate() {
     if (_restoring) return const SplashScreen();
     final auth = AuthService.instance;
-    if (!auth.isSignedIn) return const AuthScreen();
-    if (AuthGate._needsPhone(auth)) return const PhoneVerifyScreen();
+    if (!auth.isSignedIn) {
+      Funnel.step('signin_shown');
+      return const AuthScreen();
+    }
+    if (AuthGate._needsPhone(auth)) {
+      Funnel.step('phone_shown');
+      return const PhoneVerifyScreen();
+    }
+    Funnel.step('home_reached');
 
     // F1 — optional fingerprint/PIN wall in front of everything. The lock
     // itself is drawn over every screen by LockLayer; here the app stops

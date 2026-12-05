@@ -79,7 +79,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       String? failed,
       VoidCallback? retry}) {
     void send() => commit!().then((_) => _afterChange()).catchError((Object e) {
-          AppLog.add('reminders', '$text -> $e');
+          AppLog.add('reminders', 'change failed -> $e');
           if (!mounted) return;
           undo?.call();
           AppFeedback.showRetry('${failed ?? "Unable to save the change."} Check your connection.',

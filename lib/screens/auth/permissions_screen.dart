@@ -10,6 +10,7 @@ import '../../design/neon_widgets.dart';
 import '../../widgets/glow_cta.dart';
 import '../../services/call_history.dart';
 import '../../services/contacts_sync_service.dart';
+import '../../services/funnel.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
 ///  THE MICROPHONE — the one permission asked during registration.
@@ -204,6 +205,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   void _finish() {
     if (_finished) return;
     _finished = true;
+    Funnel.step('permissions_done');
     widget.onDone();
   }
 

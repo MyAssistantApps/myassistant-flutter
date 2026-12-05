@@ -167,15 +167,17 @@ class ReminderNotifications {
         description: 'Reminders set to ring as a wake-up alarm.',
         importance: Importance.max,
       ));
-      // URGENT ALERTS from a contact's assistant (2026-11-21): the first
-      // ping on its own channel, the repeats (5 min unseen) at ALARM volume
-      // with a long vibration, so they are heard over a silent ringer.
+      // URGENT ALERTS from a contact (2026-11-21): a chime and a lock-screen
+      // banner. Since 2026-12-05 both rings (the second 5 min later, only
+      // if unseen) use this channel; urgent_alert.wav is our own generated
+      // chime (tool/make_urgent_chime.py). The loud channel stays for
+      // alerts already on a phone.
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         urgentChannel,
         'Urgent Alerts',
         description: 'An urgent message from a contact, sent through their assistant',
         importance: Importance.max,
-        // The app's own emergency tone (res/raw), unlike any other alert.
+        // The app's own chime (res/raw), unlike any other alert.
         sound: RawResourceAndroidNotificationSound('urgent_alert'),
         playSound: true,
       ));
@@ -240,15 +242,16 @@ class ReminderNotifications {
   static const urgentLoudChannel = 'hari_emergency_loud';
 
   /// An urgent alert while the app is open (Android does not show the push
-  /// itself then). The same id each time, so a repeat replaces the banner
-  /// and rings again; [loud] uses the alarm-volume channel.
+  /// itself then). Each [ring] gets its own banner: a replaced banner makes
+  /// no sound on Android. [loud] uses the alarm-volume channel.
   Future<void> showUrgent(int alertId, String title, String body,
-      {bool loud = false}) async {
+      {bool loud = false, int ring = 1}) async {
     if (!_ready) await init();
     if (!_ready) return;
     try {
       await _plugin.show(
-        0x3F000000 + (alertId & 0xFFFFF),
+        // Its own id per ring: replacing the first banner would be silent.
+        0x3F000000 + ((alertId & 0x3FFFF) << 2) + (ring & 3),
         title,
         body,
         NotificationDetails(

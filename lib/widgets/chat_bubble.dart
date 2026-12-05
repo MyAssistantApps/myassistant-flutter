@@ -239,6 +239,7 @@ class ChatComposer extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onSend,
+    this.onHoldSend,
     this.hintText = 'Message…',
     this.sending = false,
     this.sendIcon = Icons.send_rounded,
@@ -247,6 +248,9 @@ class ChatComposer extends StatefulWidget {
 
   final TextEditingController controller;
   final VoidCallback onSend;
+
+  /// Holding the send button (e.g. "Send as Urgent"); null = no hold action.
+  final VoidCallback? onHoldSend;
   final String hintText;
   final bool sending;
   final IconData sendIcon;
@@ -359,6 +363,7 @@ class _ChatComposerState extends State<ChatComposer> {
           busy: widget.sending,
           ready: _ready,
           onPressed: widget.onSend,
+          onHold: widget.onHoldSend,
         ),
       ],
     );
@@ -371,11 +376,13 @@ class _SendButton extends StatelessWidget {
     required this.busy,
     required this.ready,
     required this.onPressed,
+    this.onHold,
   });
 
   final IconData icon;
   final bool busy, ready;
   final VoidCallback onPressed;
+  final VoidCallback? onHold;
 
   @override
   Widget build(BuildContext context) {
@@ -403,6 +410,7 @@ class _SendButton extends StatelessWidget {
     // Busy, it is the turning ring, which says "Sending" itself.
     return Tappable(
       onTap: busy ? null : onPressed,
+      onLongPress: busy ? null : onHold,
       scale: 0.92,
       semanticLabel: 'Send',
       tapHint: 'send',
