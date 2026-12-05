@@ -242,15 +242,16 @@ class ReminderNotifications {
   static const urgentLoudChannel = 'hari_emergency_loud';
 
   /// An urgent alert while the app is open (Android does not show the push
-  /// itself then). The same id each time, so a repeat replaces the banner
-  /// and rings again; [loud] uses the alarm-volume channel.
+  /// itself then). Each [ring] gets its own banner: a replaced banner makes
+  /// no sound on Android. [loud] uses the alarm-volume channel.
   Future<void> showUrgent(int alertId, String title, String body,
-      {bool loud = false}) async {
+      {bool loud = false, int ring = 1}) async {
     if (!_ready) await init();
     if (!_ready) return;
     try {
       await _plugin.show(
-        0x3F000000 + (alertId & 0xFFFFF),
+        // Its own id per ring: replacing the first banner would be silent.
+        0x3F000000 + ((alertId & 0x3FFFF) << 2) + (ring & 3),
         title,
         body,
         NotificationDetails(

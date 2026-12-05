@@ -93,7 +93,8 @@ class PushService {
           final n = int.tryParse('${m.data['ping']}') ?? 1;
           AppLog.add('push', 'urgent alert $id ping $n (foreground)');
           unawaited(ReminderNotifications.instance.showUrgent(
-              id, m.notification?.title ?? 'Urgent Alert', m.notification?.body ?? ''));
+              id, m.notification?.title ?? 'Urgent Alert', m.notification?.body ?? '',
+              ring: n));
           AppFeedback.toast('An urgent message has arrived. Tap the alert to read it.');
           BriefService.instance.refresh(force: true);
           return;

@@ -22,6 +22,7 @@ void main() {
   test('both rings use the same chime: no louder second ring', () {
     final push = File('lib/services/push_service.dart').readAsStringSync();
     expect(push, isNot(contains('loud: n >= 2')));
+    expect(push, contains('ring: n'), reason: 'each ring is its own banner, so it sounds');
   });
 
   test('the alert channels are created at startup, before any push arrives', () {
