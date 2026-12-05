@@ -85,15 +85,15 @@ class PushService {
           }
           BriefService.instance.refresh(force: true);
         }
-        // URGENT ALERT, app open: ring it ourselves (Android won't), on the
-        // loud channel for the repeats. Seen = tapped (openNotificationPayload).
+        // URGENT ALERT, app open: ring it ourselves (Android won't). Both
+        // rings use the same chime (owner, 2026-12-05). Seen = tapped
+        // (openNotificationPayload).
         if (m.data['kind'] == 'agent_message_urgent') {
           final id = int.tryParse('${m.data['alertId']}') ?? 0;
           final n = int.tryParse('${m.data['ping']}') ?? 1;
           AppLog.add('push', 'urgent alert $id ping $n (foreground)');
           unawaited(ReminderNotifications.instance.showUrgent(
-              id, m.notification?.title ?? 'Urgent Alert', m.notification?.body ?? '',
-              loud: n >= 2));
+              id, m.notification?.title ?? 'Urgent Alert', m.notification?.body ?? ''));
           AppFeedback.toast('An urgent message has arrived. Tap the alert to read it.');
           BriefService.instance.refresh(force: true);
           return;

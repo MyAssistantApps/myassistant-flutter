@@ -167,15 +167,17 @@ class ReminderNotifications {
         description: 'Reminders set to ring as a wake-up alarm.',
         importance: Importance.max,
       ));
-      // URGENT ALERTS from a contact's assistant (2026-11-21): the first
-      // ping on its own channel, the repeats (5 min unseen) at ALARM volume
-      // with a long vibration, so they are heard over a silent ringer.
+      // URGENT ALERTS from a contact (2026-11-21): a chime and a lock-screen
+      // banner. Since 2026-12-05 both rings (the second 5 min later, only
+      // if unseen) use this channel; urgent_alert.wav is our own generated
+      // chime (tool/make_urgent_chime.py). The loud channel stays for
+      // alerts already on a phone.
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         urgentChannel,
         'Urgent Alerts',
         description: 'An urgent message from a contact, sent through their assistant',
         importance: Importance.max,
-        // The app's own emergency tone (res/raw), unlike any other alert.
+        // The app's own chime (res/raw), unlike any other alert.
         sound: RawResourceAndroidNotificationSound('urgent_alert'),
         playSound: true,
       ));
