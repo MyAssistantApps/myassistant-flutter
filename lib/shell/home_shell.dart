@@ -657,6 +657,10 @@ class _HomeShellState extends State<HomeShell>
     unawaited(FocusService.instance.restore());
     // A tapped notification: see openNotificationPayload.
     ReminderNotifications.onOpen = (what) => unawaited(openNotificationPayload(what));
+    // The notification channels must exist BEFORE a push arrives in the
+    // background: an urgent alert names the chime channel, and Android
+    // drops a missing one to a plain, possibly silent channel (2026-12-05).
+    unawaited(ReminderNotifications.instance.init());
     // A reminder due while the app is open pops up by itself.
     ReminderPopup.startWatching();
     // Deliberately NO message announcing here: launching the app must be

@@ -24,6 +24,11 @@ void main() {
     expect(push, isNot(contains('loud: n >= 2')));
   });
 
+  test('the alert channels are created at startup, before any push arrives', () {
+    final shell = File('lib/shell/home_shell.dart').readAsStringSync();
+    expect(shell, contains('unawaited(ReminderNotifications.instance.init());'));
+  });
+
   test('a chat can send as urgent', () {
     final chat = File('lib/screens/chat_screen.dart').readAsStringSync();
     expect(chat, contains('onHoldSend: _sendUrgent'));
