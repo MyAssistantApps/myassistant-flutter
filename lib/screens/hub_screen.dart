@@ -27,6 +27,7 @@ import '../features/home/try_now_cards.dart';
 import '../features/shopping/shopping_list_screen.dart';
 import '../design/motion.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../features/offers/offers_screen.dart';
 import 'connect/assistants_screen.dart';
 import 'pro_assistant_screen.dart';
 import 'workspace/workspace_screen.dart';
@@ -296,6 +297,15 @@ class _HubScreenState extends State<HubScreen> {
             ),
           ]),
           _group(context, 'Money', [
+            // OFFERS & SAVINGS (owner, 2026-12-06): every way the app saves
+            // money, Partner Offers, and the Personalised Offers switch.
+            _Row(
+              'Offers & Savings',
+              'Cashback, deals, and every way to save',
+              Icons.local_offer_rounded,
+              Neon.accentE,
+              (c) => const OffersScreen(),
+            ),
             _Row(
               'Finance',
               'EMIs, income, and repayment schedules',

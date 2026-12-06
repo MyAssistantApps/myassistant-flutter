@@ -302,8 +302,25 @@ class _ProTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Neon.textHi, fontSize: 16, fontWeight: FontWeight.w800)),
+                  Row(children: [
+                    Flexible(
+                      child: Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Neon.textHi, fontSize: 16, fontWeight: FontWeight.w800)),
+                    ),
+                    // A paid placement is always marked (owner, 2026-12-06).
+                    if (card.sponsored) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: Neon.surfaceHigh,
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(color: Neon.line)),
+                        child: Text('Sponsored',
+                            style: TextStyle(color: Neon.textLo, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ]),
                   if (card.subtitle.isNotEmpty)
                     Text(card.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Neon.textLo, fontSize: 13)),
                   const SizedBox(height: 3),

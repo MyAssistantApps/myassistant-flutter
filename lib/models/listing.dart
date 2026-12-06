@@ -226,6 +226,7 @@ class ProCard {
     this.regNo = '',
     this.qualification = '',
     this.fee = 0,
+    this.sponsored = false,
   });
 
   final String slug;
@@ -252,6 +253,9 @@ class ProCard {
   final String regNo;
   final String qualification;
   final double fee;
+
+  /// A paid placement (2026-12-06): the card must say Sponsored.
+  final bool sponsored;
 
   /// Businesses lead with the shop's name; doctors and advocates with theirs.
   String get title => persona == 'business' && placeName.isNotEmpty ? placeName : displayName;
@@ -285,6 +289,7 @@ class ProCard {
         regNo: _s(j['regNo']),
         qualification: _s(j['qualification']),
         fee: _d(j['fee']) ?? 0,
+        sponsored: j['sponsored'] == true,
       );
 
   static List<ProCard> list(Object? v) => [

@@ -6,6 +6,7 @@ import '../design/neon_tokens.dart';
 import '../services/app_lock.dart';
 import '../services/app_feedback.dart';
 import 'help_improve_row.dart';
+import '../features/offers/offers_screen.dart';
 import '../design/motion.dart';
 
 /// PRIVACY & SECURITY — the app lock's switch.
@@ -116,6 +117,15 @@ class _AppLockSectionState extends State<AppLockSection> {
             ),
             // Build 120: whether our team may review chats to fix mistakes.
             const HelpImproveRow(),
+            // 2026-12-06: the Personalised Offers switch and What We Know.
+            AppleRow(
+              leading: IconTile(Icons.local_offer_rounded, AppleColors.orange),
+              title: 'Personalised Offers',
+              subtitle: 'Off unless you turn it on; see what we know',
+              trailing: Icon(Icons.chevron_right_rounded, color: Neon.textLo),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
+            ),
           ],
         ),
         Padding(
