@@ -35,6 +35,7 @@ class AiModels {
     this.ttsVoice = 'marin',
     this.ttsStyle = 'warm, friendly and natural',
     this.ttsLanguage = 'en-IN',
+    this.ttsEngine = 'server',
   });
 
   final String cloud;
@@ -52,6 +53,14 @@ class AiModels {
   /// BCP-47, from the user's preferred language ("en-IN", "ml-IN", "hi-IN").
   final String ttsLanguage;
 
+  /// Who voices spoken replies: 'server' (the cloud speech model) or
+  /// 'device' (the phone's own text-to-speech, free). The server chooses:
+  /// people without an active plan get 'device' (owner, 2026-12-05).
+  final String ttsEngine;
+
+  /// True when the phone's own voice speaks replies.
+  bool get deviceVoice => ttsEngine == 'device';
+
   /// The same models with another voice (a voice preview).
   AiModels copyWith({String? ttsVoice}) => AiModels(
         cloud: cloud,
@@ -61,6 +70,7 @@ class AiModels {
         ttsVoice: ttsVoice ?? this.ttsVoice,
         ttsStyle: ttsStyle,
         ttsLanguage: ttsLanguage,
+        ttsEngine: ttsEngine,
       );
 
   factory AiModels.fromJson(Object? j) {
@@ -74,6 +84,7 @@ class AiModels {
       ttsVoice: _str(j['ttsVoice'], d.ttsVoice),
       ttsStyle: _str(j['ttsStyle'], d.ttsStyle),
       ttsLanguage: _str(j['ttsLanguage'], d.ttsLanguage),
+      ttsEngine: j['ttsEngine'] == 'device' ? 'device' : 'server',
     );
   }
 }

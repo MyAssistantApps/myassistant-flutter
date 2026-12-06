@@ -20,6 +20,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import '../core/log.dart';
 import 'assistant_role.dart';
 import 'config.dart';
+import 'device_voice.dart';
 import 'model_port.dart';
 import 'speech_markup.dart';
 
@@ -54,9 +55,15 @@ class SpeechEngine {
     AiConfig Function()? config,
     this.timeout = const Duration(seconds: 15),
     this.parallel = 2,
-  }) : _config = config ?? (() => AiConfigStore.instance.current);
+    DeviceSynth? device,
+  })  : _config = config ?? (() => AiConfigStore.instance.current),
+        _device = device;
 
   final ModelPort port;
+
+  /// The phone's own voice, used when /ai/config says so (people without
+  /// an active plan); null is [DeviceVoice.instance].
+  final DeviceSynth? _device;
   final AiConfig Function() _config;
 
   /// The most one sentence may take to synthesise.
@@ -413,7 +420,24 @@ class SpeechStream {
   }
 
   /// [p]'s audio, streamed; once more when the first try brought none.
+  /// With the phone's own voice, the phone makes it; the cloud voice only
+  /// when the phone cannot (no speech engine), so a reply is never silent.
   Future<void> _synth(_Part p) async {
+    final cfg = _engine._config();
+    if (cfg.models.deviceVoice && !_dead) {
+      final out = await (_engine._device ?? DeviceVoice.instance).synth(
+        p.text,
+        language: DeviceVoice.languageFor(p.text, cfg.models.ttsLanguage),
+        pitch: voice == null ? 1.0 : DeviceVoice.managerPitch,
+      );
+      if (out != null && out.$1.isNotEmpty && !_dead) {
+        p.rate = out.$2;
+        p.chunks.add(out.$1);
+        return;
+      }
+      if (_dead) return;
+      AppLog.add('tts', 'sentence ${p.index}: the phone voice made nothing; the cloud voice speaks it');
+    }
     for (var attempt = 0; attempt < 2 && !_dead && p.chunks.isEmpty; attempt++) {
       await _stream(p);
     }

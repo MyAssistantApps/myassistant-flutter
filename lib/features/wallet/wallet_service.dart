@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../ai/config.dart';
 import '../../services/api_service.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
@@ -259,11 +262,23 @@ class WalletService {
 
   final ValueNotifier<WalletSummary?> summary = ValueNotifier(null);
 
+  /// What a change of plan does besides showing it: the voice settings are
+  /// fetched again, so a new plan's cloud voice (or, without one, the
+  /// phone's own voice) takes over at once.
+  @visibleForTesting
+  void Function() onPlanChanged = () => unawaited(AiConfigStore.instance.refresh());
+
+  void _show(WalletSummary s) {
+    final was = summary.value;
+    summary.value = s;
+    if (was != null && was.planId != s.planId) onPlanChanged();
+  }
+
   Future<WalletSummary?> load() async {
     final j = await getJson('/wallet');
     if (j == null) return null;
     final s = WalletSummary.fromJson(j);
-    summary.value = s;
+    _show(s);
     return s;
   }
 
@@ -291,7 +306,7 @@ class WalletService {
     if (j == null) return 'That did not work. Please check your connection and try again.';
     if (j['ok'] == true) {
       final w = j['wallet'];
-      if (w is Map<String, dynamic>) summary.value = WalletSummary.fromJson(w);
+      if (w is Map<String, dynamic>) _show(WalletSummary.fromJson(w));
       return null;
     }
     final said = '${j['error'] ?? ''}'.trim();
