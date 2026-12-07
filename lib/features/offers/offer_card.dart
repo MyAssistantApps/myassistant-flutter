@@ -5,6 +5,7 @@ import '../../design/neon_tokens.dart';
 import '../../services/app_feedback.dart';
 import '../home/partner_app.dart';
 import '../home/premium_photo_card.dart';
+import '../home/try_now_cards.dart';
 import 'offers_service.dart';
 
 /// ONE OFFER, ONE THING (owner, 2026-12-07: "use the image for a full
@@ -72,6 +73,11 @@ class OfferCard extends StatelessWidget {
     final url = offer.imageUrl;
     return PremiumPhotoCard(
       image: url == null ? null : imageFor(url),
+      // Fashion before its own photo exists: the Try Now model photo for
+      // the user's look (women or men), never an empty card.
+      photo: url == null && offer.topic == 'fashion'
+          ? 'assets/tryon/clothes_${TryNowLook.models.value == TryNowModels.men ? 'men' : 'women'}.png'
+          : null,
       fallback: _fallback(),
       aspectRatio: aspectRatio,
       tag: offer.label.toUpperCase(),
