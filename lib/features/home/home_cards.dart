@@ -40,6 +40,7 @@ import 'home_extras.dart';
 import 'home_redesign.dart';
 import 'pro_banners.dart';
 import 'quick_tools.dart';
+import '../offers/for_you_carousel.dart';
 import 'upload_files_card.dart';
 import 'popular_apps.dart';
 import 'quick_apps.dart';
@@ -207,6 +208,8 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         'connect' => ConnectCard(onTap: () => _do.open(context, const AssistantsScreen())),
         'documents' => UploadFilesCard(onTap: () => _do.open(context, const DocumentsScreen())),
         'quick_tools' => QuickToolsSection(onOpen: (page) => _do.open(context, page)),
+        // FOR YOU (owner, 2026-12-07): sliding full-photo offer cards.
+        'for_you' => ForYouSection(onSeeAll: (page) => _do.open(context, page)),
         'popular_apps' => PopularAppsSection(onOpen: (page) => _do.open(context, page)),
         'price_compare' => PriceCompareSection(onOpen: (page) => _do.open(context, page)),
         'payment_apps' => const PaymentApps(),

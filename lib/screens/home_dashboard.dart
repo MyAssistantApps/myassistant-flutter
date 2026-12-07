@@ -7,7 +7,6 @@ import '../design/neon_tokens.dart';
 import '../features/home/home_cards.dart';
 import '../features/home/quote_cards_sheet.dart';
 import '../features/home/quote_of_day.dart';
-import '../features/offers/for_you_carousel.dart';
 import '../widgets/call_led.dart';
 import '../widgets/robot_badge.dart';
 import 'search_screen.dart';
@@ -172,9 +171,6 @@ class HomeDashboard extends StatelessWidget {
                 );
               },
             ),
-            // FOR YOU (owner, 2026-12-07): offers for the things the user
-            // wants, sliding on their own. Hidden until there are some.
-            const ForYouCarousel(),
           ],
         );
       },

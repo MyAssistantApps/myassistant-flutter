@@ -24,6 +24,7 @@ class HomeLayout {
   /// The default order, top to bottom.
   static const defaults = <String>[
     'assistant',
+    'for_you',
     'connect',
     'documents',
     'quick_tools',
@@ -36,6 +37,8 @@ class HomeLayout {
   static const sections = <String, HomeSection>{
     'assistant': HomeSection('assistant', 'Your Assistant',
         'Your workspace or professional assistant', Icons.workspace_premium_rounded),
+    'for_you': HomeSection('for_you', 'For You',
+        'Offers for the things you like', Icons.local_offer_rounded),
     'connect': HomeSection('connect', "Talk to a Contact's Assistant",
         'Messages, urgent alerts and bookings', Icons.forum_rounded),
     'documents': HomeSection('documents', 'Upload Your Documents',

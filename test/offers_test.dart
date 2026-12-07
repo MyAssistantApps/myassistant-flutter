@@ -142,10 +142,10 @@ void main() {
     expect(find.text('Your Offers Will Appear Here'), findsOneWidget);
   });
 
-  testWidgets('Home: the For You row slides on its own and hides when there is nothing', (tester) async {
+  testWidgets('Home: the For You section slides on its own, and stays hidden only when the server sends nothing', (tester) async {
     final f = _Fake();
     final svc = f.service();
-    await _pump(tester, ForYouCarousel(service: svc, interval: const Duration(seconds: 2)));
+    await _pump(tester, ForYouSection(service: svc, interval: const Duration(seconds: 2)));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('For You'), findsOneWidget);
     final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
