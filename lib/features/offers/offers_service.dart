@@ -30,6 +30,7 @@ class PartnerOffer {
     this.merchantColor = '',
     this.topic = '',
     this.target = '',
+    this.image = '',
   });
   final String key;
 
@@ -55,6 +56,13 @@ class PartnerOffer {
   /// A search for this item on the store's site; empty opens its home page.
   final String target;
 
+  /// A photo of the item on our server ('/offer-img/<hash>.jpg'); empty
+  /// until the server has made it.
+  final String image;
+
+  /// The photo's full address, or null when there is none.
+  String? get imageUrl => image.startsWith('/') ? '${ApiService.baseUrl}$image' : null;
+
   static PartnerOffer? fromJson(Object? v) {
     if (v is! Map || v['key'] == null || v['merchant'] is! Map) return null;
     final m = v['merchant'] as Map;
@@ -73,6 +81,7 @@ class PartnerOffer {
       merchantColor: '${m['color'] ?? ''}',
       topic: '${v['topic'] ?? ''}',
       target: '${v['target'] ?? ''}',
+      image: '${v['image'] ?? ''}',
     );
   }
 
