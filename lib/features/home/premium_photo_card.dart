@@ -14,8 +14,8 @@ class PremiumPhotoCard extends StatelessWidget {
     this.image,
     this.fallback,
     this.aspectRatio = 4 / 3.4,
-    required this.tag,
-    required this.tagIcon,
+    this.tag = '',
+    this.tagIcon = Icons.label_rounded,
     required this.headline,
     required this.line,
     required this.onTap,
@@ -66,7 +66,7 @@ class PremiumPhotoCard extends StatelessWidget {
     final r = BorderRadius.circular(28);
     return Semantics(
       button: true,
-      label: '$tag. $headline. $line',
+      label: [if (tag.isNotEmpty) tag, headline, line].join('. '),
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -132,37 +132,39 @@ class PremiumPhotoCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // The label and the arrow.
-                  Positioned(
-                    top: 14,
-                    left: 14,
-                    // Clear of the arrow; a long label ends in "…".
-                    right: 66,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _frost(
-                        radius: BorderRadius.circular(40),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 7),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(tagIcon, size: 15, color: Colors.white),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(tag,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: NeonType.manrope(11.5, FontWeight.w800)
-                                      .copyWith(
-                                          color: Colors.white,
-                                          letterSpacing: 1.6)),
-                            ),
-                          ],
+                  // The label (none when [tag] is empty) and the arrow.
+                  if (tag.isNotEmpty)
+                    Positioned(
+                      top: 14,
+                      left: 14,
+                      // Clear of the arrow; a long label ends in "…".
+                      right: 66,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _frost(
+                          radius: BorderRadius.circular(40),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 7),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(tagIcon, size: 15, color: Colors.white),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(tag,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        NeonType.manrope(11.5, FontWeight.w800)
+                                            .copyWith(
+                                                color: Colors.white,
+                                                letterSpacing: 1.6)),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   Positioned(
                     top: 12,
                     right: 12,

@@ -7,6 +7,7 @@ import 'package:myassistant/features/offers/for_you_carousel.dart';
 import 'package:myassistant/features/offers/offer_card.dart';
 import 'package:myassistant/features/offers/offers_screen.dart';
 import 'package:myassistant/features/offers/offers_service.dart';
+import 'package:myassistant/features/offers/store_choice_screen.dart';
 import 'package:myassistant/models/listing.dart';
 
 Map<String, dynamic> _summary({bool personal = true, bool offers = true}) => {
@@ -100,8 +101,9 @@ void main() {
     await _pump(tester, OffersScreen(service: f.service(), onOpen: (o) async { opened.add(o.goPath); return true; }));
     expect(tester.takeException(), isNull);
     expect(find.text('Running Shoes'), findsWidgets);
-    expect(find.text('PARTNER OFFER'), findsNWidgets(2));
-    expect(find.text('On Myntra · Because you mentioned running shoes.'), findsOneWidget);
+    expect(find.text('PARTNER OFFER'), findsNothing, reason: 'no label on the card front (owner)');
+    expect(find.textContaining('On Myntra'), findsNothing, reason: 'no store name on the card front (owner)');
+    expect(find.text('Because you mentioned running shoes.'), findsOneWidget);
     expect(find.text('YOUR INTERESTS'), findsOneWidget);
     expect(find.textContaining('Ways to Save'), findsNothing);
 
@@ -159,5 +161,38 @@ void main() {
     await tester.pump();
     expect(find.text('For You'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a card opens the stores that sell it; each opens a tracked search there', (tester) async {
+    final o = PartnerOffer.fromJson({
+      'key': 'starter:male:watches', 'title': 'Watches', 'reason': 'Trending now', 'topic': 'fashion',
+      'query': 'watches for men',
+      'merchant': {'id': 'myntra', 'name': 'Myntra'},
+      'stores': [
+        {'id': 'myntra', 'name': 'Myntra', 'target': 'https://www.myntra.com/watches-for-men', 'cashback': true},
+        {'id': 'ajio', 'name': 'AJIO', 'target': 'https://www.ajio.com/search/?text=watches'},
+        {'id': 'flipkart', 'name': 'Flipkart', 'target': 'https://www.flipkart.com/search?q=watches'},
+        {'name': 'broken'},
+      ],
+    })!;
+    expect(o.stores.length, 3);
+    await _pump(tester, OfferCard(offer: o));
+    await tester.tap(find.text('Watches'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StoreChoiceScreen), findsOneWidget);
+    // A fresh app, so the page pushed above is not the one tapped below.
+    await tester.pumpWidget(const SizedBox());
+
+    final opened = <String>[];
+    await _pump(tester, StoreChoiceScreen(offer: o, openPath: (p) async { opened.add(p); return true; }));
+    expect(find.text('CHOOSE A STORE'), findsOneWidget);
+    for (final n in ['Myntra', 'AJIO', 'Flipkart']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    expect(find.text('Cashback available'), findsWidgets);
+    expect(find.text('Search for watches for men'), findsNWidgets(2));
+    await tester.tap(find.text('AJIO'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(opened.single, startsWith('/go/ajio?url='));
   });
 }

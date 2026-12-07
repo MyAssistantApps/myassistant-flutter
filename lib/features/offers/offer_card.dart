@@ -7,18 +7,20 @@ import '../home/partner_app.dart';
 import '../home/premium_photo_card.dart';
 import '../home/try_now_cards.dart';
 import 'offers_service.dart';
+import 'store_choice_screen.dart';
 
 /// ONE OFFER, ONE THING (owner, 2026-12-07: "use the image for a full
 /// card", like the bus cards). The same [PremiumPhotoCard] the buses use:
-/// the item's photo full-bleed, a frosted PARTNER OFFER label on top, the
-/// item's name and the store on the photo. Until the server has made the
+/// the item's photo full-bleed and its name on the photo. No label and no
+/// store name on the front (owner, 2026-12-07); a tap opens the stores
+/// that sell it ([StoreChoiceScreen]). Until the server has made the
 /// photo, the store's colour and the item's kind fill the card instead.
-/// Home's sliding row and the Offers screen use this same card.
 class OfferCard extends StatelessWidget {
   const OfferCard({super.key, required this.offer, this.onOpen, this.aspectRatio = 4 / 3.4});
   final PartnerOffer offer;
 
-  /// Test seam; by default the offer's tracked link opens.
+  /// Test seam; by default the stores page opens (or, with no stores
+  /// listed, the offer's tracked link).
   final Future<bool> Function(PartnerOffer offer)? onOpen;
   final double aspectRatio;
 
@@ -48,6 +50,10 @@ class OfferCard extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     HapticFeedback.selectionClick();
+    if (onOpen == null && offer.stores.isNotEmpty) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreChoiceScreen(offer: offer)));
+      return;
+    }
     final ok = await (onOpen ?? (o) => openTrackedPath(o.goPath))(offer);
     if (!ok && context.mounted) {
       AppFeedback.show('Unable to open ${offer.merchantName}. Please try again.',
@@ -80,10 +86,8 @@ class OfferCard extends StatelessWidget {
           : null,
       fallback: _fallback(),
       aspectRatio: aspectRatio,
-      tag: offer.label.toUpperCase(),
-      tagIcon: iconOf(offer.topic),
       headline: offer.title,
-      line: offer.reason.isEmpty ? offer.body : '${offer.body} · ${offer.reason}',
+      line: offer.reason,
       footer: offer.cashback ? const _Cashback() : null,
       onTap: () => _open(context),
     );
@@ -98,7 +102,7 @@ class _Cashback extends StatelessWidget {
         Icon(Icons.savings_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
         const SizedBox(width: 6),
         Flexible(
-          child: Text('Cashback on this store',
+          child: Text('Cashback available',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: NeonType.manrope(12.5, FontWeight.w700).copyWith(color: Colors.white.withValues(alpha: 0.9))),
