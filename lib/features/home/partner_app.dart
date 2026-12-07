@@ -45,8 +45,12 @@ Future<bool> openPartnerApp(String id, String? pkg) async {
 
 /// Opens a partner through its tracked link (GET /go/:id). False when the
 /// link could not be fetched or opened.
-Future<bool> openPartnerLink(String id) async {
-  final j = await ApiService.getJson('/go/$id');
+Future<bool> openPartnerLink(String id) => openTrackedPath('/go/$id');
+
+/// Opens the link a /go path returns: '/go/myntra?url=<a search>' lands on
+/// that search at Myntra with our tracking (Offers for You, 2026-12-07).
+Future<bool> openTrackedPath(String path) async {
+  final j = await ApiService.getJson(path);
   final url = j?['url'] as String?;
   if (url == null || url.isEmpty) return false;
   return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);

@@ -297,11 +297,11 @@ class _HubScreenState extends State<HubScreen> {
             ),
           ]),
           _group(context, 'Money', [
-            // OFFERS & SAVINGS (owner, 2026-12-06): every way the app saves
-            // money, Partner Offers, and the Personalised Offers switch.
+            // OFFERS FOR YOU (owner, 2026-12-07): offers for the things the
+            // user wants, learned automatically.
             _Row(
-              'Offers & Savings',
-              'Cashback, deals, and every way to save',
+              'Offers for You',
+              'Offers for the things you want',
               Icons.local_offer_rounded,
               Neon.accentE,
               (c) => const OffersScreen(),
