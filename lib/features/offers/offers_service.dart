@@ -3,51 +3,19 @@ import 'package:flutter/foundation.dart';
 import '../../services/api_service.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
-///  OFFERS & SAVINGS (owner, 2026-12-06). The server (backend src/offers)
+///  OFFERS FOR YOU (owner, 2026-12-07: "just personal things is enough",
+///  "everything should be automated"). The server (backend src/offers)
 ///  decides everything; the phone shows it:
-///   - the guide: every way the app saves or earns the user money;
-///   - Partner Offers, each labelled, matched on the server;
-///   - Personalised Offers: off until the user says yes to the notice the
-///     server sends (its version is recorded as proof);
-///   - What We Know About You: every interest used, each deletable.
-///  No interest is ever sent to a store: offers open through /go/<store>.
+///   - Partner Offers picked for this person, each for one thing they want
+///     ("Running Shoes on Myntra"), learned automatically from what they
+///     ask the assistant and add to their shopping list;
+///   - their interests, each deletable;
+///   - one switch, on by default.
+///  Every offer opens through /go/<store>?url=<search>, so the server adds
+///  the tracking and the store never learns who the user is.
 /// ─────────────────────────────────────────────────────────────────────────
 
 int? _int(Object? v) => v is int ? v : (v is num ? v.round() : int.tryParse('${v ?? ''}'));
-
-class OfferAction {
-  const OfferAction({required this.kind, required this.target});
-  final String kind; // screen | ask
-  final String target;
-
-  static OfferAction fromJson(Object? v) {
-    final m = v is Map ? v : const {};
-    return OfferAction(kind: '${m['kind'] ?? 'ask'}', target: '${m['target'] ?? ''}');
-  }
-}
-
-class OfferGuideItem {
-  const OfferGuideItem(
-      {required this.id, required this.icon, required this.title, required this.body, required this.trySaying, required this.action});
-  final String id;
-  final String icon;
-  final String title;
-  final String body;
-  final String trySaying;
-  final OfferAction action;
-
-  static OfferGuideItem? fromJson(Object? v) {
-    if (v is! Map || v['id'] == null || v['title'] == null) return null;
-    return OfferGuideItem(
-      id: '${v['id']}',
-      icon: '${v['icon'] ?? ''}',
-      title: '${v['title']}',
-      body: '${v['body'] ?? ''}',
-      trySaying: '${v['trySaying'] ?? ''}',
-      action: OfferAction.fromJson(v['action']),
-    );
-  }
-}
 
 class PartnerOffer {
   const PartnerOffer({
@@ -56,24 +24,36 @@ class PartnerOffer {
     required this.title,
     required this.body,
     required this.reason,
-    required this.personal,
     required this.cashback,
     required this.merchantId,
     required this.merchantName,
+    this.merchantColor = '',
+    this.topic = '',
+    this.target = '',
   });
   final String key;
 
   /// Always shown on the card ("Partner Offer").
   final String label;
+
+  /// The thing itself: "Running Shoes".
   final String title;
+
+  /// Where: "On Myntra".
   final String body;
 
-  /// Why this offer is shown ("Ravi's birthday is in 2 days"); empty when general.
+  /// Why it is shown: "Because you mentioned running shoes."
   final String reason;
-  final bool personal;
   final bool cashback;
   final String merchantId;
   final String merchantName;
+
+  /// The store's own colour ("#FF3F6C"), from the server.
+  final String merchantColor;
+  final String topic;
+
+  /// A search for this item on the store's site; empty opens its home page.
+  final String target;
 
   static PartnerOffer? fromJson(Object? v) {
     if (v is! Map || v['key'] == null || v['merchant'] is! Map) return null;
@@ -87,70 +67,59 @@ class PartnerOffer {
       title: '${v['title'] ?? m['name'] ?? ''}',
       body: '${v['body'] ?? ''}',
       reason: '${v['reason'] ?? ''}',
-      personal: v['personal'] == true,
       cashback: v['cashback'] == true,
       merchantId: '${m['id']}',
       merchantName: '${m['name'] ?? m['id']}',
+      merchantColor: '${m['color'] ?? ''}',
+      topic: '${v['topic'] ?? ''}',
+      target: '${v['target'] ?? ''}',
     );
   }
+
+  /// The path that returns this offer's tracked link.
+  String get goPath =>
+      target.isEmpty ? '/go/$merchantId' : '/go/$merchantId?url=${Uri.encodeQueryComponent(target)}';
 }
 
 class OfferInterest {
-  const OfferInterest(
-      {required this.id, required this.topic, required this.topicName, required this.detail, required this.byAssistant, this.at});
+  const OfferInterest({required this.id, required this.topic, required this.topicName, required this.detail, this.source = 'you'});
   final int id;
   final String topic;
   final String topicName;
   final String detail;
 
-  /// Saved by the assistant when the user asked it to, else added by the user.
-  final bool byAssistant;
-  final DateTime? at;
+  /// 'auto' (learned), 'assistant' (saved when asked) or 'you'.
+  final String source;
 
-  String get label => detail.isEmpty ? topicName : '$detail ($topicName)';
+  String get label => detail.isEmpty ? topicName : detail;
 
   static OfferInterest? fromJson(Object? v) {
     if (v is! Map) return null;
     final id = _int(v['id']);
     if (id == null) return null;
-    final at = _int(v['at']) ?? 0;
     return OfferInterest(
       id: id,
       topic: '${v['topic'] ?? ''}',
       topicName: '${v['topicName'] ?? v['topic'] ?? ''}',
       detail: '${v['detail'] ?? ''}',
-      byAssistant: v['source'] == 'assistant',
-      at: at > 0 ? DateTime.fromMillisecondsSinceEpoch(at) : null,
+      source: '${v['source'] ?? 'you'}',
     );
   }
-}
-
-class OffersNotice {
-  const OffersNotice({required this.version, required this.title, required this.body});
-  final String version;
-  final String title;
-  final String body;
 }
 
 class OffersSummary {
   const OffersSummary({
     required this.personal,
-    required this.notice,
-    required this.guide,
+    required this.noticeVersion,
     required this.offers,
-    required this.topics,
+    required this.interests,
   });
 
-  /// true / false, or null when the user was never asked.
-  final bool? personal;
-  final OffersNotice notice;
-  final List<OfferGuideItem> guide;
+  /// On unless the user turned it off (the server's default is on).
+  final bool personal;
+  final String noticeVersion;
   final List<PartnerOffer> offers;
-
-  /// (id, name) of every topic an interest may use.
-  final List<(String, String)> topics;
-
-  bool get personalOn => personal == true;
+  final List<OfferInterest> interests;
 
   static OffersSummary fromJson(Map<String, dynamic> j) {
     final c = j['consent'] is Map ? j['consent'] as Map : const {};
@@ -158,18 +127,10 @@ class OffersSummary {
     List<T> list<T>(Object? v, T? Function(Object?) parse) =>
         [for (final x in (v is List ? v : const [])) parse(x)].whereType<T>().toList();
     return OffersSummary(
-      personal: c['personal'] is bool ? c['personal'] as bool : null,
-      notice: OffersNotice(
-        version: '${n['version'] ?? ''}',
-        title: '${n['title'] ?? 'Personalised Offers'}',
-        body: '${n['body'] ?? ''}',
-      ),
-      guide: list(j['guide'], OfferGuideItem.fromJson),
+      personal: c['personal'] != false,
+      noticeVersion: '${n['version'] ?? ''}',
       offers: list(j['offers'], PartnerOffer.fromJson),
-      topics: [
-        for (final t in (j['topics'] is List ? j['topics'] as List : const []))
-          if (t is Map && t['id'] != null) ('${t['id']}', '${t['name'] ?? t['id']}'),
-      ],
+      interests: list(j['interests'], OfferInterest.fromJson),
     );
   }
 }
@@ -186,39 +147,43 @@ class OffersService {
   @visibleForTesting
   Future<Map<String, dynamic>?> Function(String path) delete = ApiService.deleteJson;
 
+  /// The last summary loaded: Home's cards and the Offers screen share it.
+  final ValueNotifier<OffersSummary?> current = ValueNotifier<OffersSummary?>(null);
+  DateTime? _loadedAt;
+
   Future<OffersSummary?> load() async {
     final j = await getJson('/offers');
-    return j == null ? null : OffersSummary.fromJson(j);
+    if (j == null) return null;
+    final s = OffersSummary.fromJson(j);
+    current.value = s;
+    _loadedAt = DateTime.now();
+    return s;
   }
 
-  /// Records the user's choice against the notice they saw. Null on success,
-  /// else words to show.
+  /// Loads when nothing is held or it is older than [maxAge] (Home calls
+  /// this on every build; it costs nothing when fresh).
+  Future<void> ensureFresh({Duration maxAge = const Duration(minutes: 10)}) async {
+    final at = _loadedAt;
+    if (at != null && DateTime.now().difference(at) < maxAge) return;
+    _loadedAt = DateTime.now(); // one request at a time
+    if (await load() == null) _loadedAt = null;
+  }
+
+  /// Null on success, else words to show.
   Future<String?> setPersonal(bool on, {required String noticeVersion}) async {
     final j = await send('/offers/consent', 'PUT', {'on': on, 'noticeVersion': noticeVersion, 'source': 'offers_screen'});
     if (j == null) return 'Your choice could not be saved. Please check your connection and try again.';
-    if (j['personal'] == on) return null;
+    if (j['personal'] == on) {
+      await load();
+      return null;
+    }
     final said = '${j['error'] ?? ''}'.trim();
     return said.isEmpty ? 'Your choice could not be saved. Please try again.' : said;
   }
 
-  Future<List<OfferInterest>?> interests() async {
-    final j = await getJson('/offers/interests');
-    if (j == null) return null;
-    return [for (final x in (j['interests'] is List ? j['interests'] as List : const [])) OfferInterest.fromJson(x)]
-        .whereType<OfferInterest>()
-        .toList();
+  Future<bool> removeInterest(int id) async {
+    final ok = (await delete('/offers/interests/$id'))?['ok'] == true;
+    if (ok) await load();
+    return ok;
   }
-
-  /// Null on success, else words to show (the server's own when it refused).
-  Future<String?> addInterest(String topic, String detail) async {
-    final j = await send('/offers/interests', 'POST', {'topic': topic, 'detail': detail.trim()});
-    if (j == null) return 'The interest could not be saved. Please check your connection and try again.';
-    if (j['interest'] is Map) return null;
-    final said = '${j['error'] ?? ''}'.trim();
-    return said.isEmpty ? 'The interest could not be saved. Please try again.' : said;
-  }
-
-  Future<bool> removeInterest(int id) async => (await delete('/offers/interests/$id'))?['ok'] == true;
-
-  Future<bool> clearInterests() async => (await delete('/offers/interests'))?['ok'] == true;
 }
