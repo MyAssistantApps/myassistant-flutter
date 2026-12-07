@@ -27,6 +27,8 @@ class ForYouCarousel extends StatefulWidget {
 }
 
 class _ForYouCarouselState extends State<ForYouCarousel> {
+  /// Tall enough for the photo to read as the card (the bus cards' look).
+  static const double _height = 220;
   OffersService get _service => widget.service ?? OffersService.instance;
   final _pages = PageController(viewportFraction: 0.9);
   Timer? _timer;
@@ -86,7 +88,7 @@ class _ForYouCarouselState extends State<ForYouCarousel> {
               onPointerUp: (_) => _touching = false,
               onPointerCancel: (_) => _touching = false,
               child: SizedBox(
-                height: 150,
+                height: _height,
                 // The cards run edge to edge past the page's 20 dp gutter,
                 // so the next one peeks in from the right.
                 child: OverflowBox(
@@ -98,7 +100,7 @@ class _ForYouCarouselState extends State<ForYouCarousel> {
                     onPageChanged: (i) => setState(() => _page = i),
                     itemBuilder: (context, i) => Padding(
                       padding: EdgeInsets.only(left: i == 0 ? 20 : 6, right: 6),
-                      child: OfferCard(offer: offers[i], onOpen: widget.onOpen),
+                      child: OfferCard(offer: offers[i], onOpen: widget.onOpen, aspectRatio: 1.45),
                     ),
                   ),
                 ),

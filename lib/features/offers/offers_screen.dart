@@ -107,7 +107,8 @@ class _OffersScreenState extends State<OffersScreen> {
           ]),
           const SizedBox(height: 10),
           Text('Partner Offers may earn us a commission at no extra cost to you. '
-              'Stores never receive your name, number or interests.',
+              'Stores never receive your name, number or interests. '
+              'Photos show the kind of item, not a particular product.',
               style: TextStyle(color: Neon.textDim, fontSize: NeonType.caption, height: 1.45)),
         ],
       );
