@@ -17,6 +17,30 @@ import '../../services/api_service.dart';
 
 int? _int(Object? v) => v is int ? v : (v is num ? v.round() : int.tryParse('${v ?? ''}'));
 
+/// One store an item can be bought at: a search for it there, opened
+/// through /go so our affiliate tracking is added on the server.
+class OfferStore {
+  const OfferStore({required this.id, required this.name, this.color = '', this.target = '', this.cashback = false});
+  final String id;
+  final String name;
+  final String color;
+  final String target;
+  final bool cashback;
+
+  static OfferStore? fromJson(Object? v) {
+    if (v is! Map || v['id'] == null) return null;
+    return OfferStore(
+      id: '${v['id']}',
+      name: '${v['name'] ?? v['id']}',
+      color: '${v['color'] ?? ''}',
+      target: '${v['target'] ?? ''}',
+      cashback: v['cashback'] == true,
+    );
+  }
+
+  String get goPath => target.isEmpty ? '/go/$id' : '/go/$id?url=${Uri.encodeQueryComponent(target)}';
+}
+
 class PartnerOffer {
   const PartnerOffer({
     required this.key,
@@ -31,6 +55,8 @@ class PartnerOffer {
     this.topic = '',
     this.target = '',
     this.image = '',
+    this.query = '',
+    this.stores = const [],
   });
   final String key;
 
@@ -60,6 +86,12 @@ class PartnerOffer {
   /// until the server has made it.
   final String image;
 
+  /// The words searched at each store ("watches for men").
+  final String query;
+
+  /// Where it can be bought, best first; the first is [merchantId].
+  final List<OfferStore> stores;
+
   /// The photo's full address, or null when there is none.
   String? get imageUrl => image.startsWith('/') ? '${ApiService.baseUrl}$image' : null;
 
@@ -82,6 +114,10 @@ class PartnerOffer {
       topic: '${v['topic'] ?? ''}',
       target: '${v['target'] ?? ''}',
       image: '${v['image'] ?? ''}',
+      query: '${v['query'] ?? ''}',
+      stores: [for (final x in (v['stores'] is List ? v['stores'] as List : const [])) OfferStore.fromJson(x)]
+          .whereType<OfferStore>()
+          .toList(),
     );
   }
 
