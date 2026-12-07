@@ -100,12 +100,12 @@ void main() {
     await _pump(tester, OffersScreen(service: f.service(), onOpen: (o) async { opened.add(o.goPath); return true; }));
     expect(tester.takeException(), isNull);
     expect(find.text('Running Shoes'), findsWidgets);
-    expect(find.text('Partner Offer'), findsNWidgets(2));
-    expect(find.text('Because you mentioned running shoes.'), findsOneWidget);
+    expect(find.text('PARTNER OFFER'), findsNWidgets(2));
+    expect(find.text('On Myntra · Because you mentioned running shoes.'), findsOneWidget);
     expect(find.text('YOUR INTERESTS'), findsOneWidget);
     expect(find.textContaining('Ways to Save'), findsNothing);
 
-    await tester.tap(find.text('Shop').first);
+    await tester.tap(find.text('Running Shoes').first);
     await tester.pump();
     expect(opened.single, startsWith('/go/myntra?url='));
   });

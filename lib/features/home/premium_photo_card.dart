@@ -10,7 +10,10 @@ import '../../design/neon_tokens.dart';
 class PremiumPhotoCard extends StatelessWidget {
   const PremiumPhotoCard({
     super.key,
-    required this.photo,
+    this.photo,
+    this.image,
+    this.fallback,
+    this.aspectRatio = 4 / 3.4,
     required this.tag,
     required this.tagIcon,
     required this.headline,
@@ -19,7 +22,13 @@ class PremiumPhotoCard extends StatelessWidget {
     this.focus = Alignment.center,
     this.footer,
   });
-  final String photo;
+
+  /// An asset photo, or [image] (a photo from our server). With neither,
+  /// or while [image] loads, [fallback] fills the card.
+  final String? photo;
+  final ImageProvider? image;
+  final Widget? fallback;
+  final double aspectRatio;
   final String tag;
   final IconData tagIcon;
   final String headline;
@@ -75,7 +84,7 @@ class PremiumPhotoCard extends StatelessWidget {
           ],
         ),
         child: AspectRatio(
-          aspectRatio: 4 / 3.4,
+          aspectRatio: aspectRatio,
           child: Material(
             borderRadius: r,
             clipBehavior: Clip.antiAlias,
@@ -85,10 +94,26 @@ class PremiumPhotoCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(photo,
+                  if (fallback != null) fallback!,
+                  if (photo != null)
+                    Image.asset(photo!,
+                        fit: BoxFit.cover,
+                        alignment: focus,
+                        filterQuality: FilterQuality.medium)
+                  else if (image != null)
+                    Image(
+                      image: image!,
                       fit: BoxFit.cover,
                       alignment: focus,
-                      filterQuality: FilterQuality.medium),
+                      filterQuality: FilterQuality.medium,
+                      frameBuilder: (context, child, frame, sync) =>
+                          AnimatedOpacity(
+                        opacity: sync || frame != null ? 1 : 0,
+                        duration: const Duration(milliseconds: 300),
+                        child: child,
+                      ),
+                      errorBuilder: (context, _, __) => const SizedBox.shrink(),
+                    ),
                   // Depth: a touch of shade at the top for the label, a
                   // deep fall at the foot, a hint of violet across it.
                   DecoratedBox(
@@ -101,8 +126,7 @@ class PremiumPhotoCard extends StatelessWidget {
                           Colors.black.withValues(alpha: 0.30),
                           Colors.transparent,
                           Colors.transparent,
-                          Color.alphaBlend(
-                              Neon.violet.withValues(alpha: 0.14),
+                          Color.alphaBlend(Neon.violet.withValues(alpha: 0.14),
                               Colors.black.withValues(alpha: 0.82)),
                         ],
                       ),
@@ -112,21 +136,30 @@ class PremiumPhotoCard extends StatelessWidget {
                   Positioned(
                     top: 14,
                     left: 14,
-                    child: _frost(
-                      radius: BorderRadius.circular(40),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(tagIcon, size: 15, color: Colors.white),
-                          const SizedBox(width: 6),
-                          Text(tag,
-                              style: NeonType.manrope(11.5, FontWeight.w800)
-                                  .copyWith(
-                                      color: Colors.white,
-                                      letterSpacing: 1.6)),
-                        ],
+                    // Clear of the arrow; a long label ends in "…".
+                    right: 66,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _frost(
+                        radius: BorderRadius.circular(40),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(tagIcon, size: 15, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(tag,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NeonType.manrope(11.5, FontWeight.w800)
+                                      .copyWith(
+                                          color: Colors.white,
+                                          letterSpacing: 1.6)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -154,6 +187,8 @@ class PremiumPhotoCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(headline,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: NeonType.manrope(30, FontWeight.w800)
                                 .copyWith(
                                     color: Colors.white,
@@ -164,6 +199,8 @@ class PremiumPhotoCard extends StatelessWidget {
                                 ])),
                         const SizedBox(height: 4),
                         Text(line,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
                                 fontSize: 14)),
@@ -183,4 +220,3 @@ class PremiumPhotoCard extends StatelessWidget {
     );
   }
 }
-
