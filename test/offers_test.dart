@@ -68,6 +68,11 @@ void main() {
     expect(s.offers.first.goPath,
         '/go/myntra?url=https%3A%2F%2Fwww.myntra.com%2Frunning-shoes%3FrawQuery%3Drunning%2520shoes');
     expect(s.offers.last.goPath, '/go/amazon', reason: 'no search: the store itself');
+    expect(s.offers.last.imageUrl, isNull, reason: 'no photo yet');
+    final withPhoto = PartnerOffer.fromJson({'key': 'k', 'image': '/offer-img/abc.jpg', 'merchant': {'id': 'amazon'}})!;
+    expect(withPhoto.imageUrl, endsWith('/offer-img/abc.jpg'));
+    expect(PartnerOffer.fromJson({'key': 'k', 'image': 'https://evil.example/x.jpg', 'merchant': {'id': 'a'}})!.imageUrl, isNull,
+        reason: 'only our own server serves photos');
     expect(s.interests.first.source, 'auto');
     expect(s.noticeVersion, 'offers-v2');
   });

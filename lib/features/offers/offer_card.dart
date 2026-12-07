@@ -14,6 +14,10 @@ class OfferCard extends StatelessWidget {
   const OfferCard({super.key, required this.offer, this.onOpen, this.height = 150});
   final PartnerOffer offer;
 
+  /// Test seam: where a photo is read from.
+  @visibleForTesting
+  static ImageProvider Function(String url) imageFor = (url) => NetworkImage(url);
+
   /// Test seam; by default the offer's tracked link opens.
   final Future<bool> Function(PartnerOffer offer)? onOpen;
   final double height;
@@ -69,19 +73,22 @@ class OfferCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(Neon.rCard),
             ),
             child: Stack(clipBehavior: Clip.none, children: [
-              // The item's kind, large and faint, as the card's picture.
-              Positioned(
-                right: -14,
-                bottom: -18,
-                child: Icon(iconOf(offer.topic), size: 132, color: ink.withValues(alpha: 0.13)),
-              ),
+              // The item's kind, large and faint, until there is a photo.
+              if (offer.imageUrl == null)
+                Positioned(
+                  right: -14,
+                  bottom: -18,
+                  child: Icon(iconOf(offer.topic), size: 132, color: ink.withValues(alpha: 0.13)),
+                ),
+              if (offer.imageUrl != null) _photo(offer.imageUrl!, c),
               Padding(
-                padding: const EdgeInsets.fromLTRB(Neon.s5, Neon.s4, Neon.s5, Neon.s4),
+                padding: EdgeInsets.fromLTRB(
+                    Neon.s5, Neon.s4, offer.imageUrl != null ? height * 0.78 + Neon.s4 : Neon.s5, Neon.s4),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Flexible(child: _Tag(offer.label, ink: ink)),
                     if (offer.cashback) ...[const SizedBox(width: 6), Flexible(child: _Tag('Cashback', ink: ink))],
-                    const SizedBox(width: 40),
+                    if (offer.imageUrl == null) const SizedBox(width: 40),
                   ]),
                   const Spacer(),
                   Text(offer.title,
@@ -114,6 +121,38 @@ class OfferCard extends StatelessWidget {
                 ]),
               ),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on OfferCard {
+  /// THE PHOTO (owner, 2026-12-07: "an actual image of a shoe"): the item
+  /// on a white tile at the card's right. The icon stays behind it until
+  /// the picture loads, and in its place if it never does.
+  Widget _photo(String url, Color c) {
+    final side = height * 0.78;
+    return Positioned(
+      right: Neon.s3,
+      top: (height - side) / 2,
+      width: side,
+      height: side,
+      child: Semantics(
+        image: true,
+        label: 'Representative image of ${offer.title}',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Neon.rInner),
+          child: Image(
+            image: OfferCard.imageFor(url),
+            fit: BoxFit.cover,
+            frameBuilder: (context, child, frame, sync) => AnimatedOpacity(
+              opacity: sync || frame != null ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: child,
+            ),
+            errorBuilder: (context, _, __) => const SizedBox.shrink(),
           ),
         ),
       ),
