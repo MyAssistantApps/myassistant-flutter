@@ -80,7 +80,8 @@ class PhoneVerifyService {
           for (final c in (server['channels'] is List ? server['channels'] as List : const []))
             if (c is String) c
         ],
-        typed: server['typed'] == true);
+        typed: server['typed'] == true,
+        skip: server['skip'] == true);
   }
 
   /// Android's consent sheet, then the server. Null on success, or words
@@ -225,7 +226,7 @@ class PhoneGateSkip {
     }
     active.value = true;
     final m = await (service ?? PhoneVerifyService.instance).methods();
-    if (m.reached && !m.typed) await clear();
+    if (m.reached && !m.canSkip) await clear();
   }
 }
 
@@ -237,7 +238,15 @@ class PhoneVerifyMethods {
       this.call = false,
       this.channel = 'call',
       this.channels = const [],
+      this.skip = false,
       this.reached = true});
+
+  /// The number can be added later (owner, 2026-12-08: the phone step is
+  /// optional at sign-up). Older servers do not say, which means no.
+  final bool skip;
+
+  /// "Not Now" (or, while testing, "Skip Verification") may be offered.
+  bool get canSkip => skip || typed;
 
   /// Every way the server can send a code, best first.
   final List<String> channels;
