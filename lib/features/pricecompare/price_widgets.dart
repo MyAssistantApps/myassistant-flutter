@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../design/neon_tokens.dart';
+import '../home/partner_app.dart';
 import 'airlines.dart';
 import 'price_models.dart';
 import 'price_service.dart';
@@ -928,11 +929,13 @@ class PriceBadge extends StatelessWidget {
 }
 
 /// Opens [url] in its app when installed (Android app links), else the
-/// browser.
+/// browser — through our affiliate tracking when the store is a partner we
+/// earn on (2026-12-08).
 Future<void> openPriceLink(String url) async {
   final u = Uri.tryParse(url);
   if (u == null || u.scheme != 'https') return;
   HapticFeedback.selectionClick();
+  if (await openIfTracked(url)) return;
   try {
     await launchUrl(u, mode: LaunchMode.externalApplication);
   } catch (_) {}
