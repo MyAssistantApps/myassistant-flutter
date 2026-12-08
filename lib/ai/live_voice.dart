@@ -120,6 +120,8 @@ final class LiveInContent extends LiveIn {
     this.endMs,
     this.turnComplete = false,
     this.interrupted = false,
+    this.replyCancelled = false,
+    this.usage,
   });
 
   /// PCM16 chunks with their sample rate.
@@ -134,6 +136,17 @@ final class LiveInContent extends LiveIn {
   final int? endMs;
   final bool turnComplete;
   final bool interrupted;
+
+  /// A reply the phone cancelled has ended at the server (OpenAI: its done
+  /// event, status cancelled). Not the end of a turn: only the sign that
+  /// nothing more of that reply is coming, so her audio is let through again.
+  final bool replyCancelled;
+
+  /// What a reply that has just ended cost, in the model's own token counts
+  /// (OpenAI: response.done usage): textIn, audioIn, cachedTextIn,
+  /// cachedAudioIn, textOut, audioOut. Sent on with the turn's record, so
+  /// the server meters what was really said.
+  final Map<String, int>? usage;
 }
 
 final class LiveInToolCall extends LiveIn {
@@ -196,6 +209,13 @@ abstract interface class CancellableReply {
 /// so the model does not carry on as if the owner heard all of it.
 abstract interface class TruncatableReply {
   void truncateHeard(int audioEndMs);
+}
+
+/// A session that can be asked for a sign of life: [probe] sends something
+/// harmless the server always answers, so any frame coming back shows the
+/// connection is still there.
+abstract interface class ProbeableSession {
+  void probe();
 }
 
 /// Opens Live sessions (OpenAI Realtime, or a test's).
@@ -412,7 +432,14 @@ class LiveTimeouts {
     this.micSilent = const Duration(seconds: 2),
     this.hearing = const Duration(seconds: 2),
     this.heardOnly = const Duration(seconds: 10),
+    this.alive = const Duration(seconds: 3),
   });
+
+  /// A session asked for a sign of life ([LiveVoice.verify], her hello)
+  /// answers in a fraction of a second. Nothing at all in this long: the
+  /// connection died without a word (the app was in the background, the
+  /// phone changed networks) and a fresh one replaces it.
+  final Duration alive;
 
   /// POST /ai/context for the session's instruction and tools.
   final Duration context;
@@ -632,6 +659,13 @@ class LiveVoice {
   int _lastFrameUs = 0;
 
   int _lastInUs = 0;
+
+  /// How many frames the session has sent: a sign of life is one more.
+  int _ins = 0;
+
+  /// Token counts of the replies made since the last recorded turn
+  /// ([LiveInContent.usage]); they go to the server with the next record.
+  final _usage = <String, int>{};
   Timer? _micWatch;
   bool _restartingMic = false;
   final _micRestarts = <int>[];
@@ -933,6 +967,67 @@ class LiveVoice {
         .catchError((Object _) {}));
   }
 
+  /// IS THE WAITING SESSION STILL THERE? (2026-12-08, the client and other
+  /// users: "it works at first; after closing and reopening, it breaks".)
+  ///
+  /// A session warmed before the app went to the background looks open when
+  /// the app comes back: a phone that was asleep, or changed networks, is
+  /// never told its socket is gone, and the socket's own ping needs up to
+  /// 40 s to notice. A tap in that time gave the hello to a dead connection:
+  /// eight seconds of silence, then the classic voice for the whole
+  /// conversation. So the session is asked for a sign of life; one that
+  /// does not answer within [LiveTimeouts.alive] is replaced by a fresh one.
+  /// A healthy session costs one tiny message and no new connection.
+  ///
+  /// True when a session is ready afterwards (or none was standing).
+  Future<bool> verify() {
+    final s = _session;
+    if (s == null || _stopped) return Future.value(_session != null);
+    if (_reconnecting || _reviving || _connecting != null || _micOn || turnOpen) {
+      return Future.value(true);
+    }
+    if (s is! ProbeableSession) return Future.value(true);
+    return _verifying ??= _verify(s).whenComplete(() => _verifying = null);
+  }
+
+  Future<bool>? _verifying;
+
+  Future<bool> _verify(LiveSessionPort s) async {
+    final seen = _ins;
+    final gen = _gen;
+    (s as ProbeableSession).probe();
+    final deadline = _now() + timeouts.alive.inMicroseconds;
+    while (_now() < deadline) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (gen != _gen || !identical(_session, s) || _stopped) return _session != null;
+      if (_ins != seen) return true;
+    }
+    if (gen != _gen || !identical(_session, s) || _stopped) return _session != null;
+    return _replaceDead('no sign of life in ${timeouts.alive.inSeconds}s');
+  }
+
+  /// The standing session is gone without a word: a fresh one takes its
+  /// place (the server's context again, so it knows the conversation so far).
+  Future<bool> _replaceDead(String why) async {
+    AppLog.add('live', 'the waiting session is dead ($why): a fresh one');
+    _idle?.cancel();
+    // Let go at once, as [_revive] does: a dead socket's close handshake
+    // is never waited for.
+    _gen++;
+    final old = _session;
+    final oldSub = _sub;
+    _session = null;
+    _sub = null;
+    _ready = null;
+    _handle = null;
+    _resumable = false;
+    unawaited(oldSub?.cancel());
+    _closeQuietly(old);
+    if (_stopped) return false;
+    return _connecting ??=
+        _connectFresh().whenComplete(() => _connecting = null);
+  }
+
   // ------------------------------------------------------------ the mic
 
   /// Warms the session (within [LiveTimeouts]) and opens the microphone.
@@ -987,22 +1082,46 @@ class LiveVoice {
     final s = _session;
     if (s == null || _reconnecting || _stopped) return false;
     if (room.speaking || turnOpen) return false;
-    _turn = _LiveTurn(++_turns)..opening = true;
+    final hello = _turn = _LiveTurn(++_turns)..opening = true;
     final done = Completer<bool>();
     _openingGreetingDone = done;
-    if (s is OpenAiLiveSession) {
-      s.speakFixedLine(openingLine);
-    } else {
-      s.sendText(instruction);
+    void say(LiveSessionPort to) {
+      if (to is OpenAiLiveSession) {
+        to.speakFixedLine(openingLine);
+      } else {
+        to.sendText(instruction);
+      }
     }
+
+    final seen = _ins;
+    say(s);
     _armWatch(timeouts.firstReply);
+    // HER HELLO IS ALSO THE SIGN OF LIFE. A live session acknowledges the
+    // request at once; not one frame back means the socket died while the
+    // session waited, so a fresh session is opened and says the hello
+    // instead of the conversation being handed to the classic voice.
+    Timer(timeouts.alive, () async {
+      if (!identical(_openingGreetingDone, done) || hello.finished) return;
+      if (!identical(_session, s) || _ins != seen || _stopped) return;
+      _watch?.cancel();
+      final ok = await _replaceDead('her hello was not acknowledged');
+      final fresh = _session;
+      if (!identical(_openingGreetingDone, done) || hello.finished) return;
+      if (!ok || fresh == null) {
+        _finish(hello, quiet: true, record: false);
+        return;
+      }
+      say(fresh);
+      _armWatch(timeouts.firstReply);
+    });
     return done.future.timeout(
-      timeouts.firstReply + const Duration(seconds: 2),
+      timeouts.alive + timeouts.connect + timeouts.firstReply + const Duration(seconds: 2),
       onTimeout: () {
         if (identical(_openingGreetingDone, done)) {
           final current = _turn;
           if (current != null && current.opening && !current.finished) {
-            if (s is CancellableReply) (s as CancellableReply).cancelReply();
+            final now = _session;
+            if (now is CancellableReply) (now as CancellableReply).cancelReply();
             _finish(current, quiet: true, record: false);
           }
         }
@@ -1514,6 +1633,7 @@ class LiveVoice {
   void _onIn(int gen, LiveIn m) {
     if (gen != _gen) return;
     _lastInUs = _now();
+    _ins++;
     switch (m) {
       case LiveInPing():
         break;
@@ -1558,6 +1678,13 @@ class LiveVoice {
 
   void _onContent(LiveInContent c) {
     if (c.interrupted) _onServerInterrupted();
+    // The reply she was told to stop has ended: what comes next is a new
+    // reply, and it is heard. (Left set, this dropped the whole of it.)
+    if (c.replyCancelled) _dropOutput = false;
+    final usage = c.usage;
+    if (usage != null) {
+      usage.forEach((k, v) => _usage[k] = (_usage[k] ?? 0) + v);
+    }
     final heard = c.heard;
     if (heard != null && heard.isNotEmpty) {
       final t = _current();
@@ -2003,6 +2130,10 @@ class LiveVoice {
           agentRate: t.replyRate,
         ));
       }
+      // Taken as it is sent: a reply cut short reports its counts a moment
+      // after its turn ended, and those go with the next record.
+      final usage = Map<String, int>.of(_usage);
+      _usage.clear();
       final receipt = await _server.recordLiveTurn(
         sessionId: sid,
         turnId: tid,
@@ -2011,6 +2142,7 @@ class LiveVoice {
         tools: toolLogForServer(t.tools?.toolLog ?? const []),
         latency: t.latency(),
         cutOffAfter: t.interrupted ? (t.cutOffAfter ?? 0) : null,
+        usage: usage,
         timeout: timeouts.record,
       );
       if (receipt != null &&

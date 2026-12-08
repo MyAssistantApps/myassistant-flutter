@@ -240,6 +240,9 @@ class PcmPlayer implements AudioSink {
   Future<void> stop() async {
     _playheadEndUs = 0;
     _envelope.clear();
+    // What was queued and is now never played is not her voice any more
+    // (the echo reference would answer for the next reply with it).
+    echo.dropAfter(_nowUs());
     _endTimer?.cancel();
     _endTimer = null;
     _setPlaying(false);

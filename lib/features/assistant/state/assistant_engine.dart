@@ -4381,6 +4381,13 @@ class AssistantEngine extends ChangeNotifier {
     _backgroundedAt = null;
     final wasExternal = _leftForExternalApp;
     _leftForExternalApp = false;
+    // THE VOICE SESSION THAT WAITED WHILE THE APP WAS AWAY MAY BE GONE
+    // (2026-12-08, the client: "after closing and reopening, it breaks"):
+    // it is asked for a sign of life, and replaced if it does not answer,
+    // before anybody speaks to it (LiveVoice.verify).
+    final Future<bool>? alive = pausedAt != null && away >= liveCheckAfter && _liveWanted
+        ? _liveMade?.verify().catchError((Object _) => false)
+        : null;
     if (!_conversationOpen && !inlineVoice) return;
     // A resume with no matching pause is a UI flicker (a dialog, a
     // permission sheet), not a trip to another app.
@@ -4395,10 +4402,16 @@ class AssistantEngine extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // Otherwise the conversation simply listens again (there is no socket
-    // to rebuild) — silently: it talks only when the owner does.
+    // Otherwise the conversation simply listens again — silently: it talks
+    // only when the owner does. On a session known to be there: the check
+    // above takes a moment when it is, a few seconds when it has to be
+    // replaced.
+    if (alive != null) await alive;
     _maybeListen();
   }
+
+  /// Away this long, the waiting voice session is checked on the way back.
+  static const liveCheckAfter = Duration(seconds: 5);
 
   /// Places the call and reports what ACTUALLY happened.
   ///

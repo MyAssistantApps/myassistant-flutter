@@ -112,6 +112,8 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  # A clock the voice engine's tests move themselves (already resolved: flutter_test uses it).
+  fake_async: ^1.3.3
   # A fake front camera drives the identity recorder in its tests.
   camera_platform_interface: ^2.14.0
   # ...and a fake player its review, and the saved video's preview.

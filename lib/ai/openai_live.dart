@@ -77,7 +77,7 @@ class OpenAiLiveConnector implements LiveConnector {
 
 /// One realtime session over a socket. Takes the incoming frames and two
 /// callbacks rather than a socket type, so a test can drive it.
-class OpenAiLiveSession implements LiveSessionPort, CancellableReply, TruncatableReply {
+class OpenAiLiveSession implements LiveSessionPort, CancellableReply, TruncatableReply, ProbeableSession {
   OpenAiLiveSession(Stream<dynamic> incoming, this._send, this._close) {
     _out = StreamController<LiveIn>(onListen: () {
       // connect() waits for OpenAI's acknowledgement before returning, so
@@ -102,6 +102,11 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
   bool _closed = false;
   bool _responding = false;
   bool _cutOff = false;
+
+  /// The reply being made, and the one she was told to stop making: what
+  /// is still on its way from a cancelled reply is never passed on.
+  String? _replyId;
+  String? _cancelledId;
   DateTime? _speechStartedAt;
   Duration? _lastSpeechDuration;
 
@@ -150,8 +155,21 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
         if (type == 'session.created') _tuneTurns();
         if (!_ready.isCompleted) _ready.complete();
         if (first && _out.hasListener) _emit(const LiveInReady());
+      case 'input_audio_buffer.cleared':
+        // The answer to [probe]: always passed on, whatever else arrived
+        // just before it (the ordinary sign of life is thinned out).
+        _emit(const LiveInPing());
       case 'response.created':
+        // The model has taken the request: a sign of life the engine's hello
+        // waits for, so never thinned out either.
+        _emit(const LiveInPing());
+        // A new reply while a cancellation is still unconfirmed: OpenAI makes
+        // one reply at a time, so the cancelled one is over.
+        if (_cutOff) _cancelConfirmed();
         _responding = true;
+        final r = e['response'];
+        final id = r is Map ? r['id'] : null;
+        _replyId = id is String && id.isNotEmpty ? id : null;
       case 'input_audio_buffer.speech_started':
         _speechStartedAt = DateTime.now();
         // Not the server's call: the phone decides whether the owner is
@@ -179,6 +197,7 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
         }
       case 'response.output_audio.delta':
       case 'response.audio.delta':
+        if (_ofCancelled(e)) break;
         // The reply item being spoken: what [truncateHeard] cuts short.
         final item = e['item_id'];
         if (item is String && item.isNotEmpty) _audioItemId = item;
@@ -188,6 +207,7 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
               audio: [(Uint8List.fromList(base64Decode(b64)), 24000)]));
       case 'response.output_audio_transcript.delta':
       case 'response.audio_transcript.delta':
+        if (_ofCancelled(e)) break;
         final said = (e['delta'] ?? '').toString();
         if (said.isNotEmpty) _emit(LiveInContent(said: said));
       case 'response.function_call_arguments.done':
@@ -211,6 +231,11 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
         final output = resp is Map ? resp['output'] : null;
         final calledTools = output is List &&
             output.any((o) => o is Map && o['type'] == 'function_call');
+        // What this reply cost, whatever became of it (a cancelled reply
+        // is billed for what was made): before the end of the turn, so the
+        // turn's record carries it.
+        final used = usageOf(resp is Map ? resp['usage'] : null);
+        if (used != null) _emit(LiveInContent(usage: used));
         if (status == 'failed' || status == 'incomplete') {
           AppLog.add('live',
               'realtime response $status: ${resp is Map ? '${resp['status_details'] ?? ''}' : ''}');
@@ -229,10 +254,12 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
         // interruption. Told "complete" again, the engine closed the NEW
         // turn with nothing said and gave up with "no answer".
         if (status == 'cancelled' && _cutOff) {
-          _cutOff = false;
+          _cancelConfirmed();
           break;
         }
+        // The cancellation lost the race: the reply had already finished.
         _cutOff = false;
+        _cancelledId = null;
         _emit(const LiveInContent(turnComplete: true));
       case 'error':
         final err = e['error'];
@@ -307,8 +334,33 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
   void cancelReply() {
     if (!_responding) return;
     _cutOff = true;
+    _cancelledId = _replyId;
     _event({'type': 'response.cancel'});
   }
+
+  /// Is this event part of the reply she was told to stop making?
+  bool _ofCancelled(Map<String, dynamic> e) {
+    final cancelled = _cancelledId;
+    return cancelled != null && e['response_id'] == cancelled;
+  }
+
+  /// THE CANCELLED REPLY IS OVER, AND THE ENGINE IS TOLD (2026-12-08, the
+  /// client: "after reopening, its output breaks"). Its done event is not
+  /// the end of a turn, so it was swallowed whole; the engine, which drops
+  /// her audio from the moment of an interruption until it hears the
+  /// cancelled reply has ended, never heard that, and dropped ALL of her
+  /// next reply: silence, then the classic voice answered instead.
+  void _cancelConfirmed() {
+    _cutOff = false;
+    _responding = false;
+    _emit(const LiveInContent(replyCancelled: true));
+  }
+
+  /// A SIGN OF LIFE, PLEASE: clearing the (empty) microphone buffer changes
+  /// nothing and is always answered (input_audio_buffer.cleared). Sent only
+  /// while the microphone is closed ([LiveVoice.verify]).
+  @override
+  void probe() => _event({'type': 'input_audio_buffer.clear'});
 
   /// The reply item whose audio is being played.
   String? _audioItemId;
@@ -410,6 +462,29 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
     try {
       await _close();
     } catch (_) {}
+  }
+
+  /// OpenAI's usage of one reply as the six counts the server meters by;
+  /// null when there is none. Text and audio are priced apart, cached
+  /// input apart again.
+  static Map<String, int>? usageOf(Object? usage) {
+    if (usage is! Map) return null;
+    int n(Object? v) => v is num && v > 0 ? v.toInt() : 0;
+    final input = usage['input_token_details'];
+    final output = usage['output_token_details'];
+    final cached = input is Map ? input['cached_tokens_details'] : null;
+    final out = <String, int>{
+      // Without the breakdown everything is counted as text.
+      'textIn': input is Map ? n(input['text_tokens']) : n(usage['input_tokens']),
+      'audioIn': input is Map ? n(input['audio_tokens']) : 0,
+      'cachedTextIn': cached is Map
+          ? n(cached['text_tokens'])
+          : (input is Map ? n(input['cached_tokens']) : 0),
+      'cachedAudioIn': cached is Map ? n(cached['audio_tokens']) : 0,
+      'textOut': output is Map ? n(output['text_tokens']) : n(usage['output_tokens']),
+      'audioOut': output is Map ? n(output['audio_tokens']) : 0,
+    }..removeWhere((_, v) => v == 0);
+    return out.isEmpty ? null : out;
   }
 
   /// Latin and the Indian scripts are always plausible here; Arabic, CJK,
