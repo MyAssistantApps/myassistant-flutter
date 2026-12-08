@@ -7,6 +7,7 @@ import '../home/partner_app.dart';
 import '../home/premium_photo_card.dart';
 import 'gender_choice.dart';
 import 'offers_service.dart';
+import 'personal_opt_in.dart';
 import 'store_choice_screen.dart';
 
 /// ONE OFFER, ONE THING (owner, 2026-12-07: "use the image for a full
@@ -54,6 +55,11 @@ class OfferCard extends StatelessWidget {
       await GenderChoice.pick(context);
       return;
     }
+    // The card that turns Personalised Offers on: the notice, then a yes.
+    if (offer.asksToTurnOn) {
+      await PersonalOptIn.ask(context);
+      return;
+    }
     if (onOpen == null && offer.stores.isNotEmpty) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreChoiceScreen(offer: offer)));
       return;
@@ -73,7 +79,14 @@ class OfferCard extends StatelessWidget {
       decoration: BoxDecoration(gradient: Neon.tile(c)),
       child: Align(
         alignment: const Alignment(0.75, -0.15),
-        child: Icon(offer.asksForGender ? Icons.wc_rounded : iconOf(offer.topic), size: 150, color: Neon.onTile(c).withValues(alpha: 0.22)),
+        child: Icon(
+            offer.asksForGender
+                ? Icons.wc_rounded
+                : offer.asksToTurnOn
+                    ? Icons.auto_awesome_rounded
+                    : iconOf(offer.topic),
+            size: 150,
+            color: Neon.onTile(c).withValues(alpha: 0.22)),
       ),
     );
   }

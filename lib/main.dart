@@ -147,6 +147,9 @@ Future<void> main() async {
       if (lastUid != null || lastPersona.isNotEmpty) {
         ClinicService.instance.clear();
       }
+      // Another account on the same phone (or none): its offers, cashback
+      // and wallet are its own (services/sign_out_cleanup.dart).
+      if (lastUid != null && u?.id != lastUid) SignOutCleanup.forgetAccountCaches();
       lastUid = u?.id;
       lastPersona = Persona.value;
     }

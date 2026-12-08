@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/calendar/calendar_service.dart';
 import '../features/cashback/cashback_service.dart';
+import '../features/offers/offers_service.dart';
 import '../features/wallet/wallet_service.dart';
 import '../features/pricecompare/price_service.dart';
 import 'assistant_identity.dart';
@@ -40,6 +41,17 @@ class SignOutCleanup {
     PhoneGateSkip.prefKey, // the testing skip of number verification
   ];
 
+  /// What is held in memory for the signed-in account and shown on Home:
+  /// its offers, its cashback and its wallet. Cleared when the account
+  /// leaves AND when another one arrives without a sign-out in between
+  /// (main.dart watches the user id), so nobody opens the app on the last
+  /// person's cards (review, 2026-12-08).
+  static void forgetAccountCaches() {
+    OffersService.instance.reset();
+    CashbackService.instance.reset();
+    WalletService.instance.reset();
+  }
+
   static Future<void> run() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -51,8 +63,7 @@ class SignOutCleanup {
     }
     AssistantIdentity.notifier.value = AssistantIdentity.fallback;
     PriceService.instance.reset();
-    CashbackService.instance.reset();
-    WalletService.instance.reset();
+    forgetAccountCaches();
     PhoneGateSkip.active.value = false;
     CalendarService.reset();
     // Back to the root, where AuthGate shows the sign-in screen.

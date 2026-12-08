@@ -66,9 +66,13 @@ class PartnerOffer {
   final String gender;
 
   /// 'set_gender': the card asks the user to set their gender instead of
-  /// opening a store.
+  /// opening a store. 'opt_in': the card turns Personalised Offers on.
   final String action;
   bool get asksForGender => action == 'set_gender';
+  bool get asksToTurnOn => action == 'opt_in';
+
+  /// A card that asks something instead of showing a product.
+  bool get isQuestion => asksForGender || asksToTurnOn;
 
   /// Always shown on the card ("Partner Offer").
   final String label;
@@ -108,8 +112,9 @@ class PartnerOffer {
   static PartnerOffer? fromJson(Object? v) {
     if (v is! Map || v['key'] == null) return null;
     final action = '${v['action'] ?? ''}';
-    // A product needs a store; the card that asks for the gender has none.
-    if (action != 'set_gender' && (v['merchant'] is! Map || (v['merchant'] as Map)['id'] == null)) return null;
+    // A product needs a store; the cards that ask a question have none.
+    final asks = action == 'set_gender' || action == 'opt_in';
+    if (!asks && (v['merchant'] is! Map || (v['merchant'] as Map)['id'] == null)) return null;
     final m = v['merchant'] is Map ? v['merchant'] as Map : const {};
     final label = '${v['label'] ?? ''}'.trim();
     return PartnerOffer(
@@ -172,11 +177,22 @@ class OffersSummary {
     required this.noticeVersion,
     required this.offers,
     required this.interests,
+    this.noticeBody = '',
+    this.decided = false,
   });
 
-  /// On unless the user turned it off (the server's default is on).
+  /// OFF UNTIL THE PERSON TURNS IT ON (2026-12-08, the DPDP Act): only a
+  /// server that says "on" makes it on; anything else, or nothing, is off.
   final bool personal;
+
+  /// The person has chosen, on or off: they are not asked again.
+  final bool decided;
   final String noticeVersion;
+
+  /// The notice as the server words it: what is learnt, what a store and a
+  /// network are told. Shown before Personalised Offers is turned on, and
+  /// its [noticeVersion] is what the choice is recorded against.
+  final String noticeBody;
   final List<PartnerOffer> offers;
   final List<OfferInterest> interests;
 
@@ -186,8 +202,10 @@ class OffersSummary {
     List<T> list<T>(Object? v, T? Function(Object?) parse) =>
         [for (final x in (v is List ? v : const [])) parse(x)].whereType<T>().toList();
     return OffersSummary(
-      personal: c['personal'] != false,
+      personal: c['personal'] == true,
+      decided: c['byDefault'] == false,
       noticeVersion: '${n['version'] ?? ''}',
+      noticeBody: '${n['body'] ?? ''}'.trim(),
       offers: list(j['offers'], PartnerOffer.fromJson),
       interests: list(j['interests'], OfferInterest.fromJson),
     );
@@ -228,9 +246,18 @@ class OffersService {
     if (await load() == null) _loadedAt = null;
   }
 
-  /// Null on success, else words to show.
-  Future<String?> setPersonal(bool on, {required String noticeVersion}) async {
-    final j = await send('/offers/consent', 'PUT', {'on': on, 'noticeVersion': noticeVersion, 'source': 'offers_screen'});
+  /// NOTHING OF THIS ACCOUNT STAYS FOR THE NEXT ONE (review, 2026-12-08):
+  /// the cards were kept across sign-out, so the next person on the phone
+  /// saw the last one's picks until the ten minutes ran out.
+  void reset() {
+    current.value = null;
+    _loadedAt = null;
+  }
+
+  /// Null on success, else words to show. [source]: where the choice was
+  /// made ('offers_screen', or 'for_you' for the card on Home).
+  Future<String?> setPersonal(bool on, {required String noticeVersion, String source = 'offers_screen'}) async {
+    final j = await send('/offers/consent', 'PUT', {'on': on, 'noticeVersion': noticeVersion, 'source': source});
     if (j == null) return 'Your choice could not be saved. Please check your connection and try again.';
     if (j['personal'] == on) {
       await load();

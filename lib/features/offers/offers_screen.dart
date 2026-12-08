@@ -7,6 +7,7 @@ import '../../design/neon_widgets.dart';
 import '../../services/app_feedback.dart';
 import 'offer_card.dart';
 import 'offers_service.dart';
+import 'personal_opt_in.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
 ///  OFFERS FOR YOU (owner, 2026-12-07: "don't add unwanted things there.
@@ -71,9 +72,11 @@ class _OffersScreenState extends State<OffersScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
         children: [
-          if (!s.personal)
-            _offState()
-          else if (s.offers.isEmpty)
+          // OFF UNTIL TURNED ON (2026-12-08): the picks for the profile's
+          // gender are shown either way; this card says what turning it on
+          // means, in the server's own words, and turns it on.
+          if (!s.personal) _turnOnCard(s),
+          if (s.offers.where((o) => !o.asksToTurnOn).isEmpty && s.personal)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: NeonEmptyState(
@@ -84,7 +87,9 @@ class _OffersScreenState extends State<OffersScreen> {
               ),
             )
           else
-            for (final o in s.offers)
+            // The server's own "turn on" card belongs to Home; here the
+            // card above does that, with the notice beside it.
+            for (final o in s.offers.where((o) => !o.asksToTurnOn))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: OfferCard(offer: o, onOpen: widget.onOpen),
@@ -107,18 +112,43 @@ class _OffersScreenState extends State<OffersScreen> {
           ]),
           const SizedBox(height: 10),
           Text('Partner Offers may earn us a commission at no extra cost to you. '
-              'Stores never receive your name, number or interests. '
               'Photos show the kind of item, not a particular product.',
               style: TextStyle(color: Neon.textDim, fontSize: NeonType.caption, height: 1.45)),
         ],
       );
 
-  Widget _offState() => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: NeonEmptyState(
-          icon: Icons.local_offer_outlined,
-          title: 'Personalised Offers Is Off',
-          body: 'Turn it on below to see offers for the things you want.',
+  Widget _turnOnCard(OffersSummary s) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Neon.surfaceHigh,
+            borderRadius: BorderRadius.circular(Neon.rTile),
+            border: Border.all(color: Neon.line),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.auto_awesome_rounded, size: 20, color: Neon.violet),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Offers Chosen for You',
+                      style: NeonType.manrope(16, FontWeight.w800).copyWith(color: Neon.textHi)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              Text(PersonalOptIn.noticeOf(s),
+                  style: TextStyle(color: Neon.textLo, fontSize: NeonType.caption, height: 1.45)),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: _saving ? null : () => _setPersonal(s, true),
+                  child: const Text('Turn On Personalised Offers'),
+                ),
+              ),
+            ]),
+          ),
         ),
       );
 

@@ -1,4 +1,4 @@
-// OFFERS FOR YOU (owner, 2026-12-07): on by default, personal offers only,
+// OFFERS FOR YOU (owner, 2026-12-07; off until turned on since 2026-12-08): personal offers only,
 // one card per thing the user wants, each opening a search for it through
 // /go, interests removable, and Home's sliding row.
 import 'package:flutter/material.dart';
@@ -8,8 +8,11 @@ import 'package:myassistant/features/offers/gender_choice.dart';
 import 'package:myassistant/features/offers/offer_card.dart';
 import 'package:myassistant/features/offers/offers_screen.dart';
 import 'package:myassistant/features/offers/offers_service.dart';
+import 'package:myassistant/features/offers/personal_opt_in.dart';
 import 'package:myassistant/features/offers/store_choice_screen.dart';
 import 'package:myassistant/models/listing.dart';
+import 'package:myassistant/services/sign_out_cleanup.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _summary({bool personal = true, bool offers = true}) => {
       'consent': {'personal': personal, 'byDefault': true},
@@ -79,10 +82,48 @@ void main() {
     expect(s.noticeVersion, 'offers-v2');
   });
 
-  test('Personalised Offers counts as on unless the server says off', () {
-    expect(OffersSummary.fromJson(const {}).personal, isTrue);
-    expect(OffersSummary.fromJson({'consent': {'personal': null}}).personal, isTrue);
+  // 2026-12-08 (the DPDP Act): off until the person turns it on.
+  test('Personalised Offers is on only when the server says so; the notice and whether they have chosen are read', () {
+    expect(OffersSummary.fromJson(const {}).personal, isFalse);
+    expect(OffersSummary.fromJson({'consent': {'personal': null}}).personal, isFalse);
     expect(OffersSummary.fromJson({'consent': {'personal': false}}).personal, isFalse);
+    final on = OffersSummary.fromJson({
+      'consent': {'personal': true, 'byDefault': false},
+      'notice': {'version': 'offers-v3', 'body': ' Personalised Offers is off until you turn it on. '},
+    });
+    expect([on.personal, on.decided, on.noticeVersion], [true, true, 'offers-v3']);
+    expect(on.noticeBody, 'Personalised Offers is off until you turn it on.');
+    expect(OffersSummary.fromJson({'consent': {'personal': false, 'byDefault': true}}).decided, isFalse);
+    // An older server sends no notice text: the app has words of its own.
+    expect(PersonalOptIn.noticeOf(OffersSummary.fromJson(const {})), PersonalOptIn.fallbackNotice);
+  });
+
+  test('the card that turns it on is kept although it has no store', () {
+    final card = PartnerOffer.fromJson({'key': 'consent:personal', 'action': 'opt_in', 'title': 'Offers Chosen for You',
+      'body': 'Turn on Personalised Offers to see picks based on what you are shopping for.', 'reason': 'Off until you turn it on'});
+    expect(card, isNotNull);
+    expect([card!.asksToTurnOn, card.asksForGender, card.isQuestion], [true, false, true]);
+    expect(PartnerOffer.fromJson({'key': 'x', 'action': 'something_new'}), isNull, reason: 'an unknown card is not shown');
+  });
+
+  // Review, 2026-12-08: the cards were kept across sign-out.
+  test('signing out, or another account arriving, leaves none of the last account\'s offers', () async {
+    final f = _Fake();
+    OffersService.instance
+      ..getJson = f.service().getJson
+      ..send = f.service().send;
+    await OffersService.instance.load();
+    expect(OffersService.instance.current.value!.offers, isNotEmpty);
+    SignOutCleanup.forgetAccountCaches();
+    expect(OffersService.instance.current.value, isNull);
+    // ...and the next Home loads afresh rather than waiting out the ten minutes.
+    final before = f.calls.length;
+    await OffersService.instance.ensureFresh();
+    expect(f.calls.length, greaterThan(before - 1));
+    expect(OffersService.instance.current.value, isNotNull);
+    SharedPreferences.setMockInitialValues({});
+    await SignOutCleanup.run();
+    expect(OffersService.instance.current.value, isNull);
   });
 
   test("a card takes the store's colour, and falls back when there is none", () {
@@ -135,8 +176,70 @@ void main() {
     await tester.tap(find.text('Turn Off'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(f.calls.where((c) => c.startsWith('PUT')).single, contains('on: false'));
-    expect(find.text('Personalised Offers Is Off'), findsOneWidget);
+    expect(find.text('Offers Chosen for You'), findsOneWidget, reason: 'the card that turns it back on');
     expect(find.text('Running Shoes'), findsNothing);
+  });
+
+  // The picks by the profile's gender need no consent: See All shows them
+  // while Personalised Offers is off, with the notice and one button.
+  testWidgets('off: See All still shows the picks, with a card that says what turning it on means and turns it on', (tester) async {
+    final f = _Fake()
+      ..summary = {
+        'consent': {'personal': false, 'byDefault': true},
+        'notice': {'version': 'offers-v3', 'body': 'Personalised Offers is off until you turn it on. The network receives the store\'s address and an anonymous click reference, and nothing else.'},
+        'offers': [
+          {'key': 'consent:personal', 'action': 'opt_in', 'title': 'Offers Chosen for You', 'body': 'x', 'reason': 'Off until you turn it on'},
+          {'key': 'starter:f:kurtis', 'label': 'Partner Offer', 'title': 'Kurtis', 'body': 'On Myntra', 'reason': 'Trending now',
+            'topic': 'fashion', 'gender': 'f', 'merchant': {'id': 'myntra', 'name': 'Myntra', 'color': '#FF3F6C'}},
+        ],
+        'interests': [],
+      };
+    await _pump(tester, OffersScreen(service: f.service()));
+    expect(find.text('Kurtis'), findsOneWidget, reason: 'the picks are shown');
+    expect(find.text('Offers Chosen for You'), findsOneWidget, reason: 'one card, not the server card as well');
+    expect(find.textContaining('the store\'s address and an anonymous click reference'), findsOneWidget);
+    expect(find.text('Personalised Offers Is Off'), findsNothing);
+    await tester.tap(find.text('Turn On Personalised Offers'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final put = f.calls.where((c) => c.startsWith('PUT')).single;
+    expect(put, contains('on: true'));
+    expect(put, contains('noticeVersion: offers-v3'));
+    expect(put, contains('source: offers_screen'));
+  });
+
+  testWidgets('Home: the card that asks shows the notice first; Not Now changes nothing, Turn On records the yes', (tester) async {
+    final f = _Fake()
+      ..summary = {
+        'consent': {'personal': false, 'byDefault': true},
+        'notice': {'version': 'offers-v3', 'body': 'Personalised Offers is off until you turn it on. We never use health details.'},
+        'offers': [
+          {'key': 'consent:personal', 'action': 'opt_in', 'title': 'Offers Chosen for You', 'body': 'x', 'reason': 'Off until you turn it on'},
+        ],
+        'interests': [],
+      };
+    OffersService.instance
+      ..getJson = f.service().getJson
+      ..send = f.service().send;
+    await OffersService.instance.load();
+    await _pump(tester, OfferCard(offer: OffersService.instance.current.value!.offers.single));
+    await tester.tap(find.text('Offers Chosen for You'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Turn On Personalised Offers?'), findsOneWidget);
+    expect(find.textContaining('We never use health details.'), findsOneWidget);
+    await tester.tap(find.text('Not Now'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(f.calls.where((c) => c.startsWith('PUT')), isEmpty);
+
+    await tester.tap(find.text('Offers Chosen for You'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Turn On'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final put = f.calls.where((c) => c.startsWith('PUT')).single;
+    expect(put, contains('on: true'));
+    expect(put, contains('noticeVersion: offers-v3'));
+    expect(put, contains('source: for_you'));
+    await tester.pump(const Duration(seconds: 5)); // the confirmation leaves
+    OffersService.instance.reset();
   });
 
   testWidgets('with nothing learned yet, the screen says how offers appear', (tester) async {
