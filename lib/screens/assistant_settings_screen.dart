@@ -22,6 +22,7 @@ import 'account_section.dart';
 import 'help_feedback_sheet.dart';
 import 'linked_accounts_screen.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../features/offers/gender_choice.dart';
 import 'app_lock_section.dart';
 import 'theme_colour_screen.dart';
 import 'voice_picker_screen.dart';
@@ -209,6 +210,12 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 24),
+
+                // SHOPPING PICKS (owner, 2026-12-08): the gender For You
+                // follows; set at sign-up, changed here.
+                const GroupLabel('Shopping'),
+                const GroupedCard(dividerInset: 60, children: [GenderRow()]),
                 const SizedBox(height: 24),
 
                 // LINKED ACCOUNTS (2026-11-21): Uber, Swiggy… so the
