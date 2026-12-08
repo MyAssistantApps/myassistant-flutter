@@ -207,6 +207,29 @@ void main() {
     expect(put, contains('source: offers_screen'));
   });
 
+  testWidgets('no gender set: See All asks who you shop for first, with a button that opens the choice', (tester) async {
+    final f = _Fake()
+      ..summary = {
+        'consent': {'personal': true, 'byDefault': false},
+        'notice': {'version': 'offers-v3'},
+        'offers': [
+          {'key': 'profile:gender', 'action': 'set_gender', 'title': 'Set Who You Shop For', 'body': 'x', 'reason': 'Tap to choose'},
+          {'key': 'starter:u:air fryers', 'label': 'Partner Offer', 'title': 'Air Fryers', 'body': 'On Amazon', 'reason': 'Trending now',
+            'topic': 'home', 'gender': 'u', 'merchant': {'id': 'amazon', 'name': 'Amazon', 'color': '#FF9900'}},
+        ],
+        'interests': [],
+      };
+    await _pump(tester, OffersScreen(service: f.service()));
+    expect(find.text('Set Who You Shop For'), findsOneWidget, reason: 'asked once, as a question');
+    expect(find.text('Air Fryers'), findsOneWidget);
+    final ask = tester.getTopLeft(find.text('Set Who You Shop For')).dy;
+    expect(ask, lessThan(tester.getTopLeft(find.text('Air Fryers')).dy), reason: 'above the picks');
+    await tester.tap(find.text('Choose'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Male'), findsOneWidget);
+    expect(find.text('Female'), findsOneWidget);
+  });
+
   testWidgets('Home: the card that asks shows the notice first; Not Now changes nothing, Turn On records the yes', (tester) async {
     final f = _Fake()
       ..summary = {

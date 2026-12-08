@@ -96,11 +96,9 @@ class OfferCard extends StatelessWidget {
     final url = offer.imageUrl;
     return PremiumPhotoCard(
       image: url == null ? null : imageFor(url),
-      // A men's or women's pick before its own photo exists: the Try Now
-      // model photo of the same gender, never the other one's.
-      photo: url == null && offer.topic == 'fashion' && offer.gender != 'u'
-          ? 'assets/tryon/clothes_${offer.gender == 'm' ? 'men' : 'women'}.png'
-          : null,
+      // NO STAND-IN PHOTO (owner, 2026-12-08: "Sports Shoes" showed a man in
+      // a blazer). A card whose own picture is missing shows its coloured
+      // tile; a picture of something else is worse than none.
       fallback: _fallback(),
       aspectRatio: aspectRatio,
       headline: offer.title,

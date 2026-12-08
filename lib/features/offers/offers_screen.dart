@@ -6,6 +6,7 @@ import '../../design/neon_tokens.dart';
 import '../../design/neon_widgets.dart';
 import '../../services/app_feedback.dart';
 import 'offer_card.dart';
+import 'gender_choice.dart';
 import 'offers_service.dart';
 import 'personal_opt_in.dart';
 
@@ -75,8 +76,12 @@ class _OffersScreenState extends State<OffersScreen> {
           // OFF UNTIL TURNED ON (2026-12-08): the picks for the profile's
           // gender are shown either way; this card says what turning it on
           // means, in the server's own words, and turns it on.
+          // WHO ARE YOU SHOPPING FOR? (2026-12-08: an account with no gender
+          // saw neutral picks and nothing that asked.) First on the page,
+          // as a question with a button, not as one more picture card.
+          if (s.offers.any((o) => o.asksForGender)) _genderCard(),
           if (!s.personal) _turnOnCard(s),
-          if (s.offers.where((o) => !o.asksToTurnOn).isEmpty && s.personal)
+          if (s.offers.where((o) => !o.isQuestion).isEmpty && s.personal)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: NeonEmptyState(
@@ -89,7 +94,7 @@ class _OffersScreenState extends State<OffersScreen> {
           else
             // The server's own "turn on" card belongs to Home; here the
             // card above does that, with the notice beside it.
-            for (final o in s.offers.where((o) => !o.asksToTurnOn))
+            for (final o in s.offers.where((o) => !o.isQuestion))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: OfferCard(offer: o, onOpen: widget.onOpen),
@@ -115,6 +120,41 @@ class _OffersScreenState extends State<OffersScreen> {
               'Photos show the kind of item, not a particular product.',
               style: TextStyle(color: Neon.textDim, fontSize: NeonType.caption, height: 1.45)),
         ],
+      );
+
+  Widget _genderCard() => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Neon.surfaceHigh,
+            borderRadius: BorderRadius.circular(Neon.rTile),
+            border: Border.all(color: Neon.line),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.wc_rounded, size: 20, color: Neon.violet),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Set Who You Shop For',
+                      style: NeonType.manrope(16, FontWeight.w800).copyWith(color: Neon.textHi)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              Text('Choose Male or Female and the picks will suit you. You can change it at any time under You, then Shopping.',
+                  style: TextStyle(color: Neon.textLo, fontSize: NeonType.caption, height: 1.45)),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: () => GenderChoice.pick(context, offers: _service),
+                  child: const Text('Choose'),
+                ),
+              ),
+            ]),
+          ),
+        ),
       );
 
   Widget _turnOnCard(OffersSummary s) => Padding(
