@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/offers/for_you_carousel.dart';
+import 'package:myassistant/features/offers/gender_choice.dart';
 import 'package:myassistant/features/offers/offer_card.dart';
 import 'package:myassistant/features/offers/offers_screen.dart';
 import 'package:myassistant/features/offers/offers_service.dart';
@@ -194,5 +195,43 @@ void main() {
     await tester.tap(find.text('AJIO'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(opened.single, startsWith('/go/ajio?url='));
+  });
+
+  test("each pick says who it is for; the card asking for the gender is kept although it has no store", () {
+    final men = PartnerOffer.fromJson({'key': 'starter:m:shirts', 'title': 'Shirts', 'gender': 'm', 'topic': 'fashion',
+      'merchant': {'id': 'myntra', 'name': 'Myntra'}})!;
+    expect(men.gender, 'm');
+    expect(men.asksForGender, isFalse);
+    expect(PartnerOffer.fromJson({'key': 'x', 'title': 'X', 'gender': 'zz', 'merchant': {'id': 'amazon'}})!.gender, 'u');
+    final ask = PartnerOffer.fromJson({'key': 'profile:gender', 'action': 'set_gender', 'title': 'Picks for You',
+      'reason': 'Tell us who to shop for', 'merchant': null, 'stores': []})!;
+    expect(ask.asksForGender, isTrue);
+    // A product row without a store is still dropped.
+    expect(PartnerOffer.fromJson({'key': 'y', 'title': 'Y', 'merchant': null}), isNull);
+    expect(GenderChoice.labelOf('male'), 'Male');
+    expect(GenderChoice.labelOf(null), 'Not Set');
+  });
+
+  testWidgets('the card asking for the gender opens the choice; a choice is saved and For You is loaded again',
+      (tester) async {
+    final fake = _Fake();
+    final saved = <String>[];
+    GenderChoice.save = (g) async { saved.add(g); return {'user': {'gender': g}}; };
+    addTearDown(() => GenderChoice.save = (g) async => null);
+    final ask = PartnerOffer.fromJson({'key': 'profile:gender', 'action': 'set_gender', 'title': 'Picks for You',
+      'reason': 'Tell us who to shop for'})!;
+    await _pump(tester, OfferCard(offer: ask));
+    await tester.tap(find.text('Picks for You'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shopping Picks For'), findsOneWidget);
+    expect(find.text('Prefer Not to Say'), findsOneWidget);
+    // Saving goes through GenderChoice.set with a given service in tests.
+    await tester.tap(find.text('Male'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(saved.single, 'male');
+    final ok = await GenderChoice.set('female', offers: fake.service());
+    expect(ok, isTrue);
+    expect(fake.calls, contains('GET /offers'));
+    await tester.pump(const Duration(seconds: 3));
   });
 }

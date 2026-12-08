@@ -5,7 +5,7 @@ import '../../design/neon_tokens.dart';
 import '../../services/app_feedback.dart';
 import '../home/partner_app.dart';
 import '../home/premium_photo_card.dart';
-import '../home/try_now_cards.dart';
+import 'gender_choice.dart';
 import 'offers_service.dart';
 import 'store_choice_screen.dart';
 
@@ -50,6 +50,10 @@ class OfferCard extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     HapticFeedback.selectionClick();
+    if (offer.asksForGender) {
+      await GenderChoice.pick(context);
+      return;
+    }
     if (onOpen == null && offer.stores.isNotEmpty) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreChoiceScreen(offer: offer)));
       return;
@@ -69,7 +73,7 @@ class OfferCard extends StatelessWidget {
       decoration: BoxDecoration(gradient: Neon.tile(c)),
       child: Align(
         alignment: const Alignment(0.75, -0.15),
-        child: Icon(iconOf(offer.topic), size: 150, color: Neon.onTile(c).withValues(alpha: 0.22)),
+        child: Icon(offer.asksForGender ? Icons.wc_rounded : iconOf(offer.topic), size: 150, color: Neon.onTile(c).withValues(alpha: 0.22)),
       ),
     );
   }
@@ -79,10 +83,10 @@ class OfferCard extends StatelessWidget {
     final url = offer.imageUrl;
     return PremiumPhotoCard(
       image: url == null ? null : imageFor(url),
-      // Fashion before its own photo exists: the Try Now model photo for
-      // the user's look (women or men), never an empty card.
-      photo: url == null && offer.topic == 'fashion'
-          ? 'assets/tryon/clothes_${TryNowLook.models.value == TryNowModels.men ? 'men' : 'women'}.png'
+      // A men's or women's pick before its own photo exists: the Try Now
+      // model photo of the same gender, never the other one's.
+      photo: url == null && offer.topic == 'fashion' && offer.gender != 'u'
+          ? 'assets/tryon/clothes_${offer.gender == 'm' ? 'men' : 'women'}.png'
           : null,
       fallback: _fallback(),
       aspectRatio: aspectRatio,

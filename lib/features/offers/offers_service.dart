@@ -57,8 +57,18 @@ class PartnerOffer {
     this.image = '',
     this.query = '',
     this.stores = const [],
+    this.gender = 'u',
+    this.action = '',
   });
   final String key;
+
+  /// Who the pick is for: 'm' (men's), 'f' (women's) or 'u' (anyone).
+  final String gender;
+
+  /// 'set_gender': the card asks the user to set their gender instead of
+  /// opening a store.
+  final String action;
+  bool get asksForGender => action == 'set_gender';
 
   /// Always shown on the card ("Partner Offer").
   final String label;
@@ -96,9 +106,11 @@ class PartnerOffer {
   String? get imageUrl => image.startsWith('/') ? '${ApiService.baseUrl}$image' : null;
 
   static PartnerOffer? fromJson(Object? v) {
-    if (v is! Map || v['key'] == null || v['merchant'] is! Map) return null;
-    final m = v['merchant'] as Map;
-    if (m['id'] == null) return null;
+    if (v is! Map || v['key'] == null) return null;
+    final action = '${v['action'] ?? ''}';
+    // A product needs a store; the card that asks for the gender has none.
+    if (action != 'set_gender' && (v['merchant'] is! Map || (v['merchant'] as Map)['id'] == null)) return null;
+    final m = v['merchant'] is Map ? v['merchant'] as Map : const {};
     final label = '${v['label'] ?? ''}'.trim();
     return PartnerOffer(
       key: '${v['key']}',
@@ -108,7 +120,7 @@ class PartnerOffer {
       body: '${v['body'] ?? ''}',
       reason: '${v['reason'] ?? ''}',
       cashback: v['cashback'] == true,
-      merchantId: '${m['id']}',
+      merchantId: '${m['id'] ?? ''}',
       merchantName: '${m['name'] ?? m['id']}',
       merchantColor: '${m['color'] ?? ''}',
       topic: '${v['topic'] ?? ''}',
@@ -118,6 +130,8 @@ class PartnerOffer {
       stores: [for (final x in (v['stores'] is List ? v['stores'] as List : const [])) OfferStore.fromJson(x)]
           .whereType<OfferStore>()
           .toList(),
+      gender: const {'m', 'f', 'u'}.contains(v['gender']) ? '${v['gender']}' : 'u',
+      action: action,
     );
   }
 
