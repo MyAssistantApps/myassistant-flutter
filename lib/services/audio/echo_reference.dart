@@ -46,9 +46,25 @@ class EchoReference {
     _count = 0;
   }
 
+  /// Forgets every window that starts after [atUs]: audio that was queued
+  /// and will now never be played (the player was stopped).
+  void dropAfter(int atUs) {
+    while (_count > 0 && _start[(_head + _count - 1) % capacity] > atUs) {
+      _count--;
+    }
+  }
+
   /// Files [pcm16] (little-endian mono) as starting to sound at [startUs].
   /// Chunks arrive in order, each after the last.
+  ///
+  /// A chunk filed BEFORE windows already held replaces them (2026-12-08):
+  /// a reply stopped part-way leaves its unplayed rest filed under times
+  /// still to come, and the next reply starts earlier than those. Left in,
+  /// they answered for her new reply with the old one's levels, so the
+  /// barge-in check compared the microphone with the wrong voice: where the
+  /// old reply had a pause she was taken for the owner and cut herself off.
   void add(int startUs, Uint8List pcm16) {
+    dropAfter(startUs - 1);
     final perWindow = sampleRate * windowUs ~/ 1000000;
     final samples = pcm16.length ~/ 2;
     final data = ByteData.sublistView(pcm16);
