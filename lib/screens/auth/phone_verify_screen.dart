@@ -115,11 +115,13 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     await _claimTyped();
   }
 
-  /// TESTING: "Skip Verification". With a number entered it is claimed
-  /// without proof, as before; with none, the app opens without a number.
+  /// "Not Now" (the step is optional, owner 2026-12-08), or while testing
+  /// "Skip Verification": with a number entered it is claimed without
+  /// proof, as before; with none, the app opens without a number.
   Future<void> _skip() async {
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length >= 6) return _claimTyped();
+    // A typed number is claimed only while the server's testing switch is on.
+    if (_methods?.typed == true && digits.length >= 6) return _claimTyped();
     setState(() {
       _busy = true;
       _error = null;
@@ -429,7 +431,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                   // typed number, anyone can skip the SIM check or the call.
                   // With no number entered it opens the app without one
                   // (owner, 2026-11-30); it goes when the switch goes.
-                  if (!_busy && _methods?.typed == true && _calledTo == null) ...[
+                  // OPTIONAL AT SIGN-UP (owner, 2026-12-08): "Not Now" when the
+                  // server allows the step to be left for later.
+                  if (!_busy && _methods?.canSkip == true && _calledTo == null) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _skip,
@@ -440,12 +444,14 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text('Skip Verification',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      child: Text(_methods?.typed == true ? 'Skip Verification' : 'Not Now',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'For testing. Without a number, other people\'s assistants cannot reach you.',
+                      _methods?.typed == true
+                          ? 'For testing. Without a number, other people\'s assistants cannot reach you.'
+                          : 'You can add your number later. Calls by your assistant, cashback and gift credits need a verified number.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote, height: 1.4),
                     ),
