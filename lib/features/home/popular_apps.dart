@@ -101,6 +101,13 @@ class _PopularAppsSectionState extends State<PopularAppsSection> {
     final j = await ApiService.getJson('/go/${a.id}');
     final url = j?['url'] as String?;
     if (url == null || !mounted) return;
+    // Our tracked link opens outside the app as it is (2026-12-08): the
+    // shop browser would skip the tracking, and asking again would count
+    // the click twice.
+    if (j?['tracked'] == true) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      return;
+    }
     // 2026-11-07 (Manish): opens inside the app (the shop browser).
     final u = Uri.tryParse(url);
     // A Play Store link (Ownly has no website) opens the Play Store app.
