@@ -47,13 +47,13 @@ class AppUser {
 
   bool get isDoctor => persona == 'doctor';
 
-  AppUser copyWith({String? persona, String? specialty, String? profession}) =>
+  AppUser copyWith({String? persona, String? specialty, String? profession, String? gender}) =>
       AppUser(
         id: id,
         email: email,
         name: name,
         provider: provider,
-        gender: gender,
+        gender: gender ?? this.gender,
         birthday: birthday,
         phone: phone,
         phoneVerified: phoneVerified,
@@ -291,6 +291,14 @@ class AuthService extends ChangeNotifier {
   /// waiting for /auth/me — so the UI switches workspaces instantly and a
   /// failed refresh can't revert it. The next refreshUser() overwrites it
   /// with the server's copy anyway.
+  /// The gender the server has just saved (male, female or other).
+  void applyGender(String gender) {
+    final u = user;
+    if (u == null) return;
+    user = u.copyWith(gender: gender);
+    notifyListeners();
+  }
+
   void applyPersona(String persona, {String? specialty, String? profession}) {
     final u = user;
     if (u == null) return;

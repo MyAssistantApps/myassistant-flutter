@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -54,4 +55,50 @@ Future<bool> openTrackedPath(String path) async {
   final url = j?['url'] as String?;
   if (url == null || url.isEmpty) return false;
   return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+}
+
+/// ─────────────────────────────────────────────────────────────────────────
+///  ANY STORE LINK THROUGH OUR TRACKING (owner, 2026-12-08). Price compare
+///  builds a store's own search or product link on the phone; opened as is
+///  (in the shop browser, or in the store's app), a purchase earned us
+///  nothing and was never matched to the user. POST /shopping/track returns
+///  the link with our affiliate tracking when it is on a partner we earn on
+///  (the click counted on the server), and that link opens OUTSIDE the
+///  app: never the store's app by package (that skips the redirect), never
+///  the in-app browser (Amazon forbids it; networks track best outside).
+/// ─────────────────────────────────────────────────────────────────────────
+
+/// The tracked link in a POST /shopping/track reply, or null when the link
+/// is not tracked (or the reply is missing or malformed: an older server).
+String? trackedUrlOf(Map<String, dynamic>? reply) {
+  if (reply == null || reply['tracked'] != true) return null;
+  final url = reply['url'];
+  if (url is! String) return null;
+  final u = Uri.tryParse(url);
+  return u != null && u.scheme == 'https' && u.host.isNotEmpty ? url : null;
+}
+
+/// Asks the server for [url]'s tracked form (tests swap it).
+@visibleForTesting
+Future<Map<String, dynamic>?> Function(String url) trackLookup = (url) =>
+    ApiService.postJson('/shopping/track', {'url': url}, timeout: const Duration(seconds: 5));
+
+/// Opens a tracked link outside the app (tests swap it).
+@visibleForTesting
+Future<bool> Function(String url) trackedOpener =
+    (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+
+/// Opens [url] through our tracking when we earn on it. True when it was
+/// opened that way; false when it is not tracked (or could not be opened),
+/// so the caller opens [url] its usual way.
+Future<bool> openIfTracked(String url) async {
+  final u = Uri.tryParse(url);
+  if (u == null || u.scheme != 'https') return false;
+  final tracked = trackedUrlOf(await trackLookup(url));
+  if (tracked == null) return false;
+  try {
+    return await trackedOpener(tracked);
+  } catch (_) {
+    return false;
+  }
 }

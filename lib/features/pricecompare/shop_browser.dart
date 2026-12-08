@@ -10,6 +10,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/log.dart';
 import '../../design/motion.dart';
 import '../../design/neon_tokens.dart';
+import '../home/partner_app.dart';
 import 'price_models.dart';
 import 'price_result_screen.dart';
 import 'product_screens.dart';
@@ -293,7 +294,10 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
         ),
       ),
     );
-    if (pick != null) _openOrSelect(pick.$3, pick.$2);
+    if (pick == null) return;
+    // A store we earn on opens through our tracked link, outside the app.
+    if (await openIfTracked(pick.$3) || !mounted) return;
+    _openOrSelect(pick.$3, pick.$2);
   }
 
   // ── reading the page ─────────────────────────────────────────────────
@@ -1213,17 +1217,23 @@ void openInShopBrowser(BuildContext context, String url, [PriceCategory? categor
     return;
   }
   HapticFeedback.selectionClick();
-  final cat = category ?? categoryForUrl(url);
-  // A browser already open under this screen: go back to it and show the
-  // site there, rather than stacking a second browser on top.
-  final live = _ShopBrowserScreenState._live;
-  final route = live != null && live.mounted ? ModalRoute.of(live.context) : null;
-  if (live != null && route != null && route.isActive) {
-    Navigator.of(context).popUntil((r) => r == route);
-    live._openOrSelect(url, cat);
-    return;
-  }
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopBrowserScreen(url: url, category: cat)));
+  unawaited(() async {
+    // A store we earn on opens through our tracked link, outside the app
+    // (2026-12-08): the in-app browser would skip our tracking.
+    if (await openIfTracked(url)) return;
+    if (!context.mounted) return;
+    final cat = category ?? categoryForUrl(url);
+    // A browser already open under this screen: go back to it and show the
+    // site there, rather than stacking a second browser on top.
+    final live = _ShopBrowserScreenState._live;
+    final route = live != null && live.mounted ? ModalRoute.of(live.context) : null;
+    if (live != null && route != null && route.isActive) {
+      Navigator.of(context).popUntil((r) => r == route);
+      live._openOrSelect(url, cat);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopBrowserScreen(url: url, category: cat)));
+  }());
 }
 
 /// AFFILIATE LINKS NEVER OPEN IN THIS BROWSER (owner, 2026-12-03).
