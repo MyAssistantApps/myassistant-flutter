@@ -1,6 +1,8 @@
 // OFFERS FOR YOU (owner, 2026-12-07; off until turned on since 2026-12-08): personal offers only,
 // one card per thing the user wants, each opening a search for it through
 // /go, interests removable, and Home's sliding row.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/offers/for_you_carousel.dart';
@@ -288,6 +290,29 @@ void main() {
     await tester.pump();
     expect(find.text('For You'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  // Owner, 2026-12-09 (Jeans and Belts showed a model in a blazer on build
+  // 266): no stand-in photo, ever. A picture that is missing or does not
+  // load leaves the neutral icon tile with the item's name on it.
+  testWidgets('a card never shows a stand-in photo: missing or failed pictures leave the icon tile and the name', (tester) async {
+    expect(File('lib/features/offers/offer_card.dart').readAsStringSync().contains('assets/'), isFalse,
+        reason: 'the card has no asset photo to fall back on');
+    for (final image in ['', '/offer-img/e42f7cc66459e3f9649828b8.jpg']) {
+      final o = PartnerOffer.fromJson({
+        'key': 'starter:m:jeans', 'title': 'Jeans', 'reason': 'Trending now', 'topic': 'fashion', 'gender': 'm',
+        'image': image, 'query': 'jeans for men', 'merchant': {'id': 'myntra', 'name': 'Myntra'},
+      })!;
+      // In a test every network picture fails to load (HTTP 400).
+      await _pump(tester, OfferCard(offer: o));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      final shown = tester.widgetList<Image>(find.byType(Image));
+      expect(shown.where((i) => i.image is AssetImage || i.image is ExactAssetImage), isEmpty, reason: 'no asset photo for "$image"');
+      expect(find.byIcon(OfferCard.iconOf('fashion')), findsOneWidget, reason: 'the icon tile shows for "$image"');
+      expect(find.text('Jeans'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a card opens the stores that sell it; each opens a tracked search there', (tester) async {
