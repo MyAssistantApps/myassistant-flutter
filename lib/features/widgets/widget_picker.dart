@@ -291,6 +291,11 @@ class _DayPreview extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 10),
+          // MADE-UP NUMBERS, SAID SO (phone sweep on build 266, 2026-12-09):
+          // the preview shows what the widget looks like, not the user's day.
+          Text('EXAMPLE', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10,
+              fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          const SizedBox(height: 6),
           Row(children: [
             count('2', 'Meetings'),
             const SizedBox(width: 8),
@@ -299,7 +304,7 @@ class _DayPreview extends StatelessWidget {
             count('1', 'Bills due'),
           ]),
           const SizedBox(height: 10),
-          Text('Next · Team standup · 10:30 AM',
+          Text('Next · Example meeting · 10:30 AM',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
         ],
       ),

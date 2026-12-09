@@ -185,6 +185,31 @@ void main() {
     expect(find.byType(WalletScreen), findsOneWidget);
   });
 
+  // Phone sweep on build 266 (2026-12-09): You said "Join the Pro
+  // early-access list" although credits were on.
+  testWidgets('You: with credits on the row is the wallet (balance, plan), and the wallet leads to cashback', (tester) async {
+    final svc = _service(_summary);
+    await svc.load();
+    await _pump(tester, Material(child: WalletRow(service: svc)));
+    expect(find.text('Credits and Plans'), findsOneWidget);
+    expect(find.textContaining('early-access'), findsNothing);
+    expect(find.textContaining('credits ·'), findsOneWidget);
+    await tester.tap(find.text('Credits and Plans'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.byType(WalletScreen), findsOneWidget);
+    expect(find.text('Cashback Wallet'), findsOneWidget);
+  });
+
+  testWidgets('You: with credits off (no wallet yet) the row is the early-access list', (tester) async {
+    final svc = _service(() => {'enabled': false});
+    await svc.load();
+    await _pump(tester, Material(child: WalletRow(service: svc)));
+    expect(find.text('MyAssistant Premium'), findsOneWidget);
+    expect(find.text('Join the Pro early-access list'), findsOneWidget);
+  });
+
   group('growth: invites, the trial, running low', () {
     Map<String, dynamic> grown({bool low = false, bool canRedeem = true, bool trial = true}) => {
           ..._summary(canBuy: false),

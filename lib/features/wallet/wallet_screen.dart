@@ -9,6 +9,7 @@ import '../../design/neon_tokens.dart';
 import '../../design/neon_widgets.dart';
 import '../../services/app_feedback.dart';
 import '../../widgets/neon_cards.dart';
+import '../cashback/cashback_screen.dart';
 import '../premium/premium_screen.dart';
 import 'wallet_service.dart';
 import '../../services/auth_service.dart';
@@ -43,6 +44,34 @@ class _WalletEntryState extends State<WalletEntry> {
           return const PremiumScreen();
         },
       );
+}
+
+/// The You tab's row for the wallet. With credits on it opens the wallet
+/// (balance, plans, packs and cashback) and says what is in it; with
+/// credits off (no wallet yet) it is the Pro early-access list.
+class WalletRow extends StatelessWidget {
+  const WalletRow({super.key, this.service});
+  final WalletService? service;
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = service ?? WalletService.instance;
+    return ValueListenableBuilder<WalletSummary?>(
+      valueListenable: svc.summary,
+      builder: (context, s, _) {
+        final on = s != null && s.enabled;
+        return AppleRow(
+          leading: IconTile(on ? Icons.account_balance_wallet_rounded : Icons.workspace_premium_rounded, AppleColors.purple),
+          title: on ? 'Credits and Plans' : 'MyAssistant Premium',
+          subtitle: on
+              ? '${WalletService.count(s.total)} credits · ${s.planName} plan · Packs and cashback'
+              : 'Join the Pro early-access list',
+          trailing: Icon(Icons.chevron_right_rounded, color: Neon.textDim, size: 20),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WalletEntry(service: svc))),
+        );
+      },
+    );
+  }
 }
 
 /// ─────────────────────────────────────────────────────────────────────────
@@ -195,6 +224,17 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
       children: [
         _balance(s),
+        // The cashback wallet: what partner stores owe the user.
+        const SizedBox(height: 14),
+        GroupedCard(children: [
+          AppleRow(
+            leading: IconTile(Icons.savings_rounded, AppleColors.green),
+            title: 'Cashback Wallet',
+            subtitle: 'Cashback from shopping at partner stores',
+            trailing: Icon(Icons.chevron_right_rounded, color: Neon.textDim, size: 20),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CashbackScreen())),
+          ),
+        ]),
         if (s.low) _lowCard(s, sell),
         if (s.trialDays > 0) _trialCard(s),
         if (paid.isNotEmpty || s.packs.isNotEmpty) ...[

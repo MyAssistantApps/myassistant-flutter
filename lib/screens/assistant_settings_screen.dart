@@ -22,6 +22,7 @@ import 'account_section.dart';
 import 'help_feedback_sheet.dart';
 import 'linked_accounts_screen.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../features/wallet/wallet_service.dart';
 import '../features/offers/gender_choice.dart';
 import 'app_lock_section.dart';
 import 'theme_colour_screen.dart';
@@ -59,6 +60,8 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
   void initState() {
     super.initState();
     _load();
+    // The Premium row says what the wallet holds.
+    if (WalletService.instance.summary.value == null) WalletService.instance.load();
   }
 
   @override
@@ -193,21 +196,14 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                 const SizedBox(height: 24),
 
                 // PREMIUM (2026-11-12): plans, the free trial and credits.
-                GroupedCard(
+                const GroupedCard(
                   dividerInset: 60,
                   children: [
-                    AppleRow(
-                      leading: IconTile(
-                          Icons.workspace_premium_rounded, AppleColors.purple),
-                      title: 'MyAssistant Premium',
-                      subtitle: 'Join the Pro early-access list',
-                      trailing: Icon(Icons.chevron_right_rounded,
-                          color: Neon.textDim, size: 20),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const WalletEntry()),
-                      ),
-                    ),
+                    // With credits on (CREDITS observe or enforce) this is
+                    // the wallet: balance, plans, packs and cashback. The
+                    // early-access list only while there is no wallet
+                    // (phone sweep on build 266, 2026-12-09).
+                    WalletRow(),
                   ],
                 ),
                 const SizedBox(height: 24),
