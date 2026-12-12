@@ -36,8 +36,8 @@ permissions:
   contents: read
 
 env:
-  BACKEND: https://backend.envisionsit.in
-  DEV_BACKEND: https://dev.189-72-146-77.sslip.io
+  BACKEND: https://api.myassistantapp.tech
+  DEV_BACKEND: https://dev.200-97-184-110.sslip.io
 
 jobs:
   publish:

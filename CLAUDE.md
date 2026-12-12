@@ -102,7 +102,7 @@ appear in the UI). Backend: `myassistant-backend` (Node/Express/Postgres).
 
 ## Which server
 
-The app talks to `https://backend.envisionsit.in` by default
+The app talks to `https://api.myassistantapp.tech` (new VPS 200.97.184.110; the old `backend.envisionsit.in` still forwards there) by default
 (`lib/services/api_service.dart`, since 2026-11-14). Override per build with
 `--dart-define=BASE_URL=...`, e.g. a local backend over USB:
 

@@ -21,6 +21,10 @@ void main() {
   group('server address override', () {
     test('a release build follows an override only to our own servers', () {
       bool ok(String u) => ApiService.overrideAllowed(u, release: true);
+      expect(ok('https://api.myassistantapp.tech'), isTrue);
+      expect(ok('https://dev.200-97-184-110.sslip.io'), isTrue);
+      expect(ok('https://api.myassistantapp.tech.evil.example.com'), isFalse);
+      expect(ok('https://evilmyassistantapp.tech'), isFalse);
       expect(ok('https://backend.envisionsit.in'), isTrue);
       expect(ok('https://dev.backend.envisionsit.in'), isTrue);
       expect(ok('https://dev.189-72-146-77.sslip.io'), isTrue);
