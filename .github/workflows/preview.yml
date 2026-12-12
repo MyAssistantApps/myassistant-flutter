@@ -8,7 +8,7 @@
 #      same rule, so it always installs over a preview
 #   3. builds with BASE_URL = the DEV backend (separate data, same team key)
 #   4. publishes to the DEV backend: the phone installs it from
-#      https://dev.189-72-146-77.sslip.io/app/latest.apk
+#      https://dev.200-97-184-110.sslip.io/app/latest.apk
 #
 # The file lives on production (that is where the signing secrets are
 # allowed) and is listed in in-app-update.yml's paths-ignore, so changing it
@@ -29,8 +29,8 @@ permissions:
   contents: read
 
 env:
-  LIVE: https://backend.envisionsit.in
-  DEV: https://dev.189-72-146-77.sslip.io
+  LIVE: https://api.myassistantapp.tech
+  DEV: https://dev.200-97-184-110.sslip.io
 
 jobs:
   preview:

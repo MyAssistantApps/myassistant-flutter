@@ -26,10 +26,12 @@ class ApiService {
   /// Diagnostics can override at runtime (persisted), --dart-define=BASE_URL
   /// overrides at build. 2026-10-31: production moved from
   /// api.hariassistant.tech to myassistant.wishme.today; 2026-11-14 to
-  /// backend.envisionsit.in (the Docker VPS, see backend deploy/docker-vps).
+  /// backend.envisionsit.in (the Docker VPS, see backend deploy/docker-vps);
+  /// 2026-12-12 to api.myassistantapp.tech, the owner's own domain, on the
+  /// new VPS (the old one only forwards backend.envisionsit.in there).
   static String get _defaultBaseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
-    return 'https://backend.envisionsit.in';
+    return 'https://api.myassistantapp.tech';
   }
 
   /// This install's Android versionCode (set once at startup).
@@ -62,7 +64,13 @@ class ApiService {
 
   /// The domains this product's servers live under: production, and the
   /// development server the owner previews against.
-  static const ownDomains = <String>['envisionsit.in', '189-72-146-77.sslip.io'];
+  static const ownDomains = <String>[
+    'myassistantapp.tech',
+    '200-97-184-110.sslip.io',
+    // Previous servers, kept so saved overrides and older builds still work.
+    'envisionsit.in',
+    '189-72-146-77.sslip.io',
+  ];
 
   /// Load a saved runtime override (called once at app start).
   static Future<void> loadServerOverride() async {
