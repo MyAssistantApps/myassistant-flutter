@@ -17,6 +17,7 @@ import 'avatar_message_service.dart';
 import 'brief_service.dart';
 import 'call_service.dart';
 import '../screens/listing/my_listing_screen.dart' show ListingNav;
+import '../features/wallet/wallet_screen.dart' show WalletNav;
 import 'listing_service.dart';
 import 'connect_service.dart';
 
@@ -170,7 +171,7 @@ class PushService {
           ReminderNotifications.instance.showNow(
             n.title ?? 'MyAssistant',
             n.body ?? '',
-            payload: isListing ? ListingNav.payload : (group ?? dm),
+            payload: isListing ? ListingNav.payload : (kind == 'wallet' ? WalletNav.payload : (group ?? dm)),
           );
         }
       });
@@ -202,6 +203,7 @@ class PushService {
           if (g != null) ReminderNotifications.route(g);
         }
         if (m.data['kind'] == 'listing_request') unawaited(ListingNav.open());
+        if (m.data['kind'] == 'wallet') unawaited(WalletNav.open());
       });
       // Cold start FROM the notification (app was killed).
       FirebaseMessaging.instance.getInitialMessage().then((m) {
@@ -230,6 +232,7 @@ class PushService {
           if (g != null) ReminderNotifications.route(g);
         }
         if (m != null && m.data['kind'] == 'listing_request') unawaited(ListingNav.open());
+        if (m != null && m.data['kind'] == 'wallet') unawaited(WalletNav.open());
       });
       _listenerAttached = true;
     } catch (e) {

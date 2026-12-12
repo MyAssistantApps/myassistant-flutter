@@ -22,6 +22,7 @@ import 'screens/lock_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
 import 'features/wallet/wallet_service.dart';
+import 'features/wallet/wallet_screen.dart' show WalletNav;
 import 'services/screen_awake.dart';
 import 'services/self_check.dart';
 import 'widgets/net_banner.dart';
@@ -69,9 +70,10 @@ Future<void> main() async {
   // The next account starts clean, and an ended session returns to the
   // sign-in screen instead of leaving a dead screen on top of it.
   AuthService.instance.onSignOut(SignOutCleanup.run);
-  // Live voice refused for credits: the standard voice carries on; say why.
-  ApiService.onPaymentRequired =
-      (m) => WalletService.instance.onRefused(m, show: (t) => AppFeedback.show(t, tone: FeedbackTone.info));
+  // Refused for credits (any 402: live voice, a turn, a call): say why, with
+  // the way out one tap away. At most once in ten minutes.
+  ApiService.onPaymentRequired = (m) => WalletService.instance.onRefused(m,
+      show: (t) => AppFeedback.showAction(t, actionLabel: 'Add Credits', onAction: () => unawaited(WalletNav.open())));
   try {
     await Firebase.initializeApp();
     // Crashes, unhandled errors, turn traces and usage — from here on.

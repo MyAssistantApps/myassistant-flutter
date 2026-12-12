@@ -188,6 +188,38 @@ class AppFeedback {
     _present(msg, force: true);
   }
 
+  /// A notice with one action button, e.g. "Add Credits" when the wallet
+  /// cannot cover what was asked (2026-12-12). Same policy as [show]; the
+  /// button runs [onAction].
+  static void showAction(
+    String message, {
+    required String actionLabel,
+    required VoidCallback onAction,
+    BuildContext? context,
+    FeedbackTone tone = FeedbackTone.info,
+  }) {
+    final text = message.trim();
+    if (text.isEmpty) return;
+    final messenger = _messengerFor(context);
+    if (messenger == null) return;
+    final msg = _Message(
+      text,
+      tone,
+      messenger,
+      fromScreen: context != null,
+      coveredByPopup: context != null &&
+          context.mounted &&
+          _coveredByPopup(context, messenger),
+      onAction: onAction,
+      actionLabel: actionLabel,
+    );
+    if (_mustWait(msg)) {
+      _park(msg);
+      return;
+    }
+    _present(msg, force: true);
+  }
+
   /// "Copied". Android 13+ already confirms every copy itself, so a toast
   /// on top of that would be a second confirmation of the same thing.
   static Future<void> copied(BuildContext context,

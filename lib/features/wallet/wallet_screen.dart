@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,7 +14,26 @@ import '../../widgets/neon_cards.dart';
 import '../premium/premium_screen.dart';
 import 'wallet_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/avatar_message_service.dart';
 import 'play_billing.dart';
+
+/// A tapped "plan ending" or "running low" notice (server kind "wallet",
+/// 2026-12-12) opens the Wallet, once the app has a signed-in screen to
+/// push it onto.
+abstract final class WalletNav {
+  static const payload = 'wallet';
+
+  static Future<void> open() async {
+    for (var i = 0; i < 24; i++) {
+      final nav = AvatarMessageService.navigatorKey.currentState;
+      if (nav != null && AuthService.instance.user != null) {
+        unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const WalletEntry())));
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+  }
+}
 
 /// THE WAY IN: the Wallet when the server has one, else the plans screen
 /// that was there before (an older server, or the wallet switched off).

@@ -879,6 +879,8 @@ class ApiService {
     try {
       msg = (jsonDecode(body)['error'] as String?) ?? msg;
     } catch (_) {}
+    // The same "Add Credits" notice as every other 402 (2026-12-12).
+    onPaymentRequired?.call(msg);
     throw QuotaExceeded(msg);
   }
 
