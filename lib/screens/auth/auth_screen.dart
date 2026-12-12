@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +12,7 @@ import '../../design/neon_widgets.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/glow_cta.dart';
+import 'auth_strings.dart';
 
 /// First screen of the app when signed out.
 ///
@@ -39,6 +41,10 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   bool _obscure = true;
 
+  /// The screen's language: the phone's, or the one picked here (kept).
+  static const _langKey = 'auth_language';
+  AuthStrings _t = AuthStrings.fromPhone();
+
   /// Explicit consent for account creation — the checkbox must be ticked
   /// before Create account works. Sign-IN keeps the lighter "by
   /// continuing" line; the box guards REGISTRATION.
@@ -49,10 +55,30 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     // Arrived here because the session ended, not by choice: say so kindly.
-    if (AuthService.instance.sessionEnded) {
-      _error = 'For your security, you have been signed out. Sign in again to continue. '
-          'All your data is intact.';
-    }
+    if (AuthService.instance.sessionEnded) _error = _t.signedOut;
+    SharedPreferences.getInstance().then((p) {
+      final saved = p.getString(_langKey);
+      if (saved == null || !mounted) return;
+      final t = AuthStrings.of(saved);
+      setState(() {
+        if (_error == _t.signedOut) _error = t.signedOut;
+        _t = t;
+      });
+    }).catchError((Object _) {});
+  }
+
+  void _pickLanguage(AuthStrings t) {
+    setState(() {
+      if (_error == _t.signedOut) {
+        _error = t.signedOut;
+      } else if (_error == _t.acceptTerms) {
+        _error = t.acceptTerms;
+      } else if (_error == _t.unexpected) {
+        _error = t.unexpected;
+      }
+      _t = t;
+    });
+    SharedPreferences.getInstance().then((p) => p.setString(_langKey, t.code)).catchError((Object _) => false);
   }
 
   @override
@@ -76,7 +102,7 @@ class _AuthScreenState extends State<AuthScreen> {
       // An empty message = the user backed out of a sign-in sheet.
       setState(() => _error = e.message.isEmpty ? null : e.message);
     } catch (_) {
-      setState(() => _error = 'An unexpected error has occurred. Please try again.');
+      setState(() => _error = _t.unexpected);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -85,8 +111,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void _submitEmail() {
     if (!_formKey.currentState!.validate()) return;
     if (_isSignUp && !_agree) {
-      setState(() => _error =
-          'Please accept the Terms and Privacy Policy to create your account.');
+      setState(() => _error = _t.acceptTerms);
       return;
     }
     final auth = AuthService.instance;
@@ -121,15 +146,38 @@ class _AuthScreenState extends State<AuthScreen> {
                       // The lit brand mark (2026-09-30; it was a flat white
                       // square). Align keeps it 54px — the stretched column
                       // would inflate it.
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: BrandMark(),
+                      Row(
+                        children: [
+                          const BrandMark(),
+                          const Spacer(),
+                          PopupMenuButton<AuthStrings>(
+                            tooltip: 'Language',
+                            initialValue: _t,
+                            onSelected: _busy ? null : _pickLanguage,
+                            itemBuilder: (_) => [
+                              for (final t in AuthStrings.all)
+                                PopupMenuItem(value: t, child: Text(t.nativeName)),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.translate_rounded, size: 18, color: Neon.textLo),
+                                  const SizedBox(width: 6),
+                                  Text(_t.nativeName,
+                                      style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 22),
                       Text(
                         !_emailOpen
-                            ? 'Meet Your Assistant'
-                            : (_isSignUp ? 'Create Your Account' : 'Welcome Back'),
+                            ? _t.meetTitle
+                            : (_isSignUp ? _t.createTitle : _t.welcomeBack),
                         style: GoogleFonts.interTight(
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
@@ -140,10 +188,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 6),
                       Text(
                         !_emailOpen
-                            ? 'One tap and you are in. New or returning, it is the same button.'
+                            ? _t.oneTap
                             : (_isSignUp
-                                ? 'Your personal assistant — wherever you are.'
-                                : 'Sign in to continue.'),
+                                ? _t.tagline
+                                : _t.signInToContinue),
                         style: TextStyle(
                             color: Neon.textLo, fontSize: 15, height: 1.4),
                       ),
@@ -154,7 +202,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? null
                             : () => _run(AuthService.instance.signInWithGoogle),
                         icon: const _GoogleG(),
-                        label: const Text('Continue with Google'),
+                        label: Text(_t.continueGoogle),
                         // Secondary: the theme's rim on the raised surface;
                         // the G keeps Google's own blue.
                         style: OutlinedButton.styleFrom(
@@ -188,7 +236,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Padding(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('or continue with',
+                              child: Text(_t.orContinueWith,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -210,7 +258,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ? null
                               : () => setState(() => _emailOpen = true),
                           icon: const Icon(Icons.mail_outline_rounded, size: 20),
-                          label: const Text('Continue with Email'),
+                          label: Text(_t.continueEmail),
                           style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14)),
                         ),
@@ -231,16 +279,16 @@ class _AuthScreenState extends State<AuthScreen> {
                               controller: _name,
                               textInputAction: TextInputAction.next,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name',
-                                prefixIcon: Icon(Icons.person_outline_rounded),
+                              decoration: InputDecoration(
+                                labelText: _t.fullName,
+                                prefixIcon: const Icon(Icons.person_outline_rounded),
                               ),
                               // Mandatory: the assistant addresses the
                               // user by name everywhere; a nameless
                               // account reads broken from minute one.
                               validator: (v) =>
                                   (v == null || v.trim().length < 2)
-                                      ? 'Enter your name.'
+                                      ? _t.enterName
                                       : null,
                             ),
                             const SizedBox(height: 14),
@@ -249,10 +297,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final g in const [
-                                  ('male', 'Male', Icons.male_rounded),
-                                  ('female', 'Female', Icons.female_rounded),
-                                  ('other', 'Other', Icons.transgender_rounded),
+                                for (final g in [
+                                  ('male', _t.male, Icons.male_rounded),
+                                  ('female', _t.female, Icons.female_rounded),
+                                  ('other', _t.other, Icons.transgender_rounded),
                                 ])
                                   ChoiceChip(
                                     avatar: Icon(g.$3,
@@ -286,16 +334,16 @@ class _AuthScreenState extends State<AuthScreen> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.alternate_email_rounded),
+                        decoration: InputDecoration(
+                          labelText: _t.email,
+                          prefixIcon: const Icon(Icons.alternate_email_rounded),
                         ),
                         validator: (v) {
                           final t = (v ?? '').trim();
                           if (t.isEmpty ||
                               !t.contains('@') ||
                               !t.contains('.')) {
-                            return 'Enter a valid email address.';
+                            return _t.invalidEmail;
                           }
                           return null;
                         },
@@ -307,11 +355,11 @@ class _AuthScreenState extends State<AuthScreen> {
                         autofillHints: const [AutofillHints.password],
                         onFieldSubmitted: (_) => _busy ? null : _submitEmail(),
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: _t.password,
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             tooltip:
-                                _obscure ? 'Show Password' : 'Hide Password',
+                                _obscure ? _t.showPassword : _t.hidePassword,
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                             icon: Icon(_obscure
@@ -320,9 +368,9 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                         validator: (v) {
-                          if ((v ?? '').isEmpty) return 'Enter your password.';
+                          if ((v ?? '').isEmpty) return _t.enterPassword;
                           if (_isSignUp && v!.length < 8) {
-                            return 'Use at least 8 characters.';
+                            return _t.min8;
                           }
                           return null;
                         },
@@ -380,14 +428,14 @@ class _AuthScreenState extends State<AuthScreen> {
                               Expanded(
                                 child: Text.rich(
                                   TextSpan(
-                                    text: 'I have read and accept the ',
+                                    text: _t.consent.before,
                                     style: TextStyle(
                                         color: Neon.textLo,
                                         fontSize: 13,
                                         height: 1.45),
                                     children: [
                                       TextSpan(
-                                        text: 'Terms & Conditions',
+                                        text: _t.consent.first,
                                         style: TextStyle(
                                             color: Neon.textHi,
                                             fontWeight: FontWeight.w600,
@@ -400,9 +448,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                               mode: LaunchMode
                                                   .externalApplication),
                                       ),
-                                      const TextSpan(text: ' and the '),
+                                      TextSpan(text: _t.consent.middle),
                                       TextSpan(
-                                        text: 'Privacy Policy',
+                                        text: _t.consent.second,
                                         style: TextStyle(
                                             color: Neon.textHi,
                                             fontWeight: FontWeight.w600,
@@ -415,7 +463,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                               mode: LaunchMode
                                                   .externalApplication),
                                       ),
-                                      const TextSpan(text: '.'),
+                                      TextSpan(text: _t.consent.after),
                                     ],
                                   ),
                                 ),
@@ -426,9 +474,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ],
                       const SizedBox(height: 20),
                       GlowCta(
-                        label: _isSignUp ? 'Create Account' : 'Sign In',
+                        label: _isSignUp ? _t.createAccount : _t.signIn,
                         busy: _busy,
-                        busyLabel: 'Signing in',
+                        busyLabel: _t.signingIn,
                         onPressed: _submitEmail,
                       ),
 
@@ -442,8 +490,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 }),
                         child: Text(
                           _isSignUp
-                              ? 'Already have an account? Sign In'
-                              : 'New to MyAssistant? Create Account',
+                              ? _t.haveAccount
+                              : _t.newHere,
                         ),
                       ),
                           ],
@@ -455,7 +503,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       // tap away.
                       Text.rich(
                         TextSpan(
-                          text: 'By continuing you agree to our ',
+                          text: _t.byContinuing.before,
                           style: TextStyle(
                             color: Neon.textLo,
                             fontSize: NeonType.caption,
@@ -463,7 +511,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           children: [
                             TextSpan(
-                              text: 'Terms',
+                              text: _t.byContinuing.first,
                               style: TextStyle(
                                   color: Neon.textHi,
                                   decoration: TextDecoration.underline),
@@ -473,9 +521,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                         '${ApiService.baseUrl}/legal/terms'),
                                     mode: LaunchMode.externalApplication),
                             ),
-                            const TextSpan(text: ' and '),
+                            TextSpan(text: _t.byContinuing.middle),
                             TextSpan(
-                              text: 'Privacy Policy',
+                              text: _t.byContinuing.second,
                               style: TextStyle(
                                   color: Neon.textHi,
                                   decoration: TextDecoration.underline),
@@ -485,7 +533,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         '${ApiService.baseUrl}/legal/privacy'),
                                     mode: LaunchMode.externalApplication),
                             ),
-                            const TextSpan(text: '.'),
+                            TextSpan(text: _t.byContinuing.after),
                           ],
                         ),
                         textAlign: TextAlign.center,
