@@ -9,6 +9,7 @@ import '../../core/store_build.dart';
 import '../../design/apple_kit.dart';
 import '../../design/neon_tokens.dart';
 import '../../design/neon_widgets.dart';
+import '../../services/api_service.dart';
 import '../../services/app_feedback.dart';
 import '../../widgets/neon_cards.dart';
 import '../premium/premium_screen.dart';
@@ -61,6 +62,9 @@ class _WalletEntryState extends State<WalletEntry> {
           }
           final s = snap.data;
           if (s != null && s.enabled) return WalletScreen(service: _service, initial: s);
+          // No answer (offline, a server hiccup) is not "no wallet": the
+          // Wallet says so and offers Try Again (2026-12-14).
+          if (s == null) return WalletScreen(service: _service);
           return const PremiumScreen();
         },
       );
@@ -96,10 +100,14 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
   String? _buying;
   bool _awaitingPayment = false;
 
+  /// A payment being confirmed after its page closed.
+  bool _confirming = false;
+
   /// Credit Packs showing (else Monthly Plans); the two folded lists.
   bool _packsTab = false;
   bool _prices = false;
   bool _allActivity = false;
+  bool _allPayments = false;
 
   @override
   void initState() {
@@ -127,9 +135,35 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _awaitingPayment) {
       _awaitingPayment = false;
-      _load();
+      unawaited(_confirm());
     }
   }
+
+  /// Follows the payment just made until the server has its answer, and
+  /// says how it went (2026-12-14). Without an order id (an older server)
+  /// the wallet is simply loaded again.
+  Future<void> _confirm({int tries = 12, Duration every = const Duration(seconds: 5)}) async {
+    final id = _service.pendingOrder;
+    if (id == null) return _load();
+    setState(() => _confirming = true);
+    final o = await _service.follow(id, tries: tries, every: every);
+    if (!mounted) return;
+    setState(() => _confirming = false);
+    await _load();
+    if (!mounted) return;
+    if (o != null && o.paid) {
+      AppFeedback.show('Payment received. ${o.name} has been added to your wallet.', context: context);
+    } else if (o != null && o.closed) {
+      AppFeedback.show('The payment was not completed. You have not been charged.', context: context);
+    } else {
+      AppFeedback.show(
+          'Your payment has not been confirmed yet. If you paid, your credits will appear shortly and you will receive a notification.',
+          context: context);
+    }
+  }
+
+  @visibleForTesting
+  Future<void> confirmForTest({int tries = 1, Duration every = Duration.zero}) => _confirm(tries: tries, every: every);
 
   Future<void> _load() async {
     final s = await _service.load();
@@ -215,6 +249,20 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
       children: [
+        if (_confirming)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: GlassCard(
+              child: Row(children: [
+                const NeonLoader.inline(size: 20, semanticLabel: 'Confirming'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Confirming your payment…',
+                      style: NeonType.manrope(15, FontWeight.w700).copyWith(color: Neon.textHi)),
+                ),
+              ]),
+            ),
+          ),
         _balance(s),
         if (s.low) _lowCard(s, sell),
         if (s.trialDays > 0) _trialCard(s),
@@ -336,7 +384,38 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
               ),
           ]),
         ],
-        const SizedBox(height: 18),
+        if (s.orders.isNotEmpty) ...[
+          const GroupLabel('Payments'),
+          GroupedCard(children: [
+            for (final o in s.orders.take(_allPayments ? 10 : 3))
+              AppleRow(
+                title: o.name.isEmpty ? 'Recharge' : o.name,
+                subtitle: [
+                  if (o.at != null) _date(o.at!),
+                  o.statusLabel,
+                  if (o.via.isNotEmpty && o.paid) o.via,
+                ].join(' · '),
+                trailing: Text(WalletService.rupees(o.amountPaise),
+                    style: NeonType.manrope(14, FontWeight.w700)
+                        .copyWith(color: o.closed ? Neon.textLo : Neon.textHi)),
+              ),
+            if (s.orders.length > 3)
+              AppleRow(
+                title: _allPayments ? 'Show Less' : 'Show All',
+                titleColor: Neon.violet,
+                onTap: () => setState(() => _allPayments = !_allPayments),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          Text('Razorpay emails a receipt for every payment to the address of your account.',
+              style: TextStyle(color: Neon.textLo, fontSize: 12, height: 1.4)),
+        ],
+        const SizedBox(height: 14),
+        Wrap(spacing: 4, children: [
+          TextButton(onPressed: () => _openPage('/legal/pricing'), child: const Text('Pricing')),
+          TextButton(onPressed: () => _openPage('/legal/refunds'), child: const Text('Refunds and Cancellations')),
+        ]),
+        const SizedBox(height: 4),
         Text(
             s.enforced
                 ? 'Credits are used free ones first, then your plan\'s, then bought ones. '
@@ -405,6 +484,14 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
           ]),
         ),
       );
+
+  Future<void> _openPage(String path) async {
+    final ok = await launchUrl(Uri.parse('${ApiService.baseUrl}$path'), mode: LaunchMode.externalApplication)
+        .catchError((_) => false);
+    if (!ok && mounted) {
+      AppFeedback.show('Unable to open the page. Please try again.', context: context, tone: FeedbackTone.error);
+    }
+  }
 
   Future<void> _share(WalletInvite invite) async {
     HapticFeedback.selectionClick();

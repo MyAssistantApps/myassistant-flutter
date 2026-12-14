@@ -355,8 +355,8 @@ class _HubScreenState extends State<HubScreen> {
           ]),
           _group(context, 'App', [
             _Row(
-              'MyAssistant Premium',
-              'Plans and early access',
+              'Wallet and Plans',
+              'Your credits, plans and payments',
               Icons.workspace_premium_rounded,
               Neon.accentA,
               (c) => const WalletEntry(),

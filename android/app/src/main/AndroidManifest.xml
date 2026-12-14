@@ -196,6 +196,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Back from the payment page (2026-12-14): its "Return to
+                 MyAssistant" button opens myassistant://wallet, which only
+                 brings the app forward; the Wallet, still open underneath,
+                 then confirms the payment. Flutter's own deep linking stays
+                 off so the link never pushes a second home screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="myassistant" android:host="wallet"/>
+            </intent-filter>
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <!-- Share-to-assistant: photos and PDFs shared from any app
                  (WhatsApp, gallery, file manager) land in the document
                  pipeline. Deliberately NOT */* — being a share target for

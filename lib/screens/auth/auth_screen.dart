@@ -13,6 +13,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/glow_cta.dart';
 import 'auth_strings.dart';
+import 'forgot_password_screen.dart';
 
 /// First screen of the app when signed out.
 ///
@@ -106,6 +107,12 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Forgot password (2026-12-14): a code to the account's verified phone.
+  void _forgotPassword() {
+    Navigator.of(context).push(MaterialPageRoute<bool>(
+        builder: (_) => ForgotPasswordScreen(strings: _t, email: _email.text.trim())));
   }
 
   void _submitEmail() {
@@ -375,6 +382,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           return null;
                         },
                       ),
+                      if (!_isSignUp)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy ? null : _forgotPassword,
+                            child: Text(_t.forgotPassword),
+                          ),
+                        ),
                       if (_error != null) ...[
                         const SizedBox(height: 14),
                         Container(

@@ -1,3 +1,4 @@
+import 'notification_settings_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -199,13 +200,34 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                     AppleRow(
                       leading: IconTile(
                           Icons.workspace_premium_rounded, AppleColors.purple),
-                      title: 'MyAssistant Premium',
-                      subtitle: 'Join the Pro early-access list',
+                      title: 'Wallet and Plans',
+                      subtitle: 'Your credits, plans and payments',
                       trailing: Icon(Icons.chevron_right_rounded,
                           color: Neon.textDim, size: 20),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const WalletEntry()),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // NOTIFICATIONS (2026-12-14): the optional ones can be
+                // switched off; reminders and messages always arrive.
+                const GroupLabel('Notifications'),
+                GroupedCard(
+                  dividerInset: 60,
+                  children: [
+                    AppleRow(
+                      leading: IconTile(Icons.notifications_active_rounded, AppleColors.orange),
+                      title: 'Notifications',
+                      subtitle: 'Morning brief, suggestions, offers and more',
+                      trailing: Icon(Icons.chevron_right_rounded,
+                          color: Neon.textDim, size: 20),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const NotificationSettingsScreen()),
                       ),
                     ),
                   ],

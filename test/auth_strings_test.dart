@@ -21,6 +21,7 @@ void main() {
         s.password, s.showPassword, s.hidePassword, s.enterPassword, s.min8,
         s.createAccount, s.signIn, s.signingIn, s.haveAccount, s.newHere,
         s.signedOut, s.unexpected, s.acceptTerms,
+        s.forgotPassword, s.resetTitle, s.resetIntro, s.sendCode, s.code6, s.newPassword, s.setPassword, s.resetDone,
         s.consent.first, s.consent.second, s.byContinuing.first, s.byContinuing.second,
       ];
       for (final t in all) {

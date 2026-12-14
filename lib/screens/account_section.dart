@@ -14,6 +14,7 @@ import '../services/app_feedback.dart';
 import '../design/motion.dart';
 import '../services/persona.dart';
 import 'auth/profession_screen.dart';
+import 'your_name_sheet.dart';
 
 /// ACCOUNT — who is signed in, and the three things anyone must be able to
 /// do with their own account: take their data, leave, and erase it.
@@ -123,6 +124,19 @@ class _AccountSectionState extends State<AccountSection> {
     }
   }
 
+  Future<void> _editName() async {
+    HapticFeedback.selectionClick();
+    final saved = await showAppSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => YourNameSheet(initial: AuthService.instance.user?.name ?? ''),
+    );
+    if (saved != null && mounted) {
+      setState(() {});
+      AppFeedback.toast('Your name has been saved.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = AuthService.instance.user;
@@ -141,6 +155,13 @@ class _AccountSectionState extends State<AccountSection> {
               trailing: _busy && !_exporting
                   ? const NeonLoader.inline()
                   : null,
+            ),
+            // The user's own name, changeable (2026-12-14).
+            AppleRow(
+              title: 'Your Name',
+              subtitle: (user?.name ?? '').trim().isEmpty ? 'Add your name' : user!.name!.trim(),
+              trailing: Icon(Icons.chevron_right_rounded, size: 20, color: Neon.textDim),
+              onTap: _busy ? null : _editName,
             ),
             // What the user does — decides which assistant and workspace they
             // see (Doctor's assistant + Clinic for doctors). Changeable here.

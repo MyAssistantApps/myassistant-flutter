@@ -76,6 +76,58 @@ class WalletEntryRow {
   }
 }
 
+/// A payment in rupees (2026-12-14): what was bought, for how much, how it went.
+class WalletOrder {
+  const WalletOrder({required this.id, required this.name, required this.amountPaise, required this.status,
+      this.refundedPaise = 0, this.via = '', this.at, this.paidAt});
+  final int id;
+  final String name;
+  final int amountPaise;
+  final int refundedPaise;
+
+  /// created | paid | expired | refunded | part_refunded | failed
+  final String status;
+  final String via;
+  final DateTime? at;
+  final DateTime? paidAt;
+
+  bool get paid => status == 'paid' || status == 'part_refunded' || status == 'refunded';
+  bool get waiting => status == 'created';
+  bool get closed => status == 'expired' || status == 'failed';
+
+  /// What the payments list says about it.
+  String get statusLabel => switch (status) {
+        'paid' => 'Paid',
+        'created' => 'Awaiting Payment',
+        'expired' => 'Not Completed',
+        'failed' => 'Not Completed',
+        'refunded' => 'Refunded',
+        'part_refunded' => 'Partly Refunded',
+        _ => status,
+      };
+
+  static WalletOrder? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final id = _int(v['id']);
+    if (id == null) return null;
+    DateTime? t(Object? x) {
+      final n = _int(x) ?? 0;
+      return n > 0 ? DateTime.fromMillisecondsSinceEpoch(n) : null;
+    }
+
+    return WalletOrder(
+      id: id,
+      name: '${v['name'] ?? ''}',
+      amountPaise: _int(v['amountPaise']) ?? 0,
+      refundedPaise: _int(v['refundedPaise']) ?? 0,
+      status: '${v['status'] ?? 'created'}',
+      via: '${v['via'] ?? ''}',
+      at: t(v['at']),
+      paidAt: t(v['paidAt']),
+    );
+  }
+}
+
 /// Invite a friend: both get credits when a NEW account enters the code.
 class WalletInvite {
   const WalletInvite({this.code = '', this.link = '', this.friendCredits = 0, this.yourCredits = 0,
@@ -141,6 +193,7 @@ class WalletSummary {
     this.streakTomorrow = 0,
     this.streakWeekAt = 0,
     this.streakWeekBonus = 0,
+    this.orders = const [],
   });
 
   static const off = WalletSummary(enabled: false);
@@ -192,6 +245,9 @@ class WalletSummary {
   final int streakWeekAt;
   final int streakWeekBonus;
 
+  /// Payments in rupees, newest first (servers before 2026-12-14 send none).
+  final List<WalletOrder> orders;
+
   /// "₹50" for [credits] at the smallest pack's price; null when unknown.
   String? worth(int credits) {
     final paise = (credits * paisePerCredit).round();
@@ -241,6 +297,7 @@ class WalletSummary {
       streakTomorrow: _int(streak['tomorrow']) ?? 0,
       streakWeekAt: _int(streak['weekAt']) ?? 0,
       streakWeekBonus: _int(streak['weekBonus']) ?? 0,
+      orders: list(j['orders'], WalletOrder.fromJson),
     );
   }
 }
@@ -267,17 +324,51 @@ class WalletService {
     return s;
   }
 
-  /// Starts a recharge. `url` is the payment page to open; otherwise
-  /// `message` says why it could not start.
-  Future<({String? url, String? message})> buy(String sku) async {
+  /// Starts a recharge. `url` is the payment page to open and `orderId`
+  /// the payment to follow; otherwise `message` says why it could not start.
+  Future<({String? url, String? message, int? orderId})> buy(String sku) async {
     final j = await send('/wallet/buy', {'sku': sku});
     if (j == null) {
-      return (url: null, message: 'Unable to start the recharge. Please check your connection and try again.');
+      return (url: null, message: 'Unable to start the recharge. Please check your connection and try again.', orderId: null);
     }
     final url = j['url'];
-    if (url is String && url.startsWith('https://')) return (url: url, message: null);
+    if (url is String && url.startsWith('https://')) {
+      final id = _int(j['orderId']);
+      if (id != null) pendingOrder = id;
+      return (url: url, message: null, orderId: id);
+    }
     final said = '${j['error'] ?? ''}'.trim();
-    return (url: null, message: said.isEmpty ? 'The recharge could not be started. Please try again.' : said);
+    return (url: null, message: said.isEmpty ? 'The recharge could not be started. Please try again.' : said, orderId: null);
+  }
+
+  /// The payment whose page was opened last, until it is settled.
+  int? pendingOrder;
+
+  /// One payment, as the server sees it now; null when it cannot be read.
+  Future<WalletOrder?> order(int id) async => WalletOrder.fromJson(await getJson('/wallet/orders/$id'));
+
+  /// Every payment of this account, newest first; null when it cannot be read.
+  Future<List<WalletOrder>?> orders() async {
+    final j = await getJson('/wallet/orders');
+    if (j == null) return null;
+    final v = j['orders'];
+    return [for (final x in (v is List ? v : const [])) WalletOrder.fromJson(x)].whereType<WalletOrder>().toList();
+  }
+
+  /// After the payment page: asks about the payment until it is paid or
+  /// closed, or [tries] run out (the webhook usually lands in seconds).
+  /// The caller reads the wallet again afterwards.
+  Future<WalletOrder?> follow(int id, {int tries = 12, Duration every = const Duration(seconds: 5)}) async {
+    WalletOrder? last;
+    for (var i = 0; i < tries; i++) {
+      last = await order(id);
+      if (last != null && !last.waiting) {
+        if (pendingOrder == id) pendingOrder = null;
+        return last;
+      }
+      if (i < tries - 1) await Future<void>.delayed(every);
+    }
+    return last;
   }
 
   /// A new person enters a friend's invite code. Null on success.
@@ -313,6 +404,7 @@ class WalletService {
 
   void reset() {
     summary.value = null;
+    pendingOrder = null;
     _saidAt = null;
   }
 

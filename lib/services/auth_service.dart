@@ -47,11 +47,11 @@ class AppUser {
 
   bool get isDoctor => persona == 'doctor';
 
-  AppUser copyWith({String? persona, String? specialty, String? profession, String? gender}) =>
+  AppUser copyWith({String? persona, String? specialty, String? profession, String? gender, String? name}) =>
       AppUser(
         id: id,
         email: email,
-        name: name,
+        name: name ?? this.name,
         provider: provider,
         gender: gender ?? this.gender,
         birthday: birthday,
@@ -299,6 +299,14 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The user's own name, after the server saved it (Settings, 2026-12-14).
+  void applyName(String name) {
+    final u = user;
+    if (u == null) return;
+    user = u.copyWith(name: name);
+    notifyListeners();
+  }
+
   void applyPersona(String persona, {String? specialty, String? profession}) {
     final u = user;
     if (u == null) return;
@@ -319,6 +327,21 @@ class AuthService extends ChangeNotifier {
 
   Future<void> logIn({required String email, required String password}) =>
       _post('/auth/login', {'email': email, 'password': password});
+
+  /// FORGOT PASSWORD (2026-12-14): a 6-digit code goes to the phone number
+  /// the account verified. Returns the server's words (the same for every
+  /// email address, so they do not tell whether it has an account).
+  Future<String> requestPasswordReset(String email) async {
+    final data = await _send('/auth/forgot', {'email': email.trim()});
+    final said = '${data['message'] ?? ''}'.trim();
+    return said.isEmpty ? 'If this email address has an account, a code is on its way.' : said;
+  }
+
+  /// Sets a new password with the code, and signs in.
+  Future<void> resetPassword({required String email, required String code, required String password}) async {
+    final data = await _send('/auth/reset', {'email': email.trim(), 'code': code.trim(), 'password': password});
+    await _signedIn(data);
+  }
 
   // ---------------- GOOGLE ----------------
 
@@ -452,6 +475,12 @@ class AuthService extends ChangeNotifier {
 
   /// Shared tail of every flow: call the backend, store token, set user.
   Future<void> _post(String path, Map<String, dynamic> body) async {
+    final data = await _send(path, body);
+    await _signedIn(data);
+  }
+
+  /// The request every sign-in route shares; the server's own words on refusal.
+  Future<Map<String, dynamic>> _send(String path, Map<String, dynamic> body) async {
     late http.Response r;
     try {
       r = await http
@@ -484,7 +513,10 @@ class AuthService extends ChangeNotifier {
           ? "Unable to sign you in. Please try again shortly."
           : msg[0].toUpperCase() + msg.substring(1));
     }
+    return data;
+  }
 
+  Future<void> _signedIn(Map<String, dynamic> data) async {
     final token = data['token'] as String;
     sessionEnded = false;
     await _storage.write(key: _tokenKey, value: token);

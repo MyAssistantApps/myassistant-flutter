@@ -30,10 +30,15 @@ Map<String, dynamic> _summary({bool canBuy = true, bool enforced = false}) => {
     };
 
 WalletService _service(Map<String, dynamic>? Function() summary,
-    {Map<String, dynamic>? Function(Object body)? onBuy, List<Object>? sent}) {
+    {Map<String, dynamic>? Function(Object body)? onBuy, List<Object>? sent,
+    Map<String, dynamic>? Function(int id)? order}) {
   final s = WalletService();
   s.getJson = (path) async {
-    expect(path, '/wallet');
+    if (path.startsWith('/wallet/orders/')) {
+      final id = int.parse(path.split('/').last);
+      return order == null ? _order(id, 'paid') : order(id);
+    }
+    if (path != '/wallet') throw StateError('unexpected path $path');
     return summary();
   };
   s.send = (path, body) async {
@@ -43,6 +48,12 @@ WalletService _service(Map<String, dynamic>? Function() summary,
   };
   return s;
 }
+
+Map<String, dynamic> _order(int id, String status) => {
+      'id': id, 'name': '1,000 credits', 'amountPaise': 9900, 'status': status, 'via': 'Razorpay',
+      'at': DateTime(2026, 12, 14).millisecondsSinceEpoch,
+      'paidAt': status == 'paid' ? DateTime(2026, 12, 14).millisecondsSinceEpoch : 0,
+    };
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   tester.view.physicalSize = const Size(1080, 6400);
@@ -165,9 +176,65 @@ void main() {
     ]) {
       tester.binding.handleAppLifecycleStateChanged(st);
     }
-    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(loads, 2, reason: 'the credits arrive from the server, not from the phone');
+    expect(find.textContaining('Payment received'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  test('a payment: parsed from the server, and followed until it is settled', () async {
+    final o = WalletOrder.fromJson(_order(7, 'part_refunded'))!;
+    expect([o.id, o.amountPaise, o.paid, o.waiting, o.statusLabel], [7, 9900, true, false, 'Partly Refunded']);
+    expect(WalletOrder.fromJson(_order(8, 'expired'))!.closed, isTrue);
+    expect(WalletOrder.fromJson(_order(9, 'created'))!.statusLabel, 'Awaiting Payment');
+    expect(WalletOrder.fromJson('junk'), isNull);
+    expect(WalletOrder.fromJson({'name': 'x'}), isNull);
+    // An older server sends no payments: none are shown.
+    expect(WalletSummary.fromJson(_summary()).orders, isEmpty);
+    expect(WalletSummary.fromJson({..._summary(), 'orders': [_order(1, 'paid'), 'junk']}).orders.length, 1);
+
+    var asked = 0;
+    final s = _service(_summary, order: (id) => _order(id, ++asked < 3 ? 'created' : 'paid'));
+    final r = await s.buy('pack_1000');
+    expect(r.orderId, 1);
+    expect(s.pendingOrder, 1);
+    final done = await s.follow(1, tries: 5, every: Duration.zero);
+    expect(done!.paid, isTrue);
+    expect(asked, 3);
+    expect(s.pendingOrder, isNull);
+    // Never settled within the tries: the last answer, still waiting.
+    final stuck = _service(_summary, order: (id) => _order(id, 'created'));
+    expect((await stuck.follow(2, tries: 2, every: Duration.zero))!.waiting, isTrue);
+  });
+
+  testWidgets('a payment not completed says so, and nothing was charged', (tester) async {
+    final service = _service(_summary, order: (id) => _order(id, 'expired'));
+    await _pump(tester, WalletScreen(service: service, playBuild: false, openUrl: (u) async => true));
+    await service.buy('pack_1000');
+    final state = tester.state(find.byType(WalletScreen)) as dynamic;
+    await state.confirmForTest();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('not completed'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('the wallet lists payments in rupees and links pricing and refunds', (tester) async {
+    await _pump(tester, WalletScreen(
+        service: _service(() => {..._summary(), 'orders': [_order(3, 'paid'), _order(2, 'expired')]}), playBuild: false));
+    expect(find.text('PAYMENTS'), findsOneWidget);
+    expect(find.text('₹99'), findsWidgets);
+    expect(find.textContaining('Not Completed'), findsOneWidget);
+    expect(find.text('Refunds and Cancellations'), findsOneWidget);
+    expect(find.text('Pricing'), findsOneWidget);
+  });
+
+  testWidgets('no answer from the server is not "no wallet": the wallet offers Retry', (tester) async {
+    await _pump(tester, WalletEntry(service: _service(() => null)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(WalletScreen), findsOneWidget);
+    expect(find.text('Unable to Load Your Wallet'), findsOneWidget);
   });
 
   testWidgets('no Buy on a Google Play build, nor when the server cannot sell', (tester) async {

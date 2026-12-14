@@ -98,13 +98,18 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final r = await ApiService.postJson('/feedback', {
       'kind': 'feature',
       'source': 'premium',
-      'summary': 'Pro early access: $productId ($period)',
+      'summary': productId.startsWith('credits_')
+          ? 'Credit pack interest: $productId'
+          : 'Pro early access: $productId ($period)',
     });
     _joining = false;
     if (!mounted) return;
+    final pack = productId.startsWith('credits_');
     AppFeedback.show(
       r != null
-          ? 'You are on the early-access list. You will be notified as soon as this plan opens.'
+          ? (pack
+              ? 'Noted. You will be notified as soon as credit packs can be bought. Your free credits return every day.'
+              : 'You are on the early-access list. You will be notified as soon as this plan opens.')
           : 'Unable to join the early-access list. Please try again.',
       context: context,
     );
@@ -892,7 +897,11 @@ class _Footer extends StatelessWidget {
       ]),
       const SizedBox(height: 8),
       Text(
-        'Prices include GST. Subscriptions renew automatically until cancelled.',
+        // Nothing is sold here until billing is live, so nothing renews
+        // (2026-12-14: it promised renewals that did not exist).
+        kBillingLive
+            ? 'Prices include GST. Subscriptions renew automatically until cancelled.'
+            : 'Prices include GST. Nothing is charged today: plans and credits open soon.',
         textAlign: TextAlign.center,
         style: TextStyle(color: _P.textDim, fontSize: 11),
       ),

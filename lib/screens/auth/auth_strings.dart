@@ -43,6 +43,14 @@ class AuthStrings {
     required this.signedOut,
     required this.unexpected,
     required this.acceptTerms,
+    required this.forgotPassword,
+    required this.resetTitle,
+    required this.resetIntro,
+    required this.sendCode,
+    required this.code6,
+    required this.newPassword,
+    required this.setPassword,
+    required this.resetDone,
   });
 
   final String code;
@@ -61,6 +69,9 @@ class AuthStrings {
   /// "By continuing you agree to our [Terms] and [Privacy Policy]."
   final LinkedSentence byContinuing;
   final String signedOut, unexpected, acceptTerms;
+
+  /// Forgot password (2026-12-14): a code to the account's verified phone.
+  final String forgotPassword, resetTitle, resetIntro, sendCode, code6, newPassword, setPassword, resetDone;
 
   /// Every language offered, English first.
   static const all = [en, kn, hi, ta, te, ml];
@@ -111,6 +122,14 @@ class AuthStrings {
     signedOut: 'For your security, you have been signed out. Sign in again to continue. All your data is intact.',
     unexpected: 'An unexpected error has occurred. Please try again.',
     acceptTerms: 'Please accept the Terms and Privacy Policy to create your account.',
+    forgotPassword: 'Forgot Password?',
+    resetTitle: 'Reset Your Password',
+    resetIntro: 'Enter the email address of your account. We will send a 6-digit code to the phone number verified on it.',
+    sendCode: 'Send Code',
+    code6: '6-Digit Code',
+    newPassword: 'New Password',
+    setPassword: 'Set New Password',
+    resetDone: 'Your password has been changed. You are signed in.',
   );
 
   static const kn = AuthStrings(
@@ -147,6 +166,14 @@ class AuthStrings {
     signedOut: 'ನಿಮ್ಮ ಸುರಕ್ಷತೆಗಾಗಿ ನಿಮ್ಮನ್ನು ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ. ನಿಮ್ಮ ಎಲ್ಲಾ ಡೇಟಾ ಸುರಕ್ಷಿತವಾಗಿದೆ.',
     unexpected: 'ಅನಿರೀಕ್ಷಿತ ದೋಷ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     acceptTerms: 'ಖಾತೆ ರಚಿಸಲು ದಯವಿಟ್ಟು ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಯನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಿ.',
+    forgotPassword: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?',
+    resetTitle: 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ',
+    resetIntro: 'ನಿಮ್ಮ ಖಾತೆಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ. ಅದರಲ್ಲಿ ದೃಢೀಕರಿಸಿದ ಫೋನ್ ಸಂಖ್ಯೆಗೆ ನಾವು 6 ಅಂಕಿಯ ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.',
+    sendCode: 'ಕೋಡ್ ಕಳುಹಿಸಿ',
+    code6: '6 ಅಂಕಿಯ ಕೋಡ್',
+    newPassword: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್',
+    setPassword: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ',
+    resetDone: 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ನೀವು ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.',
   );
 
   static const hi = AuthStrings(
@@ -183,6 +210,14 @@ class AuthStrings {
     signedOut: 'आपकी सुरक्षा के लिए आपको साइन आउट किया गया है। जारी रखने के लिए फिर से साइन इन करें। आपका सारा डेटा सुरक्षित है।',
     unexpected: 'कोई अनपेक्षित त्रुटि हुई। कृपया फिर से कोशिश करें।',
     acceptTerms: 'खाता बनाने के लिए कृपया नियम और गोपनीयता नीति स्वीकार करें।',
+    forgotPassword: 'पासवर्ड भूल गए?',
+    resetTitle: 'अपना पासवर्ड रीसेट करें',
+    resetIntro: 'अपने खाते का ईमेल पता दर्ज करें। हम उस पर सत्यापित फ़ोन नंबर पर 6 अंकों का कोड भेजेंगे।',
+    sendCode: 'कोड भेजें',
+    code6: '6 अंकों का कोड',
+    newPassword: 'नया पासवर्ड',
+    setPassword: 'नया पासवर्ड सेट करें',
+    resetDone: 'आपका पासवर्ड बदल दिया गया है। आप साइन इन हैं।',
   );
 
   static const ta = AuthStrings(
@@ -219,6 +254,14 @@ class AuthStrings {
     signedOut: 'உங்கள் பாதுகாப்பிற்காக நீங்கள் வெளியேற்றப்பட்டுள்ளீர்கள். தொடர மீண்டும் உள்நுழையுங்கள். உங்கள் தரவு அனைத்தும் பாதுகாப்பாக உள்ளது.',
     unexpected: 'எதிர்பாராத பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.',
     acceptTerms: 'கணக்கை உருவாக்க விதிமுறைகளையும் தனியுரிமைக் கொள்கையையும் ஏற்றுக்கொள்ளுங்கள்.',
+    forgotPassword: 'கடவுச்சொல் மறந்துவிட்டதா?',
+    resetTitle: 'உங்கள் கடவுச்சொல்லை மீட்டமைக்கவும்',
+    resetIntro: 'உங்கள் கணக்கின் மின்னஞ்சல் முகவரியை உள்ளிடவும். அதில் சரிபார்க்கப்பட்ட தொலைபேசி எண்ணுக்கு 6 இலக்கக் குறியீட்டை அனுப்புவோம்.',
+    sendCode: 'குறியீட்டை அனுப்பு',
+    code6: '6 இலக்கக் குறியீடு',
+    newPassword: 'புதிய கடவுச்சொல்',
+    setPassword: 'புதிய கடவுச்சொல்லை அமை',
+    resetDone: 'உங்கள் கடவுச்சொல் மாற்றப்பட்டது. நீங்கள் உள்நுழைந்துள்ளீர்கள்.',
   );
 
   static const te = AuthStrings(
@@ -255,6 +298,14 @@ class AuthStrings {
     signedOut: 'మీ భద్రత కోసం మిమ్మల్ని సైన్ అవుట్ చేశాము. కొనసాగించడానికి మళ్లీ సైన్ ఇన్ చేయండి. మీ డేటా అంతా సురక్షితంగా ఉంది.',
     unexpected: 'అనుకోని లోపం జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.',
     acceptTerms: 'ఖాతా సృష్టించడానికి దయచేసి నిబంధనలు మరియు గోప్యతా విధానాన్ని అంగీకరించండి.',
+    forgotPassword: 'పాస్‌వర్డ్ మర్చిపోయారా?',
+    resetTitle: 'మీ పాస్‌వర్డ్‌ను రీసెట్ చేయండి',
+    resetIntro: 'మీ ఖాతా ఇమెయిల్ చిరునామాను నమోదు చేయండి. దానిపై ధృవీకరించిన ఫోన్ నంబర్‌కు 6 అంకెల కోడ్ పంపుతాము.',
+    sendCode: 'కోడ్ పంపండి',
+    code6: '6 అంకెల కోడ్',
+    newPassword: 'కొత్త పాస్‌వర్డ్',
+    setPassword: 'కొత్త పాస్‌వర్డ్ సెట్ చేయండి',
+    resetDone: 'మీ పాస్‌వర్డ్ మార్చబడింది. మీరు సైన్ ఇన్ అయ్యారు.',
   );
 
   static const ml = AuthStrings(
@@ -291,6 +342,14 @@ class AuthStrings {
     signedOut: 'നിങ്ങളുടെ സുരക്ഷയ്ക്കായി നിങ്ങളെ സൈൻ ഔട്ട് ചെയ്തു. തുടരാൻ വീണ്ടും സൈൻ ഇൻ ചെയ്യൂ. നിങ്ങളുടെ എല്ലാ ഡാറ്റയും സുരക്ഷിതമാണ്.',
     unexpected: 'അപ്രതീക്ഷിതമായ ഒരു പിശക് സംഭവിച്ചു. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
     acceptTerms: 'അക്കൗണ്ട് സൃഷ്ടിക്കാൻ നിബന്ധനകളും സ്വകാര്യതാ നയവും അംഗീകരിക്കുക.',
+    forgotPassword: 'പാസ്‌വേഡ് മറന്നോ?',
+    resetTitle: 'നിങ്ങളുടെ പാസ്‌വേഡ് പുനഃസജ്ജമാക്കുക',
+    resetIntro: 'നിങ്ങളുടെ അക്കൗണ്ടിന്റെ ഇമെയിൽ വിലാസം നൽകുക. അതിൽ സ്ഥിരീകരിച്ച ഫോൺ നമ്പറിലേക്ക് ഞങ്ങൾ 6 അക്ക കോഡ് അയയ്ക്കും.',
+    sendCode: 'കോഡ് അയയ്ക്കുക',
+    code6: '6 അക്ക കോഡ്',
+    newPassword: 'പുതിയ പാസ്‌വേഡ്',
+    setPassword: 'പുതിയ പാസ്‌വേഡ് സജ്ജമാക്കുക',
+    resetDone: 'നിങ്ങളുടെ പാസ്‌വേഡ് മാറ്റി. നിങ്ങൾ സൈൻ ഇൻ ചെയ്തു.',
   );
 }
 
