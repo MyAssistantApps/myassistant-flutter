@@ -13,6 +13,10 @@
 /// otherwise → please recharge your wallet. The words are matched by plain
 /// rules (no model), in English, with the common Hindi and Kannada words
 /// for "open" and "remind".
+library;
+
+import '../core/log.dart';
+
 class OfflineActions {
   const OfflineActions({
     required this.openApp,
@@ -80,6 +84,8 @@ class OfflineHelper {
     'photos': 'Photos', 'calculator': 'Calculator', 'calendar': 'Calendar', 'clock': 'Clock',
     'settings': 'Settings', 'contacts': 'Contacts', 'phone': 'Phone', 'messages': 'Messages',
     'play store': 'Play Store', 'truecaller': 'Truecaller', 'linkedin': 'LinkedIn',
+    'insta': 'Instagram', 'fb': 'Facebook', 'yt': 'YouTube', 'youtube music': 'YouTube Music',
+    'yt music': 'YouTube Music', 'google': 'Google', 'files': 'My Files', 'whats': 'WhatsApp', 'whatsapp app': 'WhatsApp',
   };
 
   /// The reply, having done what was asked; null only for [OfflineReason.unknown]
@@ -131,14 +137,34 @@ class OfflineHelper {
       }
     }
     if (name == null || name.isEmpty) return null;
-    final label = knownApps[name] ?? _title(name);
+    name = _appIn(name);
+    final label = knownApps[name] ?? knownApps[name.replaceAll(' ', '')] ?? _title(name);
     final ok = await actions.openApp(label).catchError((Object _) => false);
+    AppLog.add('offline', 'open $label: ${ok ? 'opened' : 'not found'}');
     if (ok) return 'Opening $label.';
     final store = actions.openStore;
     if (store != null && await store(label).catchError((Object _) => false)) {
       return '$label is not installed. I have opened it in the Play Store.';
     }
     return 'I could not find $label on this phone.';
+  }
+
+  /// The app in what followed "open": a known app named anywhere in it wins
+  /// ("YouTube and play songs" → youtube, "you tube" → youtube); otherwise the
+  /// words before "and/then/to/for/on" ("Ravi's app and call" → ravi's app).
+  static String _appIn(String said) {
+    final collapsed = said.replaceAll(' ', '');
+    for (final k in knownApps.keys) {
+      if (said == k || collapsed == k.replaceAll(' ', '')) return k;
+    }
+    final longestFirst = knownApps.keys.toList()..sort((a, b) => b.length.compareTo(a.length));
+    for (final k in longestFirst) {
+      if (RegExp('\\b${RegExp.escape(k)}\\b').hasMatch(said)) return k;
+    }
+    for (final k in longestFirst.where((k) => !k.contains(' ') && k.length > 5)) {
+      if (collapsed.contains(k)) return k;
+    }
+    return said.split(RegExp(r'\s+(?:and|then|to|for|on|so)\s+')).first.trim();
   }
 
   static String _title(String s) =>

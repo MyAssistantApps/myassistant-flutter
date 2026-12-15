@@ -194,4 +194,21 @@ void main() {
       expect(await broken.tryAnswer('remind me to x at 5 pm'), 'I could not set the reminder. Please try again.');
     });
   });
+
+  test('the app is found inside what the phone heard', () async {
+    for (final said in ['open you tube', 'Open YouTube and play some songs', 'open YouTube app please',
+        'open insta', 'open whats app', 'can you open youtube music']) {
+      opened.clear();
+      await helper.tryAnswer(said);
+      expect(opened.length, 1, reason: said);
+    }
+    opened.clear();
+    await helper.tryAnswer('open you tube');
+    await helper.tryAnswer('Open YouTube and play some songs');
+    await helper.tryAnswer('open insta');
+    await helper.tryAnswer('open whats app');
+    await helper.tryAnswer('can you open youtube music');
+    await helper.tryAnswer('open keep notes and write milk');
+    expect(opened, ['YouTube', 'YouTube', 'Instagram', 'WhatsApp', 'YouTube Music', 'Keep Notes']);
+  });
 }
