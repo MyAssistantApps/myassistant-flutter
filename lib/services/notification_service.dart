@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -281,6 +283,7 @@ class ReminderNotifications {
   /// answer, and whenever the Today screen edits a reminder.
   Future<List<Reminder>> sync() async {
     List<Reminder> reminders = const [];
+    await _uploadOffline();
     try {
       reminders = await ApiService.fetchReminders();
     } catch (_) {
@@ -337,6 +340,10 @@ class ReminderNotifications {
       }
       AppLog.add('remind',
           'scheduled $scheduled reminder alarm(s)${failedCount > 0 ? ", $failedCount failed" : ""} (${mode == AndroidScheduleMode.exactAllowWhileIdle ? "exact" : "inexact"})');
+      // Reminders made offline and not yet on the server ring too.
+      for (final o in await offlineReminders()) {
+        await _scheduleOffline(o.$1, o.$2, mode);
+      }
       // cancelAll() above also took a running focus countdown: put it back.
       await FocusService.instance.rearm();
       if (shopTrip) await ShopHandoffRunner.instance.rearm(stillShown: shopShown);
@@ -344,6 +351,97 @@ class ReminderNotifications {
       AppLog.add('remind', 'sync failed: $e');
     }
     return reminders;
+  }
+
+  // ---------------------------------------------------- offline reminders
+
+  static const _offlineKey = 'offline_reminders_v1';
+
+  /// Reminders set while the server could not be reached (the offline
+  /// helper, 2026-12-15): kept on the phone, ringing from the phone, and
+  /// sent to the server at the next [sync] that reaches it.
+  Future<List<(String, DateTime)>> offlineReminders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_offlineKey) ?? const [];
+      return [
+        for (final r in raw)
+          if (jsonDecode(r) case {'text': final String t, 'at': final int at})
+            (t, DateTime.fromMillisecondsSinceEpoch(at)),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _saveOffline(List<(String, DateTime)> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_offlineKey, [
+      for (final r in list) jsonEncode({'text': r.$1, 'at': r.$2.millisecondsSinceEpoch}),
+    ]);
+  }
+
+  /// Saves the reminder on the server when it answers, otherwise on the
+  /// phone (it rings from here, and is uploaded later). False only when
+  /// neither worked.
+  Future<bool> remind(String text, DateTime at) async {
+    try {
+      await ApiService.createReminder(text, at);
+      sync().ignore();
+      return true;
+    } catch (_) {}
+    try {
+      final list = await offlineReminders();
+      list.add((text, at));
+      await _saveOffline(list);
+      if (!_ready) await init();
+      if (_ready) await _scheduleOffline(text, at, await _scheduleMode());
+      AppLog.add('remind', 'saved on the phone until the server answers');
+      return true;
+    } catch (e) {
+      AppLog.add('remind', 'offline reminder failed: $e');
+      return false;
+    }
+  }
+
+  Future<void> _scheduleOffline(String text, DateTime at, AndroidScheduleMode mode) async {
+    if (!at.isAfter(DateTime.now())) return;
+    try {
+      await _plugin.zonedSchedule(
+        offlineIdFor(text, at),
+        'Reminder',
+        text,
+        tz.TZDateTime.from(at, tz.local),
+        const NotificationDetails(android: _softChannel, iOS: DarwinNotificationDetails()),
+        androidScheduleMode: mode,
+      );
+    } catch (e) {
+      AppLog.add('remind', 'offline schedule failed: $e');
+    }
+  }
+
+  /// A notification id of its own, far above the server's reminder ids.
+  @visibleForTesting
+  static int offlineIdFor(String text, DateTime at) =>
+      1500000000 + (Object.hash(text, at.millisecondsSinceEpoch) & 0x1FFFFFFF) % 600000000;
+
+  /// Sends the phone's reminders to the server; each one that is saved there
+  /// leaves the phone's list (the server's copy rings from then on).
+  Future<void> _uploadOffline() async {
+    final list = await offlineReminders();
+    if (list.isEmpty) return;
+    final left = <(String, DateTime)>[];
+    for (final r in list) {
+      if (!r.$2.isAfter(DateTime.now())) continue; // already rang from the phone
+      try {
+        await ApiService.createReminder(r.$1, r.$2);
+      } catch (_) {
+        left.add(r);
+      }
+    }
+    try {
+      await _saveOffline(left);
+    } catch (_) {}
   }
 
   Future<AndroidScheduleMode> _scheduleMode() async {

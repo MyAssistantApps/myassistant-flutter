@@ -21,6 +21,7 @@ import '../core/log.dart';
 import 'assistant_role.dart';
 import 'config.dart';
 import 'model_port.dart';
+import 'phone_voice.dart';
 import 'speech_markup.dart';
 
 /// Where spoken audio goes: the app's PCM player (wired by the engine).
@@ -320,6 +321,7 @@ class _Part {
   int rate = 24000;
   int handed = 0;
   bool finished = false;
+  bool phoneSaid = false;
 }
 
 /// A reply spoken while it is still being written (brain.dart).
@@ -392,6 +394,7 @@ class SpeechStream {
   void cancel() {
     if (_cancelled) return;
     _cancelled = true;
+    PhoneVoice.stop().ignore();
     for (final s in List.of(_subs)) {
       s.cancel().ignore();
     }
@@ -516,6 +519,17 @@ class SpeechStream {
         }
       }
       if (!p.finished) return; // more of this sentence is on its way
+      // No audio came for it (the server's speech is out): the phone's own
+      // voice says it, in its place, rather than leaving a silent gap.
+      final say = PhoneVoice.say;
+      if (p.chunks.isEmpty && !p.phoneSaid && _sink != null && say != null && p.text.trim().isNotEmpty) {
+        p.phoneSaid = true;
+        AppLog.add('tts', 'sentence ${p.index}: said by the phone voice');
+        final text = p.text;
+        _queue = _queue.then((_) async {
+          if (!_dead) await say(text);
+        }).catchError((Object _) {});
+      }
       _next++;
     }
     if (_closed && _running == 0 && !_done.isCompleted) {

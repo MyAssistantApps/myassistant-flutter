@@ -73,6 +73,9 @@ import 'cloud.dart';
 import 'config.dart';
 import 'local_tools.dart';
 import 'model_port.dart';
+import '../services/net_status.dart';
+import 'offline_helper.dart';
+import 'phone_voice.dart';
 import 'router.dart';
 import 'server_model_port.dart' show ServerModelException;
 import 'speech.dart';
@@ -348,6 +351,25 @@ class _Turn {
 }
 
 class AssistantBrain {
+  /// THE OFFLINE HELPER (owner, 2026-12-15): answers on the phone itself
+  /// when the AI cannot (no internet; credits or wallet exhausted): opens
+  /// apps, sets reminders, alarms and timers, tells the time, does sums,
+  /// and otherwise asks to connect or to recharge the wallet. Set at start
+  /// (main.dart); null leaves the plain error.
+  static Future<String> Function(String words, OfflineReason reason)? offlineAnswer;
+
+  /// Why [e] means the AI cannot answer now, or null for any other failure.
+  static OfflineReason? offlineReasonFor(Object e) {
+    final code = BrainError.from(e).code;
+    if (code == 'offline') return OfflineReason.offline;
+    if (code == 'timeout' && NetStatus.instance.state.value == NetState.offline) return OfflineReason.offline;
+    if (e is ServerModelException && (e.status == 402 || e.status == 429 || e.status >= 500)) {
+      return OfflineReason.unavailable;
+    }
+    if (code == 'quota' || code == 'server' || code == 'not_enabled') return OfflineReason.unavailable;
+    return null;
+  }
+
   AssistantBrain({
     required ToolServer server,
     required AiConfigStore configs,
@@ -708,6 +730,22 @@ class AssistantBrain {
     } catch (e) {
       if (t.cancelled) return;
       AppLog.add('brain', 'turn failed: ${describeError(e)}');
+      final reason = offlineReasonFor(e);
+      final helper = offlineAnswer;
+      final said = rawText.trim();
+      if (reason != null && helper != null && said.isNotEmpty && image == null) {
+        try {
+          final reply = await helper(said, reason);
+          if (t.cancelled) return;
+          AppLog.add('brain', 'answered on the phone (${reason.name})');
+          _remember(said, reply);
+          t.emit(BrainFinalText(text: reply, route: AiRoute.shortcut, turnId: t.tid));
+          if (speak) await PhoneVoice.say?.call(reply);
+          return;
+        } catch (e2) {
+          AppLog.add('brain', 'offline helper failed: ${describeError(e2)}');
+        }
+      }
       t.emit(BrainError.from(e));
     }
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'features/draft/draft_pad.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
+import 'ai/offline_wiring.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
@@ -137,6 +138,9 @@ Future<void> main() async {
   // phone (review, 2026-09-26: they met the next account on a shared phone).
   // The screen stays on while the assistant talks (owner, 2026-11-04).
   ScreenAwake.instance.watch();
+  // With no internet or no AI credits, the phone itself still opens apps,
+  // sets reminders, alarms and timers (owner, 2026-12-15).
+  installOfflineHelper();
   // Profession-specific workspaces follow the signed-in account. Anything
   // cached for the clinic is dropped the moment the account (or its
   // persona) changes, so one doctor's patients never flash for another.
