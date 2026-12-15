@@ -117,11 +117,18 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     return _nextBlink = Timer(Duration(milliseconds: wait), () async {
       if (!mounted || _still) return;
       await _blink.forward(from: 0);
-      if (mounted && !_still && _rand.nextDouble() < 0.25) {
-        await Future<void>.delayed(const Duration(milliseconds: 90));
-        if (mounted && !_still) await _blink.forward(from: 0);
+      if (!mounted || _still) return;
+      if (_rand.nextDouble() >= 0.25) {
+        _scheduleBlink();
+        return;
       }
-      if (mounted && !_still) _scheduleBlink();
+      // A double blink. The pause is a Timer held in _nextBlink, so leaving
+      // the screen cancels it (a Future.delayed could not be cancelled).
+      _nextBlink = Timer(const Duration(milliseconds: 90), () async {
+        if (!mounted || _still) return;
+        await _blink.forward(from: 0);
+        if (mounted && !_still) _scheduleBlink();
+      });
     });
   }
 
