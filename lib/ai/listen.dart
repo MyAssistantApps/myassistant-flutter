@@ -263,8 +263,23 @@ class CloudTranscriber {
       "speaker's usual language is $language. Reply with the words only: no "
       'quotes, labels or notes. If there is no speech, reply with nothing.';
 
+  /// THE PHONE'S OWN EARS WHEN THE CLOUD CANNOT WRITE (owner, 2026-12-15:
+  /// with the AI's credits gone, spoken words were lost and the app sat on
+  /// "Listening"). A failed transcription rests the cloud for [rest]: the
+  /// phone's recogniser (free, offline) hears every turn until then.
+  static DateTime? restUntil;
+  static const rest = Duration(minutes: 10);
+  static bool get resting {
+    final until = restUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
+
+  /// The last [transcribe] failed (rather than hearing nothing).
+  bool lastFailed = false;
+
   Future<String> transcribe(Uint8List audio, String mimeType, {String? languageCode}) async {
     final cfg = _config();
+    lastFailed = false;
     try {
       final resp = await port
           .generate(ModelRequest(
@@ -277,8 +292,11 @@ class CloudTranscriber {
             ],
           ))
           .timeout(timeout);
+      restUntil = null;
       return (resp.text ?? '').trim().replaceAll(RegExp(r'^["“]|["”]$'), '').trim();
     } catch (_) {
+      lastFailed = true;
+      restUntil = DateTime.now().add(rest);
       return '';
     }
   }
@@ -330,6 +348,9 @@ class VoiceListener {
   final double speechLevel;
 
   _Session? _session;
+
+  /// The [HearError] code for words that were heard but not written down.
+  static const sayAgain = 'say_again';
 
   /// One utterance: partial words, the end of speech, then [HearFinal] (or
   /// [HearError]), and the stream closes. [language] defaults to the
@@ -411,7 +432,7 @@ class VoiceListener {
     // transcribe it in whatever language was spoken. The phone's own
     // recogniser stays as the fallback when the recorder will not start.
     final rec = recorder;
-    if (rec != null && transcriber != null && _config().listen.record) {
+    if (rec != null && transcriber != null && _config().listen.record && !CloudTranscriber.resting) {
       if (await rec.start()) return _runCloud(s, started: true);
       if (s.closed) return;
     }
@@ -482,6 +503,9 @@ class VoiceListener {
       return s.finish('', fromCloud: true);
     }
     final text = await tr.transcribe(audio.bytes, audio.mimeType, languageCode: s.language);
+    // The words were said but could not be written down: asked for again,
+    // and the phone's own recogniser hears them from now on.
+    if (tr.lastFailed) return s.fail(sayAgain);
     s.finish(text, fromCloud: true, audio: audio);
   }
 }

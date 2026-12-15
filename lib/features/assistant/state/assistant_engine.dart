@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../jyotish/jyotish_screen.dart';
+import '../../../ai/phone_voice.dart';
 import '../../../ai/assistant_role.dart';
 import '../../../ai/brain.dart';
 import '../../../ai/listen.dart';
@@ -1480,6 +1481,17 @@ class AssistantEngine extends ChangeNotifier {
   void _hearFailed(HearError e) {
     AppLog.add('voice', 'listening failed: ${e.code}');
     final epoch = _voiceEpoch;
+    if (e.code == VoiceListener.sayAgain) {
+      // The cloud could not write the words down; the phone's own
+      // recogniser listens from now on (listen.dart). Asked once, aloud.
+      AppLog.add('voice', 'the phone listens from now on');
+      _captionLine('assistant', sayAgainLine);
+      unawaited(() async {
+        await PhoneVoice.say?.call(sayAgainLine);
+        if (epoch == _voiceEpoch) _maybeListen();
+      }());
+      return;
+    }
     if (e.code == 'permission') {
       unawaited(_stopVoice());
       // Declined at sign-up ("Continue With Typing Only"): ask now, once
@@ -1513,6 +1525,8 @@ class AssistantEngine extends ChangeNotifier {
       if (epoch == _voiceEpoch) _maybeListen();
     });
   }
+
+  static const sayAgainLine = 'Sorry, I did not catch that. Please say it again.';
 
   /// BARGE-IN: the owner talked over her (the microphone heard it) or
   /// tapped. She stops at once, the turn is dropped, and the conversation
