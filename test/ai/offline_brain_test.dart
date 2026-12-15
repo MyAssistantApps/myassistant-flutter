@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:myassistant/ai/brain.dart';
 import 'package:myassistant/ai/cloud.dart';
+import 'package:myassistant/ai/listen.dart';
 import 'package:myassistant/ai/model_port.dart';
 import 'package:myassistant/ai/offline_helper.dart';
 import 'package:myassistant/ai/server_model_port.dart';
@@ -64,8 +65,10 @@ void main() {
   });
 
   test('credits exhausted: the phone answers, no error is shown', () async {
+    CloudTranscriber.restUntil = null;
     final events = await _brain(ServerModelException(429, 'insufficient_quota')).turn(text: 'open swiggy').toList();
     expect(asked, [('open swiggy', OfflineReason.unavailable)]);
+    expect(CloudTranscriber.resting, isTrue, reason: 'the phone hears the next words itself');
     expect(events.whereType<BrainFinalText>().single.text, 'Opening Swiggy.');
     expect(events.whereType<BrainError>(), isEmpty);
   });

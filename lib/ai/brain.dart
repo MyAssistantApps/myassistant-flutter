@@ -71,6 +71,7 @@ import '../core/log.dart';
 import '../services/device_capabilities.dart';
 import 'cloud.dart';
 import 'config.dart';
+import 'listen.dart' show CloudTranscriber;
 import 'local_tools.dart';
 import 'model_port.dart';
 import '../services/net_status.dart';
@@ -735,6 +736,11 @@ class AssistantBrain {
       final reason = offlineReasonFor(e);
       final helper = offlineAnswer;
       final said = rawText.trim();
+      // Credits gone (ours or the wallet's): the phone hears the next words
+      // itself rather than sending them to be written down (listen.dart).
+      if (reason == OfflineReason.unavailable || reason == OfflineReason.walletEmpty) {
+        CloudTranscriber.restNow();
+      }
       if (reason != null && helper != null && said.isNotEmpty && image == null) {
         try {
           final reply = await helper(said, reason);

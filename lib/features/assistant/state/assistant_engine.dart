@@ -1485,6 +1485,7 @@ class AssistantEngine extends ChangeNotifier {
       // The cloud could not write the words down; the phone's own
       // recogniser listens from now on (listen.dart). Asked once, aloud.
       AppLog.add('voice', 'the phone listens from now on');
+      _lastLifeAt = DateTime.now(); // the conversation goes on
       _captionLine('assistant', sayAgainLine);
       unawaited(() async {
         await PhoneVoice.say?.call(sayAgainLine);

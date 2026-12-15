@@ -274,6 +274,13 @@ class CloudTranscriber {
     return until != null && DateTime.now().isBefore(until);
   }
 
+  /// Rests the cloud now (the AI said its credits are gone).
+  static void restNow() => restUntil = DateTime.now().add(rest);
+
+  /// [text] says the AI has no credits (OpenAI's words, or a 402/429).
+  static bool creditsGone(String text) =>
+      RegExp(r'insufficient_quota|no credits|credits remaining|quota', caseSensitive: false).hasMatch(text);
+
   /// The last [transcribe] failed (rather than hearing nothing).
   bool lastFailed = false;
 

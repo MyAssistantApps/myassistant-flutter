@@ -8,6 +8,7 @@ import 'package:web_socket_channel/io.dart';
 
 import '../core/log.dart';
 import '../services/api_service.dart';
+import 'listen.dart' show CloudTranscriber;
 import 'live_voice.dart';
 
 /// THE FAST VOICE ON OPENAI REALTIME (2026-10-02, the owner: "completely
@@ -266,6 +267,10 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
         final msg =
             err is Map ? '${err['message'] ?? err['code'] ?? err}' : '$err';
         AppLog.add('live', 'realtime: $msg');
+        // No AI credits: the classic voice that takes over hears with the
+        // phone's own recogniser from its first word (listen.dart).
+        final code = err is Map ? '${err['code'] ?? err['type'] ?? ''}' : '';
+        if (CloudTranscriber.creditsGone('$code $msg')) CloudTranscriber.restNow();
         if (!_ready.isCompleted) _ready.completeError(StateError(msg));
       default:
         break;

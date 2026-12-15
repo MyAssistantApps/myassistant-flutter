@@ -96,4 +96,12 @@ void main() {
     expect(heard.whereType<HearFinal>().single.text, 'open youtube');
     expect(CloudTranscriber.resting, isFalse);
   });
+
+  test('credits gone is recognised, and rests the cloud at once', () {
+    expect(CloudTranscriber.creditsGone('insufficient_quota You have no credits remaining.'), isTrue);
+    expect(CloudTranscriber.creditsGone('Server disconnected'), isFalse);
+    expect(CloudTranscriber.resting, isFalse);
+    CloudTranscriber.restNow();
+    expect(CloudTranscriber.resting, isTrue);
+  });
 }
