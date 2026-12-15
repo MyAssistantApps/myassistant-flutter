@@ -70,4 +70,20 @@ void main() {
     await engine.speak('Hello there.', RecordingSink());
     expect(said, isEmpty);
   });
+
+  test('the saver voice: the phone says every sentence; the server is never asked', () async {
+    final model = FakeModel([]);
+    final engine = SpeechEngine(port: model, config: () => const AiConfig(speak: 'phone'));
+    final handed = await engine.speak('This is the first sentence of the reply. And this is the second sentence of it.', RecordingSink());
+    expect(model.requests, isEmpty, reason: 'no paid speech');
+    expect(said, ['This is the first sentence of the reply.', 'And this is the second sentence of it.']);
+    expect(handed, 2, reason: 'spoken, so never "could not be spoken"');
+  });
+
+  test('the served setting: phone or cloud; an older server means cloud', () {
+    expect(AiConfig.fromJson({'speak': 'phone'}).phoneSpeaks, isTrue);
+    expect(AiConfig.fromJson({'speak': 'cloud'}).phoneSpeaks, isFalse);
+    expect(AiConfig.fromJson(<String, dynamic>{}).phoneSpeaks, isFalse);
+    expect(AiConfig.fromJson({'speak': 'phone'}).withVoice('ash').phoneSpeaks, isTrue);
+  });
 }

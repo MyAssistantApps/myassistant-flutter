@@ -403,6 +403,15 @@ class SpeechStream {
   }
 
   void _startMore() {
+    // THE SAVER VOICE: the phone says every sentence; nothing is asked of
+    // the server's speech model (it costs, and the phone's voice is free).
+    if (_engine._config().phoneSpeaks && PhoneVoice.say != null) {
+      while (_started < _parts.length) {
+        _parts[_started++].finished = true;
+      }
+      _pump();
+      return;
+    }
     while (!_dead && _running < _engine.parallel && _started < _parts.length) {
       final p = _parts[_started++];
       _running++;
@@ -524,7 +533,10 @@ class SpeechStream {
       final say = PhoneVoice.say;
       if (p.chunks.isEmpty && !p.phoneSaid && _sink != null && say != null && p.text.trim().isNotEmpty) {
         p.phoneSaid = true;
-        AppLog.add('tts', 'sentence ${p.index}: said by the phone voice');
+        _handed++; // it was spoken: not a reply that "could not be spoken"
+        if (!_engine._config().phoneSpeaks) {
+          AppLog.add('tts', 'sentence ${p.index}: said by the phone voice');
+        }
         final text = p.text;
         _queue = _queue.then((_) async {
           if (!_dead) await say(text);

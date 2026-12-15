@@ -860,6 +860,12 @@ class AssistantEngine extends ChangeNotifier {
     // Never into an open microphone: it would hear her as the owner.
     if (_listening) await _stopListening();
     final epoch = _sayEpoch;
+    final phone = PhoneVoice.say;
+    if (AiConfigStore.instance.current.phoneSpeaks && phone != null) {
+      await phone(SpeechEngine.forSpeech(line));
+      _maybeListen();
+      return;
+    }
     try {
       await for (final c in _speech.synthesizeChunks(line)) {
         if (epoch != _sayEpoch) break;

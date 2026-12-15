@@ -255,8 +255,15 @@ class AiConfig {
     this.limits = const AiLimits(),
     this.live = const AiLive(),
     this.listen = const AiListen(),
+    this.speak = 'cloud',
     this.fromServer = false,
   });
+
+  /// Who speaks the classic voice's replies (served, 2026-12-15): 'phone' —
+  /// the phone's own voice, free (the saver tier); 'cloud' — the server's
+  /// speech model. An older server says nothing: 'cloud'.
+  final String speak;
+  bool get phoneSpeaks => speak == 'phone';
 
   final AiModels models;
   final AiRouting routing;
@@ -280,6 +287,7 @@ class AiConfig {
         limits: limits,
         live: live,
         listen: listen,
+        speak: speak,
         fromServer: fromServer,
       );
 
@@ -289,6 +297,7 @@ class AiConfig {
         limits: AiLimits.fromJson(j['limits']),
         live: AiLive.fromJson(j['live']),
         listen: AiListen.fromJson(j['listen']),
+        speak: j['speak'] == 'phone' ? 'phone' : 'cloud',
         fromServer: true,
       );
 }
