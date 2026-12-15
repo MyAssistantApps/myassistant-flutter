@@ -78,6 +78,27 @@ void main() {
     });
   });
 
+  test('not installed: its Play Store page opens', () async {
+    installed = false;
+    final stores = <String>[];
+    final withStore = OfflineHelper(
+      OfflineActions(
+        openApp: (_) async => false,
+        openStore: (n) async {
+          stores.add(n);
+          return true;
+        },
+        addReminder: (_, __) async => true,
+        setAlarm: (_, __) async => true,
+        setTimer: (_) async => true,
+        torch: (_) async => true,
+      ),
+      now: () => now,
+    );
+    expect(await withStore.tryAnswer('open Swiggy'), 'Swiggy is not installed. I have opened it in the Play Store.');
+    expect(stores, ['Swiggy']);
+  });
+
   group('reminders', () {
     test('"remind me to call Ravi at 5 pm" is set and confirmed', () async {
       final r = await helper.tryAnswer('Remind me to call Ravi at 5 pm');
@@ -150,8 +171,12 @@ void main() {
 
     test('offline: connect to the internet; credits out: recharge the wallet', () async {
       expect(await helper.answer('write me a poem', OfflineReason.offline), OfflineHelper.offlineLine);
-      expect(await helper.answer('write me a poem', OfflineReason.unavailable), OfflineHelper.rechargeLine);
+      expect(await helper.answer('write me a poem', OfflineReason.walletEmpty), OfflineHelper.rechargeLine);
+      // Our own credits gone: the user is not asked to pay for our problem.
+      expect(await helper.answer('write me a poem', OfflineReason.unavailable), OfflineHelper.laterLine);
       expect(OfflineHelper.rechargeLine, contains('recharge your wallet'));
+      expect(await helper.answer('write me a poem', OfflineReason.unknown), isNull);
+      expect(await helper.answer('open swiggy', OfflineReason.unknown), 'Opening Swiggy.');
     });
 
     test('an action that throws is reported, never a crash', () async {

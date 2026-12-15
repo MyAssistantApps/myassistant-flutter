@@ -16,6 +16,7 @@
 class OfflineActions {
   const OfflineActions({
     required this.openApp,
+    this.openStore,
     required this.addReminder,
     required this.setAlarm,
     required this.setTimer,
@@ -25,6 +26,10 @@ class OfflineActions {
   /// Opens the app called [name]; false when it is not on the phone.
   final Future<bool> Function(String name) openApp;
 
+  /// Opens [name]'s Play Store page (owner, 2026-09-23: "open X" for an
+  /// app that is not installed goes to the store, never a dead end).
+  final Future<bool> Function(String name)? openStore;
+
   /// Saves a reminder for [at]; false when it could not be saved.
   final Future<bool> Function(String text, DateTime at) addReminder;
   final Future<bool> Function(int hour, int minute) setAlarm;
@@ -33,7 +38,19 @@ class OfflineActions {
 }
 
 /// Why the AI could not answer, which decides the last line.
-enum OfflineReason { offline, unavailable }
+enum OfflineReason {
+  offline,
+
+  /// The user's own wallet is empty (the server's 402).
+  walletEmpty,
+
+  /// Our AI service cannot answer (its credits are gone, or it is down).
+  unavailable,
+
+  /// A failure whose cause is unclear: the phone still does what it can,
+  /// and otherwise the usual error stands.
+  unknown,
+}
 
 class OfflineHelper {
   OfflineHelper(this.actions, {DateTime Function()? now}) : _now = now ?? DateTime.now;
@@ -46,6 +63,9 @@ class OfflineHelper {
       'tell the time and do quick sums. Please connect to the internet for anything else.';
   static const rechargeLine =
       'I am unable to answer that right now. Please recharge your wallet to continue.';
+  static const laterLine =
+      'I am unable to answer that right now. I can still open apps, set reminders, alarms and timers, '
+      'tell the time and do quick sums. Please try again a little later for anything else.';
 
   /// Apps people name most, as said → as the phone labels them.
   static const knownApps = <String, String>{
@@ -62,9 +82,16 @@ class OfflineHelper {
     'play store': 'Play Store', 'truecaller': 'Truecaller', 'linkedin': 'LinkedIn',
   };
 
-  /// The reply, having done what was asked; never null.
-  Future<String> answer(String words, OfflineReason reason) async =>
-      await tryAnswer(words) ?? (reason == OfflineReason.offline ? offlineLine : rechargeLine);
+  /// The reply, having done what was asked; null only for [OfflineReason.unknown]
+  /// when the phone cannot do it alone.
+  Future<String?> answer(String words, OfflineReason reason) async =>
+      await tryAnswer(words) ??
+      switch (reason) {
+        OfflineReason.offline => offlineLine,
+        OfflineReason.walletEmpty => rechargeLine,
+        OfflineReason.unavailable => laterLine,
+        OfflineReason.unknown => null,
+      };
 
   /// The reply when the words are something the phone can do alone; null otherwise.
   Future<String?> tryAnswer(String words) async {
@@ -106,7 +133,12 @@ class OfflineHelper {
     if (name == null || name.isEmpty) return null;
     final label = knownApps[name] ?? _title(name);
     final ok = await actions.openApp(label).catchError((Object _) => false);
-    return ok ? 'Opening $label.' : 'I could not find $label on this phone.';
+    if (ok) return 'Opening $label.';
+    final store = actions.openStore;
+    if (store != null && await store(label).catchError((Object _) => false)) {
+      return '$label is not installed. I have opened it in the Play Store.';
+    }
+    return 'I could not find $label on this phone.';
   }
 
   static String _title(String s) =>

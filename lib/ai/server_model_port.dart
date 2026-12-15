@@ -87,7 +87,7 @@ class ServerModelPort implements ModelPort {
     if (json is! Map<String, Object?>) return null;
     if (json['error'] != null) {
       final e = json['error'];
-      throw ServerModelException(0, e is Map ? '${e['message'] ?? e}' : '$e');
+      throw ServerModelException(statusOf(e), e is Map ? '${e['message'] ?? e}' : '$e');
     }
     return parseChunk(json);
   }
@@ -104,7 +104,7 @@ class ServerModelPort implements ModelPort {
     if (json is! Map<String, Object?>) throw ServerModelException(0, 'not an answer');
     if (json['error'] != null) {
       final e = json['error'];
-      throw ServerModelException(0, e is Map ? '${e['message'] ?? e}' : '$e');
+      throw ServerModelException(statusOf(e), e is Map ? '${e['message'] ?? e}' : '$e');
     }
     return parseChunk(json);
   }
@@ -124,6 +124,15 @@ class ServerModelPort implements ModelPort {
       AppLog.add('ai', 'server warm-up skipped: ${e.runtimeType}');
     }
   }
+}
+
+/// The status the server put in an error inside an answer (`{"error":
+/// {"message", "status"}}`): 429 when the AI's credits are gone. Without it
+/// every such failure looked alike to the phone (tested on a phone,
+/// 2026-12-15: credits exhausted arrived as status 0).
+int statusOf(Object? e) {
+  final s = e is Map ? e['status'] : null;
+  return s is num ? s.toInt() : int.tryParse('${s ?? ''}') ?? 0;
 }
 
 class ServerModelException implements Exception {

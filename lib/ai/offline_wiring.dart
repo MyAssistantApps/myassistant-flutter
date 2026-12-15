@@ -18,6 +18,10 @@ void installOfflineHelper() {
       final opened = await intent.invokeMethod<String>('launchApp', {'name': name, 'pkg': pkg});
       return opened != null && opened.isNotEmpty;
     },
+    openStore: (name) async {
+      final pkg = await QuickAppStore.instance.pkgFor(name) ?? '';
+      return await intent.invokeMethod<bool>('openStore', {'query': name, 'pkg': pkg}) == true;
+    },
     addReminder: ReminderNotifications.instance.remind,
     setAlarm: (hour, minute) => _clock('android.intent.action.SET_ALARM', {
       'android.intent.extra.alarm.HOUR': hour,

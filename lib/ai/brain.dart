@@ -356,17 +356,19 @@ class AssistantBrain {
   /// apps, sets reminders, alarms and timers, tells the time, does sums,
   /// and otherwise asks to connect or to recharge the wallet. Set at start
   /// (main.dart); null leaves the plain error.
-  static Future<String> Function(String words, OfflineReason reason)? offlineAnswer;
+  static Future<String?> Function(String words, OfflineReason reason)? offlineAnswer;
 
   /// Why [e] means the AI cannot answer now, or null for any other failure.
   static OfflineReason? offlineReasonFor(Object e) {
     final code = BrainError.from(e).code;
     if (code == 'offline') return OfflineReason.offline;
     if (code == 'timeout' && NetStatus.instance.state.value == NetState.offline) return OfflineReason.offline;
-    if (e is ServerModelException && (e.status == 402 || e.status == 429 || e.status >= 500)) {
+    if (e is ServerModelException && e.status == 402) return OfflineReason.walletEmpty;
+    if (e is ServerModelException && (e.status == 429 || e.status >= 500)) {
       return OfflineReason.unavailable;
     }
     if (code == 'quota' || code == 'server' || code == 'not_enabled') return OfflineReason.unavailable;
+    if (e is ServerModelException && e.status == 0) return OfflineReason.unknown;
     return null;
   }
 
@@ -737,6 +739,7 @@ class AssistantBrain {
         try {
           final reply = await helper(said, reason);
           if (t.cancelled) return;
+          if (reply == null) throw StateError('nothing the phone can do alone');
           AppLog.add('brain', 'answered on the phone (${reason.name})');
           _remember(said, reply);
           t.emit(BrainFinalText(text: reply, route: AiRoute.shortcut, turnId: t.tid));

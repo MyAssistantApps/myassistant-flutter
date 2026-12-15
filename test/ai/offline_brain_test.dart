@@ -9,7 +9,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:myassistant/ai/brain.dart';
 import 'package:myassistant/ai/cloud.dart';
-import 'package:myassistant/ai/config.dart';
 import 'package:myassistant/ai/model_port.dart';
 import 'package:myassistant/ai/offline_helper.dart';
 import 'package:myassistant/ai/server_model_port.dart';
@@ -52,11 +51,16 @@ void main() {
 
   test('the reason for each failure', () {
     expect(AssistantBrain.offlineReasonFor(ServerModelException(429, 'insufficient_quota')), OfflineReason.unavailable);
-    expect(AssistantBrain.offlineReasonFor(ServerModelException(402, 'wallet')), OfflineReason.unavailable);
+    expect(AssistantBrain.offlineReasonFor(ServerModelException(402, 'wallet')), OfflineReason.walletEmpty);
     expect(AssistantBrain.offlineReasonFor(ServerModelException(502, 'bad gateway')), OfflineReason.unavailable);
     expect(AssistantBrain.offlineReasonFor(const SocketException('no route')), OfflineReason.offline);
     expect(AssistantBrain.offlineReasonFor(ServerModelException(400, 'bad request')), isNull);
+    expect(AssistantBrain.offlineReasonFor(ServerModelException(0, 'could not be processed')), OfflineReason.unknown);
     expect(AssistantBrain.offlineReasonFor(StateError('bug')), isNull);
+    // The server's own words for a stream error (tested on a phone, 2026-12-15).
+    expect(statusOf({'message': 'x', 'status': 429}), 429);
+    expect(statusOf({'message': 'x'}), 0);
+    expect(statusOf('x'), 0);
   });
 
   test('credits exhausted: the phone answers, no error is shown', () async {
@@ -64,6 +68,12 @@ void main() {
     expect(asked, [('open swiggy', OfflineReason.unavailable)]);
     expect(events.whereType<BrainFinalText>().single.text, 'Opening Swiggy.');
     expect(events.whereType<BrainError>(), isEmpty);
+  });
+
+  test("the user's wallet empty (402): the phone answers with that reason", () async {
+    final events = await _brain(ServerModelException(402, 'credits')).turn(text: 'open swiggy').toList();
+    expect(asked.single.$2, OfflineReason.walletEmpty);
+    expect(events.whereType<BrainFinalText>(), isNotEmpty);
   });
 
   test('no internet: the phone answers with the offline reason', () async {
@@ -76,6 +86,13 @@ void main() {
     final events = await _brain(ServerModelException(400, 'bad request')).turn(text: 'open swiggy').toList();
     expect(asked, isEmpty);
     expect(events.whereType<BrainError>(), isNotEmpty);
+  });
+
+  test('unclear failure and nothing the phone can do: the plain error', () async {
+    AssistantBrain.offlineAnswer = (w, r) async => null;
+    final events = await _brain(ServerModelException(0, 'x')).turn(text: 'write a poem').toList();
+    expect(events.whereType<BrainError>(), isNotEmpty);
+    expect(events.whereType<BrainFinalText>(), isEmpty);
   });
 
   test('no helper installed: the plain error', () async {
