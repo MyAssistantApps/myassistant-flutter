@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ai/config.dart';
+import '../ai/hd_voice.dart';
 import '../ai/live_voice.dart';
 import '../design/accent_controller.dart';
 import '../features/home/home_memory.dart';
@@ -189,6 +190,38 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                           color: Neon.textDim, size: 20),
                       onTap: () => _rename(context),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // HD VOICE (owner, 2026-12-16): OpenAI's voice instead of
+                // the phone's, as before; it uses more credits.
+                ValueListenableBuilder<bool>(
+                  valueListenable: HdVoice.notifier,
+                  builder: (_, hd, __) => GroupedCard(
+                    dividerInset: 60,
+                    children: [
+                      AppleRow(
+                        leading: IconTile(
+                            Icons.graphic_eq_rounded, AppleColors.indigo),
+                        title: 'HD Voice',
+                        subtitle: hd
+                            ? 'On · OpenAI voice. Uses more credits (tokens).'
+                            : 'Off · phone voice. Turn on for the OpenAI '
+                                'voice; it uses more credits (tokens).',
+                        trailing: Switch(
+                          value: hd,
+                          onChanged: (v) {
+                            HapticFeedback.selectionClick();
+                            HdVoice.set(v);
+                          },
+                        ),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          HdVoice.set(!hd);
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

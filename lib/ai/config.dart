@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/log.dart';
+import 'hd_voice.dart';
 import '../services/api_service.dart';
 
 List<String> _strings(Object? v) => v is List
@@ -263,7 +264,8 @@ class AiConfig {
   /// the phone's own voice, free (the saver tier); 'cloud' — the server's
   /// speech model. An older server says nothing: 'cloud'.
   final String speak;
-  bool get phoneSpeaks => speak == 'phone';
+  /// The phone speaks unless the owner turned on HD Voice (You page).
+  bool get phoneSpeaks => speak == 'phone' && !HdVoice.on;
 
   final AiModels models;
   final AiRouting routing;

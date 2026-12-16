@@ -1,6 +1,7 @@
 // THE PHONE'S OWN VOICE (2026-12-15): a sentence the server could not
 // voice is said by the phone, in its place, instead of a silent gap.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myassistant/ai/hd_voice.dart';
 import 'package:myassistant/ai/config.dart';
 import 'package:myassistant/ai/phone_voice.dart';
 import 'package:myassistant/ai/speech.dart';
@@ -85,5 +86,13 @@ void main() {
     expect(AiConfig.fromJson({'speak': 'cloud'}).phoneSpeaks, isFalse);
     expect(AiConfig.fromJson(<String, dynamic>{}).phoneSpeaks, isFalse);
     expect(AiConfig.fromJson({'speak': 'phone'}).withVoice('ash').phoneSpeaks, isTrue);
+  });
+
+  test('HD Voice on: the server voice speaks even when the server chose the phone', () async {
+    HdVoice.notifier.value = true;
+    addTearDown(() => HdVoice.notifier.value = false);
+    expect(const AiConfig(speak: 'phone').phoneSpeaks, isFalse);
+    HdVoice.notifier.value = false;
+    expect(const AiConfig(speak: 'phone').phoneSpeaks, isTrue);
   });
 }
