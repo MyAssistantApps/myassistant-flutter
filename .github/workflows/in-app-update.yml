@@ -27,6 +27,15 @@ on:
       - ".github/workflows/in-app-update.yml"
       - ".github/workflows/preview.yml"
   workflow_dispatch:
+    inputs:
+      code:
+        description: "Build number to use (blank: the server's + 1)"
+        required: false
+        default: ""
+      publish:
+        description: "Upload to the server (no: build and keep the APK only)"
+        required: false
+        default: "yes"
 
 concurrency:
   group: in-app-update
@@ -91,6 +100,11 @@ jobs:
       - name: Next version number
         id: ver
         run: |
+          if [ -n "${{ inputs.code }}" ]; then
+            echo "code=${{ inputs.code }}" >> "$GITHUB_OUTPUT"
+            echo "name=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([^+]+).*/\1/')" >> "$GITHUB_OUTPUT"
+            echo "→ build number given: ${{ inputs.code }}"; exit 0
+          fi
           current=$(curl -fsS -m 30 --retry 4 --retry-delay 5 --retry-all-errors "$BACKEND/config" | python3 -c 'import json,sys; print(int(json.load(sys.stdin).get("latestVersionCode") or 0))')
           # Above any preview build too (preview.yml), so a release always
           # installs over the preview on the owner's phone. Dev down → 0.
@@ -121,6 +135,7 @@ jobs:
           retention-days: 30
 
       - name: Publish to the in-app updater
+        if: ${{ inputs.publish != 'no' }}
         env:
           ADMIN_KEY: ${{ secrets.UPDATE_ADMIN_KEY }}
           SUBJECT: ${{ github.event.head_commit.message }}
@@ -137,6 +152,7 @@ jobs:
           python3 -c 'import json; m=json.load(open("publish.json")); print("published", m.get("versionCode"), m.get("sha256","")[:12])'
 
       - name: Check the server offers it
+        if: ${{ inputs.publish != 'no' }}
         run: |
           got=$(curl -fsS -m 30 --retry 4 --retry-delay 5 --retry-all-errors "$BACKEND/config" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("latestVersionCode"))')
           [ "$got" = "${{ steps.ver.outputs.code }}" ] || { echo "::error::server offers $got, expected ${{ steps.ver.outputs.code }}"; exit 1; }
