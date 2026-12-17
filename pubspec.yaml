@@ -152,7 +152,6 @@ flutter:
     - assets/splash/ring.png
     - assets/splash/eye_left.png
     - assets/splash/eye_right.png
-    - assets/sounds/
     # Doctor's, Advocate's and Business banners (Pexels licence, CREDITS.md).
     - assets/pro/
     - assets/tryon/

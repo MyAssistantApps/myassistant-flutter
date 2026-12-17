@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -91,8 +92,29 @@ class SpeechToTextRecognizer implements RecognizerPort {
   // does not change while the app runs.
   List<String>? _locales;
 
+  // NO "TODUK / TINII" (owner, 2026-12-17): the phone's recogniser plays
+  // its own start and stop tones on the notification stream. It is muted
+  // while the recogniser runs and given back just after (EarconMute.kt).
+  static const _earcon = MethodChannel('hari/earcon');
+  static void _quiet() {
+    try {
+      _earcon.invokeMethod<void>('hold').catchError((Object _) {});
+    } catch (_) {} // no platform (tests): nothing to mute
+  }
+
+  static void _loud([int ms = 1500]) {
+    try {
+      _earcon.invokeMethod<void>('release', {'ms': ms}).catchError((Object _) {});
+    } catch (_) {}
+  }
+
+  void _status(String s) {
+    if (s == 'done' || s == 'notListening') _loud();
+    _onStatus?.call(s);
+  }
+
   void _attach() {
-    _stt.statusListener = (s) => _onStatus?.call(s);
+    _stt.statusListener = _status;
     _stt.errorListener = (e) => _onError?.call(e.errorMsg, e.permanent);
   }
 
@@ -105,7 +127,7 @@ class SpeechToTextRecognizer implements RecognizerPort {
     _onError = onError;
     try {
       final ok = await _stt.initialize(
-        onStatus: (s) => _onStatus?.call(s),
+        onStatus: _status,
         onError: (e) => _onError?.call(e.errorMsg, e.permanent),
       );
       _attach();
@@ -138,30 +160,42 @@ class SpeechToTextRecognizer implements RecognizerPort {
     required Duration pauseFor,
   }) async {
     _attach();
-    await _stt.listen(
-      onResult: (r) => onResult(r.recognizedWords, r.finalResult),
-      // Android reports roughly -2..10 dB.
-      onSoundLevelChange:
-          onLevel == null ? null : (db) => onLevel(((db + 2) / 12).clamp(0.0, 1.0)),
-      listenOptions: stt.SpeechListenOptions(
-        localeId: localeId,
-        onDevice: onDevice,
-        partialResults: true,
-        listenMode: stt.ListenMode.dictation,
-        // The listener recovers from errors itself; the plugin's own stop
-        // on error could land on the session that replaced the failed one.
-        cancelOnError: false,
-        listenFor: listenFor,
-        pauseFor: pauseFor,
-      ),
-    );
+    _quiet();
+    try {
+      await _stt.listen(
+        onResult: (r) => onResult(r.recognizedWords, r.finalResult),
+        // Android reports roughly -2..10 dB.
+        onSoundLevelChange:
+            onLevel == null ? null : (db) => onLevel(((db + 2) / 12).clamp(0.0, 1.0)),
+        listenOptions: stt.SpeechListenOptions(
+          localeId: localeId,
+          onDevice: onDevice,
+          partialResults: true,
+          listenMode: stt.ListenMode.dictation,
+          // The listener recovers from errors itself; the plugin's own stop
+          // on error could land on the session that replaced the failed one.
+          cancelOnError: false,
+          listenFor: listenFor,
+          pauseFor: pauseFor,
+        ),
+      );
+    } catch (_) {
+      _loud(0);
+      rethrow;
+    }
   }
 
   @override
-  Future<void> stop() => _stt.stop();
+  Future<void> stop() async {
+    await _stt.stop();
+    _loud();
+  }
 
   @override
-  Future<void> cancel() => _stt.cancel();
+  Future<void> cancel() async {
+    await _stt.cancel();
+    _loud();
+  }
 }
 
 /// Recorded speech for the cloud fallback.

@@ -125,6 +125,20 @@ class MainActivity : FlutterFragmentActivity() {
         intent?.getStringExtra(HomeWidgets.EXTRA_ROUTE)?.let { pendingRoute = it }
         try { HomeWidgets.redrawAll(applicationContext) } catch (_: Throwable) {}
 
+        // NO RECOGNISER TONES ON THE ORB (owner, 2026-12-17): see EarconMute.
+        EarconMute.restoreIfLeft(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hari/earcon")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hold" -> { EarconMute.hold(applicationContext); result.success(null) }
+                    "release" -> {
+                        val ms = (call.argument<Int>("ms") ?: 1500).toLong()
+                        EarconMute.release(applicationContext, ms); result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // HOME-SCREEN WIDGETS (2026-11-08): placing them, what is placed,
         // My day's numbers, and which shortcut opened us (see HomeWidgets).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hari/widgets")

@@ -80,7 +80,6 @@ import '../../../services/phone_calendar.dart';
 import '../../../services/phone_state_guard.dart';
 import '../../../services/brief_service.dart';
 import '../../../services/contacts_sync_service.dart';
-import '../../../services/listening_chime.dart';
 import '../../draft/draft_pad.dart';
 import '../../../services/usage_service.dart';
 import 'assistant_state.dart';
@@ -319,7 +318,6 @@ class AssistantEngine extends ChangeNotifier {
     // Every new conversation tries the fast voice again, whatever an
     // earlier one gave up on.
     _liveGaveUp = false;
-    unawaited(ListeningChime.warm()); // decoded before it is needed
     // THE FAST VOICE CONNECTS AS THE ORB OPENS: the instruction, tools and
     // session are warmed in parallel so the microphone can open promptly.
     if (_liveWanted) unawaited(_live.warm().catchError((Object _) => false));
@@ -2535,11 +2533,7 @@ class AssistantEngine extends ChangeNotifier {
   /// cards, nothing may keep listening or talking. Reopening starts
   /// everything fresh.
   Future<void> leaveConversation({bool chime = true}) async {
-    // THE CLOSING HALF OF THE PAIR: only when something was listening, and
-    // never off-screen.
-    final wasListening = _voiceOn || inlineVoice;
-    if (chime && wasListening && _foreground)
-      unawaited(ListeningChime.playStop());
+    // No start or stop chime (owner, 2026-12-17): the orb shows it.
     _idleStop?.cancel();
     _idleStop = null;
     _conversationOpen = false;
