@@ -21,7 +21,7 @@ PROJECT="${APP_ID#*:}"; PROJECT="${PROJECT%%:*}"   # project number
 # Create the group once; "already exists" is fine.
 if "${FB[@]}" appdistribution:groups:create "$NAME" "$ALIAS" --project "$PROJECT" 2>create.log; then
   echo "created App Distribution group '$ALIAS'"
-elif grep -qiE "already exists|ALREADY_EXISTS" create.log; then
+elif grep -qiE "already exists|ALREADY_EXISTS|409" create.log; then
   echo "group '$ALIAS' already exists"
 else
   cat create.log >&2
