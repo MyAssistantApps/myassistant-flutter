@@ -14,7 +14,10 @@ import '../design/motion.dart';
 /// fallback) but nothing ever turned them on: no row existed. Owner's pick,
 /// 2026-09-23 ("App lock with fingerprint").
 class AppLockSection extends StatefulWidget {
-  const AppLockSection({super.key});
+  const AppLockSection({super.key, this.extra = const []});
+
+  /// More rows for the Privacy & Security card (Export My Data).
+  final List<Widget> extra;
 
   @override
   State<AppLockSection> createState() => _AppLockSectionState();
@@ -105,7 +108,6 @@ class _AppLockSectionState extends State<AppLockSection> {
             AppleRow(
               leading: IconTile(Icons.fingerprint_rounded, AppleColors.green),
               title: 'App Lock',
-              subtitle: 'Fingerprint or PIN required to open the app',
               trailing: Switch(
                 value: _lock.enabled,
                 onChanged: (v) {
@@ -116,17 +118,17 @@ class _AppLockSectionState extends State<AppLockSection> {
             ),
             // Build 120: whether our team may review chats to fix mistakes.
             const HelpImproveRow(),
+            ...widget.extra,
           ],
         ),
         Padding(
-          padding: const EdgeInsets.only(left: 16, top: 6, right: 16),
+          padding: const EdgeInsets.only(left: 16, top: 8, right: 16),
           child: Text(
-            'The app locks when you have been away for more than a minute. Your PIN '
-            'stays on this phone.\n'
-            "When off, voice recordings are not kept and your chats stay "
-            'private. The assistant works the same.',
+            'App Lock asks for your fingerprint or PIN after a minute away. '
+            'Your PIN stays on this phone.',
             // textLo (2026-09-30): textDim fell under 4.5:1 on the sky.
-            style: TextStyle(color: Neon.textLo, fontSize: NeonType.caption),
+            style: NeonType.manrope(13, FontWeight.w400)
+                .copyWith(color: Neon.textLo, height: 1.35),
           ),
         ),
       ],

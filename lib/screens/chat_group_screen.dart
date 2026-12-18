@@ -201,6 +201,10 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
   /// CLEARING AND LEAVING ARE NOT UNDOABLE, SO THEY ASK FIRST. Muting is,
   /// so it does not.
   Future<void> _onMenu(String v) async {
+    if (v == 'agent') {
+      await _agentSheet();
+      return;
+    }
     if (v == 'mute') {
       final next = !_muted;
       setState(() => _muted = next);
@@ -324,6 +328,12 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
                 value: 'mute',
                 child: Text(_muted ? 'Unmute' : 'Mute Notifications'),
               ),
+              PopupMenuItem(
+                value: 'agent',
+                child: Text(_agentReplies
+                    ? 'Assistant Replies: On'
+                    : 'Assistant Replies: Off'),
+              ),
               const PopupMenuItem(
                 value: 'clear',
                 child: Text('Clear Chat'),
@@ -359,7 +369,7 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
       ),
       body: Column(
         children: [
-          _agentBar(),
+          if (_agentReplies) _agentBar(),
           Expanded(
             child: _loading
                 ? const NeonLoader.page()
@@ -378,16 +388,12 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
                 : _messages.isEmpty
                     // The shared empty state (2026-09-30); the box below
                     // is the next step.
-                    ? const NeonEmptyState(
-                        icon: Icons.forum_outlined,
-                        title: 'No Messages Yet',
-                        body: 'Send a message to begin the conversation.',
-                      )
+                    ? _emptyState()
                     : ListView.builder(
                         controller: _scroll,
                         padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
                         itemCount: _messages.length,
-                        itemBuilder: (_, i) => _bubble(_messages[i]),
+                        itemBuilder: (_, i) => _entry(i),
                       ),
           ),
           _composer(),
@@ -396,62 +402,154 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
     );
   }
 
-  /// The switch, and the sentence that makes the whole design honest.
-  /// LIT WHEN ON (2026-09-30): the room's one important state, so the
-  /// card glows while assistants may answer here and sits quiet when not.
+  /// ASSISTANT REPLIES (2026-12-18): the switch and its explanation live in
+  /// a sheet from the menu; the chat itself carries one quiet line, and
+  /// only while assistants may answer here.
   Widget _agentBar() => Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-        child: GlowCard(
-          tone: NeonTone.brand,
-          radius: Neon.rMd,
-          // Calm (2026-10-04): a setting, not an alert.
-          rimWidth: 1,
-          halo: 0,
-          padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-          // One node for a screen reader: the switch is named by the words
-          // beside it (it was an unlabelled toggle).
-          child: MergeSemantics(
+        padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Neon.rSm),
+          onTap: _agentSheet,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.support_agent_rounded,
-                    size: 18,
-                    color: _agentReplies ? Neon.violet : Neon.textLo),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Allow My Assistant to Reply Here',
-                        style: TextStyle(
-                            color: Neon.textHi,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'In this group, members’ assistants may answer on '
-                        'their behalf while they are away.',
-                        style: TextStyle(
-                            color: Neon.textLo, fontSize: 12, height: 1.3),
-                      ),
-                    ],
+                Icon(Icons.auto_awesome_rounded,
+                    size: 13, color: Neon.violet),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Assistants may reply here while members are away',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Neon.textLo, fontSize: 12),
                   ),
                 ),
-                Switch(
-                  value: _agentReplies,
-                  onChanged: _toggleAgent,
-                ),
+                const SizedBox(width: 6),
+                Text('Change',
+                    style: TextStyle(
+                        color: Neon.violet,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
               ],
             ),
           ),
         ),
       );
 
+  Future<void> _agentSheet() => showAppSheet<void>(
+        context: context,
+        builder: (c) => StatefulBuilder(
+          builder: (c, setSheet) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 20),
+              child: MergeSemantics(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Assistant Replies',
+                              style: NeonType.manrope(17, FontWeight.w600)
+                                  .copyWith(color: Neon.textHi)),
+                          const SizedBox(height: 6),
+                          Text(
+                            'In this group, members’ assistants may '
+                            'answer on their behalf while they are away. '
+                            'Their messages are marked as sent by an assistant.',
+                            style: TextStyle(
+                                color: Neon.textLo,
+                                fontSize: 14,
+                                height: 1.4),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Switch(
+                      value: _agentReplies,
+                      onChanged: (v) async {
+                        await _toggleAgent(v);
+                        setSheet(() {});
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// A new group: one small line and two ways to start.
+  Widget _emptyState() => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.forum_outlined, size: 32, color: Neon.textDim),
+              const SizedBox(height: 12),
+              Text('No messages yet',
+                  style: NeonType.manrope(17, FontWeight.w600)
+                      .copyWith(color: Neon.textHi)),
+              const SizedBox(height: 4),
+              Text('Say something to get the group going.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Neon.textLo, fontSize: 14)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final s in const [
+                    'Hi everyone \u{1F44B}',
+                    'Here\u2019s today\u2019s update: ',
+                  ])
+                    ActionChip(
+                      label: Text(s.trim()),
+                      onPressed: () {
+                        _c.text = s;
+                        _c.selection =
+                            TextSelection.collapsed(offset: s.length);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// One row: a day label when the day changes, then the message. The
+  /// sender's name shows once, at the start of their run.
+  Widget _entry(int i) {
+    final m = _messages[i];
+    Object who(_Msg x) => x.mine ? '' : x.name;
+    final newDay =
+        m.at > 0 && (i == 0 || !chatSameDay(_messages[i - 1].at, m.at));
+    final tail = chatEndsRun<_Msg>(_messages, i, who, (x) => x.at);
+    final first = newDay ||
+        i == 0 ||
+        chatEndsRun<_Msg>(_messages, i - 1, who, (x) => x.at);
+    final row = m.deleted && m.tasks == null
+        ? ChatDeletedNote(mine: m.mine)
+        : _bubble(m, tail: tail, first: first);
+    if (!newDay) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [ChatDaySeparator(m.at), row],
+    );
+  }
+
   /// 2026-09-30: the shared bubble (lib/widgets/chat_bubble.dart) — yours
   /// in the brand gradient with its halo, theirs on the raised surface
   /// with a rim and the sender's first name in the accent.
-  Widget _bubble(_Msg m) {
+  Widget _bubble(_Msg m, {bool tail = true, bool first = true}) {
     final mine = m.mine;
     if (m.tasks != null && !m.deleted) {
       return TaskListCard(
@@ -463,43 +561,30 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
         onLongPress: () => _messageMenu(m),
       );
     }
-    final quiet = ChatBubble.quietInk(mine);
     return ChatBubble(
       mine: mine,
       at: m.at,
+      tail: tail,
       maxWidthFactor: 0.74,
       onLongPress: m.deleted || m.id == 0 ? null : () => _messageMenu(m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!mine && m.name.isNotEmpty)
+          if (!mine && first && m.name.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(
                 m.name.split(' ').first,
                 style: GoogleFonts.interTight(
-                  color: Neon.cyanInk,
+                  color: Neon.violet,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          m.deleted
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.block_rounded, size: 14, color: quiet),
-                    const SizedBox(width: 6),
-                    Text('This message was deleted',
-                        style: TextStyle(
-                            color: quiet,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic)),
-                  ],
-                )
-              : Text(m.text,
-                  style: TextStyle(
-                      color: ChatBubble.ink(mine), fontSize: 15, height: 1.32)),
+          Text(chatDisplayText(m.text),
+              style: TextStyle(
+                  color: ChatBubble.ink(mine), fontSize: 15, height: 1.35)),
         ],
       ),
     );
@@ -520,7 +605,7 @@ class _ChatGroupScreenState extends State<ChatGroupScreen> {
             IconButton(
               tooltip: 'Share a Task List',
               onPressed: _newTaskList,
-              icon: Icon(Icons.checklist_rounded, color: Neon.cyanInk),
+              icon: Icon(Icons.checklist_rounded, color: Neon.textLo),
             ),
             Expanded(
               child: ChatComposer(

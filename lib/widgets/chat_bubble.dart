@@ -63,10 +63,21 @@ class ChatBubble extends StatelessWidget {
     this.onLongPress,
     this.maxWidthFactor = 0.78,
     this.at = 0,
+    this.tail = true,
+    this.assisted = false,
   });
 
   final bool mine;
   final Widget child;
+
+  /// The last bubble of a run from one side (2026-12-18, the quiet chat):
+  /// only it gets the tail corner, the time and the wider gap below, so a
+  /// run of messages reads as one block.
+  final bool tail;
+
+  /// Written by an assistant, not typed (an automatic reply): a neutral
+  /// bubble with an accent hairline, so it never passes for the person.
+  final bool assisted;
 
   /// When it was sent (ms); shown small under the words. 0 = no time.
   final int at;
@@ -82,42 +93,51 @@ class ChatBubble extends StatelessWidget {
   final double maxWidthFactor;
 
   /// Words on a bubble.
-  static Color ink(bool mine) => mine ? Neon.onAccent : Neon.textHi;
+  static Color ink(bool mine, {bool assisted = false}) =>
+      mine && !assisted ? Neon.onAccent : Neon.textHi;
 
   /// Quieter words on a bubble (a label, a deleted note).
-  static Color quietInk(bool mine) =>
-      mine ? Neon.onAccent.withValues(alpha: 0.75) : Neon.textLo;
+  static Color quietInk(bool mine, {bool assisted = false}) =>
+      mine && !assisted ? Neon.onAccent.withValues(alpha: 0.78) : Neon.textLo;
 
   @override
   Widget build(BuildContext context) {
+    // THE QUIET BUBBLE (2026-12-18): flat. Yours one solid accent (no
+    // gradient, no halo); theirs the card surface with a hairline.
+    const r = Radius.circular(18), small = Radius.circular(5);
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(18),
-      topRight: const Radius.circular(18),
-      bottomLeft: Radius.circular(mine ? 18 : 5),
-      bottomRight: Radius.circular(mine ? 5 : 18),
+      topLeft: r,
+      topRight: r,
+      bottomLeft: !mine && tail ? small : r,
+      bottomRight: mine && tail ? small : r,
     );
+    final solid = mine && !assisted;
     final bubble = Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      margin: EdgeInsets.only(top: 1.5, bottom: tail ? 7 : 1.5),
+      padding: const EdgeInsets.fromLTRB(13, 8, 13, 8),
       constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * maxWidthFactor),
-      decoration: mine
-          ? BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: chatSentStops(),
-              ),
-              borderRadius: radius,
-              boxShadow: Neon.halo(Neon.violet, strength: 0.3),
-            )
-          : BoxDecoration(
-              color: Color.alphaBlend(
-                  Neon.violet.withValues(alpha: 0.06), Neon.surface),
-              borderRadius: radius,
-              border: Border.all(color: Neon.lineBright, width: 1),
-            ),
-      child: at <= 0
+      decoration: BoxDecoration(
+        // At night the accent is taken a third of the way toward the
+        // card, so a screen of your own messages is not one bright block
+        // (darker, so white words read even better).
+        color: solid
+            ? (Neon.isDark
+                ? Color.lerp(Neon.accentFill, Neon.surfaceHigh, 0.35)!
+                : Neon.accentFill)
+            : Neon.isDark
+                ? Neon.surfaceHigh
+                : Neon.surface,
+        borderRadius: radius,
+        border: solid
+            ? null
+            : Border.all(
+                color: assisted
+                    ? Neon.violet.withValues(alpha: 0.45)
+                    : Neon.line,
+                width: assisted ? 1 : 0.8),
+      ),
+      child: at <= 0 || !tail
           ? child
           : Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -126,7 +146,10 @@ class ChatBubble extends StatelessWidget {
                 Align(alignment: Alignment.centerLeft, widthFactor: 1, child: child),
                 const SizedBox(height: 3),
                 Text(clock(at),
-                    style: TextStyle(color: quietInk(mine), fontSize: 12, height: 1)),
+                    style: TextStyle(
+                        color: quietInk(mine, assisted: assisted),
+                        fontSize: 12,
+                        height: 1)),
               ],
             ),
     );
@@ -160,9 +183,8 @@ class ChatUnreadBadge extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 22),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: chatSentStops()),
+          color: Neon.accentFill,
           borderRadius: BorderRadius.circular(Neon.rPill),
-          boxShadow: Neon.halo(Neon.violet, strength: 0.5),
         ),
         child: Text('$count',
             textAlign: TextAlign.center,
@@ -202,28 +224,20 @@ class ChatAvatar extends StatelessWidget {
         width: d,
         height: d,
         alignment: Alignment.center,
+        // Neutral (2026-12-18): a plain raised disc and a hairline; only a
+        // picked contact takes the accent.
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: selected
-                ? chatSentStops()
-                : [Neon.surfaceHigh, Neon.surfaceHigh],
-          ),
+          color: selected ? Neon.accentFill : Neon.surfaceHigh,
           border: Border.all(
-              color: selected
-                  ? Neon.violet
-                  : Neon.violet.withValues(alpha: 0.35),
-              width: 1.2),
-          boxShadow: Neon.halo(Neon.violet, strength: selected ? 0.6 : 0),
+              color: selected ? Neon.accentFill : Neon.lineBright, width: 1),
         ),
         child: selected
             ? Icon(Icons.check_rounded, color: Neon.onAccent, size: radius)
             : icon != null
-                ? Icon(icon, color: Neon.violet, size: radius)
+                ? Icon(icon, color: Neon.textLo, size: radius * 0.95)
                 : Text(initial,
-                    style: NeonType.manrope(NeonType.headline, FontWeight.w700)
+                    style: NeonType.manrope(radius * 0.78, FontWeight.w600)
                         .copyWith(color: Neon.textHi)),
       ),
     );
@@ -303,7 +317,8 @@ class _ChatComposerState extends State<ChatComposer> {
   @override
   Widget build(BuildContext context) {
     final still = Motion.reduced(context);
-    final rim = _lit ? Neon.rim : [Neon.lineBright, Neon.lineBright];
+    final rimColor =
+        _lit ? Neon.violet.withValues(alpha: 0.6) : Neon.lineBright;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -313,18 +328,12 @@ class _ChatComposerState extends State<ChatComposer> {
             curve: Motion.easeMove,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: rim,
-              ),
-              boxShadow: Neon.halo(Neon.violet, strength: _lit ? 0.55 : 0),
+              color: rimColor,
             ),
-            padding: const EdgeInsets.all(1.4),
+            padding: const EdgeInsets.all(1),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Color.alphaBlend(
-                    Neon.violet.withValues(alpha: 0.06), Neon.surface),
+                color: Neon.surface,
                 borderRadius: BorderRadius.circular(24),
               ),
               child: TextField(
@@ -339,13 +348,14 @@ class _ChatComposerState extends State<ChatComposer> {
                 textCapitalization: widget.textCapitalization,
                 onSubmitted: (_) => widget.onSend(),
                 onEditingComplete: () {},
-                style: NeonType.manrope(NeonType.callout, FontWeight.w500)
+                style: NeonType.manrope(NeonType.callout, FontWeight.w400)
                     .copyWith(color: Neon.textHi),
-                cursorColor: Neon.cyan,
+                cursorColor: Neon.violet,
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: widget.hintText,
-                  hintStyle: TextStyle(color: Neon.textLo),
+                  hintStyle: TextStyle(color: Neon.textDim),
+                  hintMaxLines: 1,
                   filled: false,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -389,23 +399,19 @@ class _SendButton extends StatelessWidget {
     final button = AnimatedContainer(
       duration: Motion.reduced(context) ? Duration.zero : Motion.short,
       curve: Motion.easeMove,
-      width: 50,
-      height: 50,
+      width: 48,
+      height: 48,
       alignment: Alignment.center,
+      // Lit only when there is something to send (2026-12-18): an empty
+      // box shows a quiet button, so the screen has no false call to act.
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: chatSentStops(),
-        ),
-        // The primary action glows; brightest with words waiting to go.
-        boxShadow:
-            Neon.halo(Neon.violet, strength: busy ? 0.3 : ready ? 1 : 0.55),
+        color: ready || busy ? Neon.accentFill : Neon.surfaceHigh,
       ),
       child: busy
           ? const NeonLoader.inline(semanticLabel: 'Sending')
-          : Icon(icon, color: Neon.onAccent, size: 22),
+          : Icon(icon,
+              color: ready ? Neon.onAccent : Neon.textDim, size: 21),
     );
     // Busy, it is the turning ring, which says "Sending" itself.
     return Tappable(
@@ -417,4 +423,146 @@ class _SendButton extends StatelessWidget {
       child: button,
     );
   }
+}
+
+
+/// ─────────────────────────────────────────────────────────────────────────
+///  DAYS AND TIMES (2026-12-18). One wording for the chat list and the
+///  conversations: "9:41" today, "Yesterday", a weekday this week, then
+///  "5 Dec" (and "5 Dec 2025" in another year). Number-only dates
+///  ("5/12") read as either day or month.
+/// ─────────────────────────────────────────────────────────────────────────
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+
+/// Whole days between [ms] and today (0 = today, 1 = yesterday).
+int _daysAgo(int ms, DateTime now) => _dayOf(now)
+    .difference(_dayOf(DateTime.fromMillisecondsSinceEpoch(ms)))
+    .inDays;
+
+/// The time on a chat-list row.
+String chatListTime(int ms, {DateTime? now}) {
+  if (ms <= 0) return '';
+  final n = now ?? DateTime.now();
+  final t = DateTime.fromMillisecondsSinceEpoch(ms);
+  final ago = _daysAgo(ms, n);
+  if (ago <= 0) return ChatBubble.clock(ms);
+  if (ago == 1) return 'Yesterday';
+  if (ago < 7) return _days[t.weekday - 1];
+  return t.year == n.year
+      ? '${t.day} ${_months[t.month - 1]}'
+      : '${t.day} ${_months[t.month - 1]} ${t.year}';
+}
+
+/// The label between days in a conversation.
+String chatDayLabel(int ms, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final t = DateTime.fromMillisecondsSinceEpoch(ms);
+  final ago = _daysAgo(ms, n);
+  if (ago <= 0) return 'Today';
+  if (ago == 1) return 'Yesterday';
+  final d = '${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}';
+  return t.year == n.year ? d : '$d ${t.year}';
+}
+
+/// Two times on the same calendar day.
+bool chatSameDay(int a, int b) {
+  if (a <= 0 || b <= 0) return true;
+  return _dayOf(DateTime.fromMillisecondsSinceEpoch(a)) ==
+      _dayOf(DateTime.fromMillisecondsSinceEpoch(b));
+}
+
+/// Whether the message at [i] ends a run: the next one is from someone
+/// else ([who]: the side, or the sender in a group), another day, or more
+/// than five minutes later.
+bool chatEndsRun<T>(List<T> items, int i, Object Function(T) who,
+    int Function(T) at) {
+  if (i >= items.length - 1) return true;
+  final a = items[i], b = items[i + 1];
+  if (who(a) != who(b)) return true;
+  final ta = at(a), tb = at(b);
+  if (!chatSameDay(ta, tb)) return true;
+  return (tb - ta).abs() > 5 * 60 * 1000;
+}
+
+/// An assistant's summary as the server writes it ("… | Action: … | By:
+/// …"): each part on its own line.
+String chatDisplayText(String text) =>
+    text.replaceAll(RegExp(r'\s+\|\s+'), '\n');
+
+/// "Today", "Yesterday", "Mon 15 Dec" — centred between days.
+class ChatDaySeparator extends StatelessWidget {
+  const ChatDaySeparator(this.ms, {super.key});
+  final int ms;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 8),
+        child: Center(
+          child: Semantics(
+            header: true,
+            child: Text(
+              chatDayLabel(ms),
+              style: NeonType.manrope(12, FontWeight.w600)
+                  .copyWith(color: Neon.textDim, letterSpacing: 0.2),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A deleted message: one small grey line on its side, not a bubble.
+class ChatDeletedNote extends StatelessWidget {
+  const ChatDeletedNote({super.key, required this.mine});
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.block_rounded, size: 13, color: Neon.textDim),
+              const SizedBox(width: 5),
+              Text('Message deleted',
+                  style: TextStyle(
+                      color: Neon.textDim,
+                      fontSize: 13,
+                      fontStyle: FontStyle.italic)),
+            ],
+          ),
+        ),
+      );
+}
+
+/// The line over a message an assistant wrote ("✦ Sent by Aira").
+class ChatAssistedLabel extends StatelessWidget {
+  const ChatAssistedLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_awesome_rounded, size: 12, color: Neon.violet),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NeonType.manrope(12, FontWeight.w600)
+                      .copyWith(color: Neon.violet)),
+            ),
+          ],
+        ),
+      );
 }

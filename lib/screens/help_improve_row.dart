@@ -133,9 +133,9 @@ class _HelpImproveRowState extends State<HelpImproveRow> {
   @override
   Widget build(BuildContext context) {
     return AppleRow(
-      leading: IconTile(Icons.volunteer_activism_rounded, AppleColors.blue),
+      leading: IconTile(Icons.volunteer_activism_outlined, AppleColors.green),
       title: 'Help Improve the Assistant',
-      subtitle: 'Allow our team to review your chats to correct mistakes.',
+      subtitle: 'Lets our team review chats',
       trailing: Switch(
         value: _prefs.isOn,
         onChanged: _busy

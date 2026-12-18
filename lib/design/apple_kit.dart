@@ -35,6 +35,20 @@ abstract final class AppleColors {
   static Color get gray => Neon.accentB;
 }
 
+/// THE QUIET STYLE (2026-12-18, the You tab redesign). Wrap a page in it
+/// and the kit underneath draws flat: no rim, halo or gradient tile, a
+/// plain monochrome icon, a solid title. Nothing about behaviour changes.
+/// Pages outside it look exactly as before.
+class QuietSettings extends InheritedWidget {
+  const QuietSettings({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<QuietSettings>() != null;
+
+  @override
+  bool updateShouldNotify(QuietSettings oldWidget) => false;
+}
+
 /// Large leading title for a top-level screen ("Hub", "Finance").
 class LargeTitle extends StatelessWidget {
   final String text;
@@ -55,7 +69,7 @@ class LargeTitle extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 20),
       // A TAB'S NAME IN THE APP'S LIGHT at night (2026-09-30, the client's
       // neon reference): cyan into magenta, as Home's greeting name.
-      child: Neon.isDark
+      child: Neon.isDark && !QuietSettings.of(context)
           ? ShaderMask(
               blendMode: BlendMode.srcIn,
               shaderCallback: (r) =>
@@ -118,6 +132,16 @@ class GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (QuietSettings.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 16, bottom: 8),
+        child: Text(
+          text.toUpperCase(),
+          style: NeonType.manrope(12, FontWeight.w600)
+              .copyWith(color: Neon.textLo, letterSpacing: 0.8),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(left: 16, bottom: 7, top: 4),
       child: Text(
@@ -139,6 +163,32 @@ class GroupedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (QuietSettings.of(context)) {
+      // Flat: one solid surface and a hairline, nothing lit.
+      final inset = dividerInset >= 60 ? 54.0 : dividerInset;
+      return Material(
+        color: Neon.isDark
+            ? Neon.surface.withValues(alpha: 0.82)
+            : Neon.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Neon.rMd),
+          side: BorderSide(color: Neon.line, width: 0.6),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: EdgeInsets.only(left: inset),
+                  child: Divider(height: 1, thickness: 0.5, color: Neon.line),
+                ),
+              children[i],
+            ],
+          ],
+        ),
+      );
+    }
     final group = Material(
       color: Neon.isDark
           ? Color.alphaBlend(Neon.violet.withValues(alpha: 0.06), Neon.surface)
@@ -194,6 +244,13 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (QuietSettings.of(context)) {
+      // A plain line icon in the secondary ink: the row's words lead.
+      return SizedBox(
+        width: 22,
+        child: Icon(icon, color: Neon.textLo, size: 21),
+      );
+    }
     return Container(
       width: size,
       height: size,
@@ -233,6 +290,10 @@ class AppleRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? titleColor;
 
+  /// A short current value shown on the right, before the trailing widget
+  /// or the chevron ("Marin", "None", "Build 280").
+  final String? value;
+
   /// Lines the title may use before it is cut (a note or a summary shown
   /// as the title needs more than one).
   final int titleMaxLines;
@@ -246,10 +307,98 @@ class AppleRow extends StatelessWidget {
     this.onTap,
     this.titleColor,
     this.titleMaxLines = 1,
+    this.value,
   });
+
+  Widget? _valueText(bool quiet) => value == null || value!.isEmpty
+      ? null
+      : Text(
+          value!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: quiet
+              ? NeonType.manrope(15, FontWeight.w400)
+                  .copyWith(color: Neon.textLo)
+              : TextStyle(
+                  color: Neon.textLo,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600),
+        );
 
   @override
   Widget build(BuildContext context) {
+    final quiet = QuietSettings.of(context);
+    final valueText = _valueText(quiet);
+    final end = trailing ??
+        (onTap != null
+            ? Icon(Icons.chevron_right_rounded,
+                color: Neon.textDim, size: quiet ? 18 : 20)
+            : const SizedBox.shrink());
+    if (quiet) {
+      final row = Padding(
+        padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 16)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: titleMaxLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: NeonType.manrope(16, FontWeight.w500).copyWith(
+                        color: titleColor ?? Neon.textHi,
+                        letterSpacing: -0.15),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: NeonType.manrope(13, FontWeight.w400)
+                          .copyWith(color: Neon.textLo, height: 1.3),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (valueText != null) ...[
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: valueText,
+              ),
+              const SizedBox(width: 4),
+            ] else if (trailing != null || onTap != null)
+              const SizedBox(width: 12),
+            // Switches without their extra tap padding, so a switch row is
+            // the same height as its neighbours (the row is still 52+).
+            Theme(
+              data: Theme.of(context).copyWith(
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+              child: end,
+            ),
+          ],
+        ),
+      );
+      if (onTap == null) {
+        return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52), child: row);
+      }
+      return InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap!();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: row,
+        ),
+      );
+    }
     final row = Padding(
       padding: const EdgeInsets.fromLTRB(16, 11, 12, 11),
       child: Row(
@@ -287,12 +436,13 @@ class AppleRow extends StatelessWidget {
           ),
           // A gap before whatever sits on the right: subtitles used to run
           // right up to the colour dot, the voice name and the switches.
-          if (trailing != null || onTap != null) const SizedBox(width: 12),
-          trailing ??
-              (onTap != null
-                  ? Icon(Icons.chevron_right_rounded,
-                      color: Neon.textDim, size: 20)
-                  : const SizedBox.shrink()),
+          if (valueText != null) ...[
+            const SizedBox(width: 12),
+            valueText,
+            const SizedBox(width: 6),
+          ] else if (trailing != null || onTap != null)
+            const SizedBox(width: 12),
+          end,
         ],
       ),
     );

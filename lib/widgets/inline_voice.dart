@@ -390,34 +390,37 @@ class _AssistantOrbButtonState extends State<AssistantOrbButton>
 class RingedMic extends StatelessWidget {
   const RingedMic({super.key});
 
-  static const _ringColor = Color(0xFF8B5CF6);
-  static const _glyphColor = Color(0xFFC4B5FD);
-
+  // THE QUIET MIC (2026-12-18): the theme's accent for the ring and the
+  // glyph (Theme Colour now reaches it), a thinner ring, no glow at rest;
+  // the theme's surfaces, so it sits in light mode too.
   @override
-  Widget build(BuildContext context) => Container(
-        width: 70,
-        height: 70,
-        padding: const EdgeInsets.all(6),
+  Widget build(BuildContext context) {
+    final ring = Neon.violet;
+    return Container(
+      width: 70,
+      height: 70,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Neon.isDark ? const Color(0xFF0D0C14) : Neon.surface,
+        border: Border.all(color: Neon.lineBright),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: Neon.isDark ? 0.4 : 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: const Color(0xFF0D0C14),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 14, offset: const Offset(0, 4)),
-          ],
+          color: Neon.isDark ? Neon.surface : Neon.surfaceHigh,
+          border: Border.all(color: ring.withValues(alpha: 0.85), width: 1.2),
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0xFF16141F),
-            border: Border.all(color: _ringColor, width: 1.6),
-            boxShadow: [
-              BoxShadow(color: _ringColor.withValues(alpha: 0.35), blurRadius: 10),
-            ],
-          ),
-          child: const Icon(Icons.mic_rounded, color: _glyphColor, size: 31),
-        ),
-      );
+        child: Icon(Icons.mic_rounded, color: ring, size: 30),
+      ),
+    );
+  }
 }
 
 /// Two staggered rings breathing outward from the orb. Radii scale with

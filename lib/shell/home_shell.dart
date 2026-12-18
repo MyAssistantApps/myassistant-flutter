@@ -919,7 +919,7 @@ class _HomeShellState extends State<HomeShell>
               // around it, so only a light fade remains at the very bottom.
               if (!keyboardUp)
                 Builder(builder: (context) {
-                  final h = MediaQuery.paddingOf(context).bottom + 12;
+                  final h = MediaQuery.paddingOf(context).bottom + 24;
                   return Positioned(
                     key: const ValueKey('dock-fade'),
                     left: 0,
@@ -934,7 +934,15 @@ class _HomeShellState extends State<HomeShell>
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Neon.bg.withValues(alpha: 0.0), Neon.bg.withValues(alpha: 0.55)],
+                              // Firmer at the very bottom (2026-12-18): text
+                              // no longer shows in the gap under the dock.
+                              colors: [
+                                Neon.bg.withValues(alpha: 0.0),
+                                Neon.bg.withValues(alpha: 0.8),
+                                Neon.bg,
+                                Neon.bg,
+                              ],
+                              stops: const [0.0, 0.45, 0.72, 1.0],
                             ),
                           ),
                         ),
@@ -1085,12 +1093,18 @@ class _HomeShellState extends State<HomeShell>
   /// little and lights up as it arrives, and the label's colour eases.
   Widget _navItem(int i, IconData icon, IconData active, String label) {
     final selected = _tab == i;
-    const grey = Color(0xFF9CA0AB);
+    // THE QUIET DOCK (2026-12-18): the theme's own accent on the open tab,
+    // the secondary ink on the rest, so Theme Colour reaches the dock and
+    // both labels read in light and dark. No glow, no bounce.
+    final on = Neon.violet;
+    final off = Neon.textLo;
+    final still = Motion.reduced(context);
+    final ease = still ? Duration.zero : const Duration(milliseconds: 200);
     return Expanded(
       child: PressScale(
-        scale: 0.92,
+        scale: 0.94,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(Neon.rMd),
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           onTapDown: (d) => _tapDown = d.globalPosition,
@@ -1108,42 +1122,28 @@ class _HomeShellState extends State<HomeShell>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedScale(
-                  scale: selected ? 1.12 : 1.0,
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-                    child: selected
-                        ? ShaderMask(
-                            key: const ValueKey('on'),
-                            blendMode: BlendMode.srcIn,
-                            shaderCallback: (r) => const LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0xFFE9D5FF), Color(0xFFA855F7)],
-                            ).createShader(r),
-                            child: Icon(active, size: 21, shadows: const [
-                              Shadow(color: Color(0xCCA855F7), blurRadius: 10),
-                            ]),
-                          )
-                        : Icon(icon, key: const ValueKey('off'), size: 21, color: grey),
-                  ),
+                AnimatedSwitcher(
+                  duration: ease,
+                  transitionBuilder: (child, a) =>
+                      FadeTransition(opacity: a, child: child),
+                  child: Icon(selected ? active : icon,
+                      key: ValueKey(selected),
+                      size: 22,
+                      color: selected ? on : off),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.1,
                   child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: selected ? Colors.white : grey),
-                    duration: const Duration(milliseconds: 260),
+                    tween: ColorTween(end: selected ? on : off),
+                    duration: ease,
                     curve: Curves.easeOut,
                     builder: (_, c, __) => Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: NeonType.manrope(11, FontWeight.w600).copyWith(color: c)),
+                        style: NeonType.manrope(12,
+                                selected ? FontWeight.w600 : FontWeight.w500)
+                            .copyWith(color: c)),
                   ),
                 ),
               ],
@@ -1283,7 +1283,7 @@ class _FloatingDock extends StatelessWidget {
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: _DockGlassPainter(
-                    tint: Neon.isDark ? const Color(0xFF1C1C21) : Neon.surface,
+                    tint: Neon.surface,
                     edge: Neon.lineBright,
                     dark: Neon.isDark,
                   ),
@@ -1310,8 +1310,10 @@ class _FloatingDock extends StatelessWidget {
                     // Manish: "improve the animation… the filled box"),
                     // instead of each tab fading its own box in and out.
                     AnimatedPositioned(
-                      duration: const Duration(milliseconds: 420),
-                      curve: Curves.easeOutBack,
+                      duration: Motion.reduced(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
                       left: left,
                       width: tabW,
                       top: 6,
@@ -1361,34 +1363,15 @@ Path dockOutline(Size s) {
 class _TabHighlight extends StatelessWidget {
   const _TabHighlight();
 
+  /// A soft solid pill in the theme accent (2026-12-18): no gradient,
+  /// sheen or glow.
   @override
-  Widget build(BuildContext context) {
-    const violet = Color(0xFFA855F7);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [violet.withValues(alpha: 0.38), const Color(0xFF7C3AED).withValues(alpha: 0.16)],
-        ),
-        boxShadow: [
-          BoxShadow(color: violet.withValues(alpha: 0.32), blurRadius: 16, spreadRadius: -2, offset: const Offset(0, 2)),
-        ],
-      ),
-      child: DecoratedBox(
-        // Light catching the top edge, fading out by the middle.
+  Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.center,
-            colors: [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.0)],
-          ),
+          borderRadius: BorderRadius.circular(Neon.rMd),
+          color: Neon.violet.withValues(alpha: Neon.isDark ? 0.16 : 0.12),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _DockOutline extends CustomClipper<Path> {
@@ -1416,27 +1399,20 @@ class _DockGlassPainter extends CustomPainter {
     canvas.drawPath(
         outline.shift(const Offset(0, 10)),
         Paint()
-          ..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.18)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+          ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.10)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16));
     canvas.restore();
-    // Smoky glass, a little lighter at the top, and a fine lavender rim
-    // (Manish's mockup).
+    // Neutral glass and one hairline (2026-12-18; the shape is Manish's
+    // mockup, unchanged): the theme's surface, not a fixed smoky violet,
+    // so the dock sits in both themes.
     canvas.drawPath(
-        outline,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xB83A3946), Color(0xC7222129)],
-          ).createShader(Offset.zero & size));
+        outline, Paint()..color = tint.withValues(alpha: dark ? 0.86 : 0.90));
     canvas.drawPath(
         outline,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..shader = const LinearGradient(
-            colors: [Color(0x80A78BFA), Color(0x40FFFFFF), Color(0x80A78BFA)],
-          ).createShader(Offset.zero & size));
+          ..strokeWidth = 1
+          ..color = edge);
   }
 
   @override

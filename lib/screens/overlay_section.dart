@@ -26,7 +26,13 @@ import '../services/overlay_bridge.dart';
 ///  Android's page refreshes it.
 /// ─────────────────────────────────────────────────────────────────────────
 class OverlaySection extends StatefulWidget {
-  const OverlaySection({super.key});
+  const OverlaySection(
+      {super.key, this.label = 'Over Other Apps', this.leading = const []});
+
+  /// The group's label: "Notifications" on the You tab, where the card
+  /// also holds the Notifications row ([leading]).
+  final String label;
+  final List<Widget> leading;
 
   @override
   State<OverlaySection> createState() => _OverlaySectionState();
@@ -142,28 +148,26 @@ class _OverlaySectionState extends State<OverlaySection> with WidgetsBindingObse
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GroupLabel('Over Other Apps'),
+        GroupLabel(widget.label),
         GroupedCard(
           dividerInset: 60,
           children: [
+            ...widget.leading,
             AppleRow(
-              leading: IconTile(Icons.notifications_active_rounded, AppleColors.orange),
+              leading: IconTile(Icons.notifications_active_outlined, AppleColors.orange),
               title: 'Notification Pop-Ups',
-              titleMaxLines: 2,
-              subtitle: 'Reads new notifications: offers to reply to messages by voice, '
-                  'highlights important items and retains lasting details in Memory. '
-                  'Codes and passwords never leave the phone.',
+              subtitle: 'Reply to messages by voice. Codes never leave the phone.',
               trailing: Switch(value: repliesOn, onChanged: (v) => _setReplies(v)),
             ),
             AppleRow(
-              leading: IconTile(Icons.mic_rounded, AppleColors.purple),
+              leading: IconTile(Icons.mic_none_rounded, AppleColors.orange),
               title: 'Floating Microphone',
-              subtitle: 'Displays the orb over other apps. Tap it to speak.',
+              subtitle: 'Tap the orb over any app to speak',
               trailing: Switch(value: bubbleOn, onChanged: (v) => _setBubble(v)),
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
       ],
     );
   }

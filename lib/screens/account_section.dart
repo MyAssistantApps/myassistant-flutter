@@ -14,10 +14,10 @@ import '../services/app_feedback.dart';
 import '../design/motion.dart';
 import '../services/persona.dart';
 import 'auth/profession_screen.dart';
-import 'your_name_sheet.dart';
 
-/// ACCOUNT — who is signed in, and the three things anyone must be able to
-/// do with their own account: take their data, leave, and erase it.
+/// ACCOUNT — the profession, and leaving or erasing the account. Who is
+/// signed in and their name moved to the You tab's profile header, and
+/// "Export My Data" to Privacy & Security ([ExportMyDataRow]), 2026-12-18.
 ///
 /// The server has served GET /privacy/export and DELETE /privacy/account
 /// all along, and ApiService had both calls — nothing in the app used them,
@@ -33,35 +33,9 @@ class AccountSection extends StatefulWidget {
 class _AccountSectionState extends State<AccountSection> {
   bool _busy = false;
 
-  /// The spinner belongs on the row doing the work: on "Signed in as" it
-  /// looked like the account was signing in or out.
-  bool _exporting = false;
-
   void _snack(String text) {
     if (!mounted) return;
     AppFeedback.show(text, context: context);
-  }
-
-  Future<void> _export() async {
-    if (_busy) return;
-    setState(() => _busy = _exporting = true);
-    try {
-      final json = await ApiService.exportMyData();
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/my-assistant-data.json';
-      await File(path).writeAsString(json, flush: true);
-      await Share.shareXFiles(
-        [
-          XFile(path,
-              mimeType: 'application/json', name: 'my-assistant-data.json')
-        ],
-        subject: 'MyAssistant Data',
-      );
-    } catch (_) {
-      _snack("Unable to export your data. Check your connection and try again.");
-    } finally {
-      if (mounted) setState(() => _busy = _exporting = false);
-    }
   }
 
   Future<void> _signOut() async {
@@ -124,45 +98,14 @@ class _AccountSectionState extends State<AccountSection> {
     }
   }
 
-  Future<void> _editName() async {
-    HapticFeedback.selectionClick();
-    final saved = await showAppSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => YourNameSheet(initial: AuthService.instance.user?.name ?? ''),
-    );
-    if (saved != null && mounted) {
-      setState(() {});
-      AppFeedback.toast('Your name has been saved.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final user = AuthService.instance.user;
-    final who = (user?.email?.isNotEmpty ?? false)
-        ? user!.email!
-        : (user?.phone ?? user?.name ?? 'Signed in');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const GroupLabel('Account'),
         GroupedCard(
           children: [
-            AppleRow(
-              title: 'Signed In As',
-              subtitle: who,
-              trailing: _busy && !_exporting
-                  ? const NeonLoader.inline()
-                  : null,
-            ),
-            // The user's own name, changeable (2026-12-14).
-            AppleRow(
-              title: 'Your Name',
-              subtitle: (user?.name ?? '').trim().isEmpty ? 'Add your name' : user!.name!.trim(),
-              trailing: Icon(Icons.chevron_right_rounded, size: 20, color: Neon.textDim),
-              onTap: _busy ? null : _editName,
-            ),
             // What the user does — decides which assistant and workspace they
             // see (Doctor's assistant + Clinic for doctors). Changeable here.
             ValueListenableBuilder<String>(
@@ -171,10 +114,8 @@ class _AccountSectionState extends State<AccountSection> {
                 final spec = AuthService.instance.user?.specialty ?? '';
                 return AppleRow(
                   title: 'Profession',
-                  subtitle: Persona.titleFor(p) +
+                  value: Persona.titleFor(p) +
                       (p == 'doctor' && spec.isNotEmpty ? ' · $spec' : ''),
-                  trailing: Icon(Icons.chevron_right_rounded,
-                      size: 20, color: Neon.textDim),
                   onTap: _busy
                       ? null
                       : () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -187,20 +128,16 @@ class _AccountSectionState extends State<AccountSection> {
               },
             ),
             AppleRow(
-              title: 'Export My Data',
-              subtitle: 'Download everything your assistant holds for you',
-              trailing: _exporting
-                  ? const NeonLoader.inline()
-                  : Icon(Icons.ios_share_rounded, size: 18, color: Neon.textDim),
-              onTap: _busy ? null : _export,
-            ),
-            AppleRow(
               title: 'Sign Out',
+              trailing: const SizedBox.shrink(),
               onTap: _busy ? null : _signOut,
             ),
+            // Last on the page, in red, with nothing beside it to tap by
+            // mistake. The spinner shows here while the account is erased.
             AppleRow(
               title: 'Delete Account',
               titleColor: Neon.error,
+              trailing: _busy ? const NeonLoader.inline() : const SizedBox.shrink(),
               onTap: _busy ? null : _delete,
             ),
           ],
@@ -249,4 +186,54 @@ class _TypeToConfirmState extends State<_TypeToConfirm> {
       ],
     );
   }
+}
+
+/// EXPORT MY DATA: everything the assistant holds for the user, as a JSON
+/// file handed to the share sheet (GET /privacy/export). Its own row since
+/// 2026-12-18, so it can sit under Privacy & Security.
+class ExportMyDataRow extends StatefulWidget {
+  const ExportMyDataRow({super.key});
+
+  @override
+  State<ExportMyDataRow> createState() => _ExportMyDataRowState();
+}
+
+class _ExportMyDataRowState extends State<ExportMyDataRow> {
+  bool _exporting = false;
+
+  Future<void> _export() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final json = await ApiService.exportMyData();
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/my-assistant-data.json';
+      await File(path).writeAsString(json, flush: true);
+      await Share.shareXFiles(
+        [
+          XFile(path,
+              mimeType: 'application/json', name: 'my-assistant-data.json')
+        ],
+        subject: 'MyAssistant Data',
+      );
+    } catch (_) {
+      if (mounted) {
+        AppFeedback.show(
+            'Unable to export your data. Check your connection and try again.',
+            context: context);
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppleRow(
+        leading: IconTile(Icons.file_download_outlined, AppleColors.green),
+        title: 'Export My Data',
+        trailing: _exporting
+            ? const NeonLoader.inline()
+            : Icon(Icons.ios_share_rounded, size: 17, color: Neon.textDim),
+        onTap: _exporting ? null : _export,
+      );
 }

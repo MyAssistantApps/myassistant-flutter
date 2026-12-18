@@ -15,6 +15,8 @@ import '../widgets/document_tile.dart'
     show documentGlyph, documentTypeLabel, openDocumentFile;
 import '../widgets/chat_bubble.dart';
 import '../services/app_feedback.dart';
+import '../services/assistant_identity.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /* ====================================================================== */
 /* One conversation                                                        */
@@ -339,16 +341,41 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     return NeonScaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(children: [
-          ChatAvatar(name: widget.name, radius: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(widget.name,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+        // Tap the name for what you can do with this person (2026-12-18):
+        // the menu at the edge is no longer the only way in.
+        title: Semantics(
+          button: true,
+          label: '${widget.name}. Contact options',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _contactSheet,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                ChatAvatar(name: widget.name, radius: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.name,
+                          style: NeonType.manrope(17, FontWeight.w600)
+                              .copyWith(color: Neon.textHi),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                      if (_muted)
+                        Text('Muted',
+                            style: TextStyle(
+                                color: Neon.textLo, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
           ),
-        ]),
+        ),
         actions: [
           PopupMenuButton<String>(
             popUpAnimationStyle: appMenuAnimation(context),
@@ -385,7 +412,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                     itemCount: _items.length,
-                    itemBuilder: (_, i) => _bubble(_items[i]),
+                    itemBuilder: (_, i) => _entry(i),
                   ),
           ),
           SafeArea(
@@ -398,6 +425,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 controller: _input,
                 onSend: _send,
                 onHoldSend: _sendUrgent,
+                hintText: 'Message · hold send for urgent',
                 sending: _sending,
               ),
             ),
@@ -410,27 +438,112 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   /// 2026-09-30: the shared bubble (lib/widgets/chat_bubble.dart) — yours
   /// in the brand gradient with its halo, theirs on the raised surface
   /// with a rim.
-  Widget _bubble(_ChatItem m) {
-    final ink = ChatBubble.ink(m.mine), quiet = ChatBubble.quietInk(m.mine);
+  /// One row of the conversation: a day label when the day changes, then
+  /// the message. Runs from one side sit close, with one time at the end.
+  Widget _entry(int i) {
+    final m = _items[i];
+    final newDay = m.at > 0 &&
+        (i == 0 || !chatSameDay(_items[i - 1].at, m.at));
+    final tail = chatEndsRun<_ChatItem>(_items, i, (x) => x.mine, (x) => x.at);
+    final row = m.deleted
+        ? ChatDeletedNote(mine: m.mine)
+        : _bubble(m, tail: tail);
+    if (!newDay) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [ChatDaySeparator(m.at), row],
+    );
+  }
+
+  /// Call, mute or clear, from the name at the top.
+  Future<void> _contactSheet() async {
+    HapticFeedback.selectionClick();
+    final digits = widget.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final choice = await showAppSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Row(children: [
+                ChatAvatar(name: widget.name, radius: 22),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NeonType.manrope(18, FontWeight.w600)
+                              .copyWith(color: Neon.textHi)),
+                      if (digits.isNotEmpty)
+                        Text(widget.phone,
+                            style: TextStyle(
+                                color: Neon.textLo, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
+            if (digits.isNotEmpty)
+              ListTile(
+                leading: Icon(Icons.call_outlined, color: Neon.textHi),
+                title: Text('Call', style: TextStyle(color: Neon.textHi)),
+                onTap: () => Navigator.of(c).pop('call'),
+              ),
+            ListTile(
+              leading: Icon(
+                  _muted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  color: Neon.textHi),
+              title: Text(_muted ? 'Unmute' : 'Mute Notifications',
+                  style: TextStyle(color: Neon.textHi)),
+              onTap: () => Navigator.of(c).pop('mute'),
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_sweep_outlined, color: Neon.error),
+              title: Text('Clear Chat',
+                  style: TextStyle(color: Neon.errorInk)),
+              onTap: () => Navigator.of(c).pop('clear'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'call') {
+      final ok = await launchUrl(Uri(scheme: 'tel', path: digits))
+          .catchError((_) => false);
+      if (!ok && mounted) {
+        AppFeedback.show('Unable to start the call.', context: context);
+      }
+      return;
+    }
+    await _onMenu(choice);
+  }
+
+  Widget _bubble(_ChatItem m, {bool tail = true}) {
+    final ink = ChatBubble.ink(m.mine, assisted: m.auto);
     final doc = m.document;
     return ChatBubble(
       mine: m.mine,
       at: m.at,
+      tail: tail,
+      assisted: m.auto,
       onLongPress: m.deleted || m.id == 0 ? null : () => _messageMenu(m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (m.auto)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text('Assistant · automatic reply',
-                  style: TextStyle(
-                      color: m.mine
-                          ? Neon.onAccent.withValues(alpha: 0.7)
-                          : Neon.textDim,
-                      fontSize: 12)),
-            ),
+            ChatAssistedLabel(m.mine
+                ? 'Sent by ${AssistantIdentity.name}'
+                : 'Sent by their assistant'),
           if (doc != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -468,21 +581,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 ),
               ),
             ),
-          m.deleted
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.block_rounded, size: 13, color: quiet),
-                    const SizedBox(width: 5),
-                    Text('This message was deleted',
-                        style: TextStyle(
-                            color: quiet,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic)),
-                  ],
-                )
-              : Text(cleanMessageText(m.text),
-                  style: TextStyle(color: ink, fontSize: 14, height: 1.35)),
+          Text(chatDisplayText(cleanMessageText(m.text)),
+              style: TextStyle(color: ink, fontSize: 15, height: 1.35)),
         ],
       ),
     );

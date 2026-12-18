@@ -13,6 +13,7 @@ import 'meeting_recorder_screen.dart';
 import '../../design/motion.dart';
 import '../../services/api_service.dart';
 import '../../widgets/chat_bubble.dart';
+import '../../models/brief.dart' show cleanMessageText;
 import '../chat_group_screen.dart';
 import '../chat_new_screen.dart';
 import '../chat_screen.dart' show ChatThreadScreen;
@@ -242,6 +243,11 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
   bool _failed = false;
   Timer? _poll;
 
+  /// Search (2026-12-18): offered once there are enough chats to need it.
+  final _search = TextEditingController();
+  String _query = '';
+  static const _searchFrom = 7;
+
   @override
   void initState() {
     super.initState();
@@ -265,6 +271,7 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
 
   @override
   void dispose() {
+    _search.dispose();
     _poll?.cancel();
     ChatGroupScreen.pushed.removeListener(_onPush);
     ChatThreadScreen.pushed.removeListener(_onPush);
@@ -398,17 +405,8 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
     _load(quiet: true);
   }
 
-  static String _when(int ms) {
-    if (ms <= 0) return '';
-    final t = DateTime.fromMillisecondsSinceEpoch(ms);
-    final now = DateTime.now();
-    if (t.year == now.year && t.month == now.month && t.day == now.day) {
-      return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    }
-    final y = now.subtract(const Duration(days: 1));
-    if (t.year == y.year && t.month == y.month && t.day == y.day) return 'Yesterday';
-    return '${t.day}/${t.month}';
-  }
+  /// "9:41 am", "Yesterday", "Mon", "5 Dec" (chat_bubble.dart).
+  static String _when(int ms) => chatListTime(ms);
 
   /// CHATS TAB (owner, 2026-10-04): this screen is now a dock tab. As a
   /// tab it draws like Nearby (large title, no Scaffold, clear of the
@@ -448,7 +446,14 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
       );
     }
     if (groups == null) return const NeonLoader.page();
-    return RefreshIndicator(
+    final q = _query.trim().toLowerCase();
+    bool hit(String a, String b) =>
+        q.isEmpty || a.toLowerCase().contains(q) || b.toLowerCase().contains(q);
+    final shownGroups = [for (final g in groups) if (hit(g.title, g.last)) g];
+    final shownThreads = [for (final t in _threads) if (hit(t.name, t.last)) t];
+    final searchable = groups.length + _threads.length >= _searchFrom;
+    // The quiet style (apple_kit.dart), as on the You tab.
+    return QuietSettings(child: RefreshIndicator(
       color: Neon.violet,
       onRefresh: _load,
       child: ListView(
@@ -456,50 +461,59 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
             16, _tab ? 18 : 8, 16, _tab ? Dock.clearance(context) : 120),
         children: [
           if (_tab)
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Expanded(child: LargeTitle('Chats')),
-              IconButton.filledTonal(
-                tooltip: 'New Chat',
-                onPressed: _start,
-                icon: const Icon(Icons.edit_square),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: IconButton(
+                  tooltip: 'New Chat',
+                  onPressed: _start,
+                  icon: Icon(Icons.edit_square, color: Neon.textHi, size: 24),
+                ),
               ),
             ]),
-          _recordCard(),
-          const SizedBox(height: 22),
-          _section('Groups'),
-          if (groups.isEmpty)
-            _emptyRow('No groups yet', 'New Group', _newGroup)
-          else
-            _grouped([for (final g in groups) _groupTile(g)]),
-          const SizedBox(height: 18),
-          _section('Chats'),
-          if (_threads.isEmpty)
-            _emptyRow('No conversations yet', 'New Chat', _newChat)
-          else
-            _grouped([for (final t in _threads) _threadTile(t)]),
+          if (searchable) ...[
+            AppleSearchField(
+              hint: 'Search chats',
+              controller: _search,
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (q.isEmpty) ...[
+            _recordCard(),
+            const SizedBox(height: 28),
+          ],
+          if (q.isEmpty || shownGroups.isNotEmpty) ...[
+            _section('Groups'),
+            if (groups.isEmpty)
+              _emptyRow('No groups yet', 'New Group', _newGroup)
+            else
+              _grouped([for (final g in shownGroups) _groupTile(g)]),
+            const SizedBox(height: 28),
+          ],
+          if (q.isEmpty || shownThreads.isNotEmpty) ...[
+            _section('Chats'),
+            if (_threads.isEmpty)
+              _emptyRow('No conversations yet', 'New Chat', _newChat)
+            else
+              _grouped([for (final t in shownThreads) _threadTile(t)]),
+          ],
+          if (q.isNotEmpty && shownGroups.isEmpty && shownThreads.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: Text('No chats match \u201c${_query.trim()}\u201d',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Neon.textLo, fontSize: 14)),
+            ),
         ],
       ),
-    );
+    ));
   }
 
   /// A section's rows on one surface, divided like a chat list.
-  Widget _grouped(List<Widget> rows) => Container(
-        decoration: BoxDecoration(
-          color: Neon.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Neon.lineBright),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: 72, color: Neon.lineBright),
-              rows[i],
-            ],
-          ]),
-        ),
-      );
+  Widget _grouped(List<Widget> rows) =>
+      GroupedCard(dividerInset: 74, children: rows);
 
   // The same section label as the Hub and You tabs (it had its own
   // mixed-case style here, one swipe away from theirs), and a heading to
@@ -508,66 +522,85 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
 
   /// A quiet empty line with its one action (not a full-page empty state:
   /// the other section may be full).
-  Widget _emptyRow(String text, String action, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: RimCard(
+  Widget _emptyRow(String text, String action, VoidCallback onTap) =>
+      GroupedCard(children: [
+        AppleRow(
+          title: text,
+          titleColor: Neon.textLo,
+          trailing: Text(action,
+              style: NeonType.manrope(15, FontWeight.w500)
+                  .copyWith(color: Neon.violet)),
           onTap: onTap,
-          child: Row(children: [
-            Expanded(
-                child: Text(text,
-                    style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote))),
-            Text(action,
-                style: TextStyle(
-                    color: Neon.violet,
-                    fontSize: NeonType.footnote,
-                    fontWeight: FontWeight.w700)),
-          ]),
         ),
+      ]);
+
+  Widget _threadTile(_ThreadRow t) => _chatRow(
+        avatar: ChatAvatar(name: t.name, radius: 22),
+        title: t.name,
+        preview: cleanPreview(t.last),
+        at: t.lastAt,
+        unread: t.unread,
+        onTap: () => _openThread(t),
       );
 
-  Widget _threadTile(_ThreadRow t) {
-    final unread = t.unread > 0;
+  /// One chat-list row: avatar, name (bold only when unread), one muted
+  /// line of the latest message, and the time with the unread count.
+  Widget _chatRow({
+    required Widget avatar,
+    required String title,
+    required String preview,
+    required int at,
+    required int unread,
+    required VoidCallback onTap,
+  }) {
+    final isUnread = unread > 0;
     return InkWell(
-      onTap: () => _openThread(t),
+      onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Row(
           children: [
-            ChatAvatar(name: t.name),
-            const SizedBox(width: 13),
+            avatar,
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: NeonType.manrope(
-                              NeonType.callout, unread ? FontWeight.w700 : FontWeight.w600)
-                          .copyWith(color: Neon.textHi)),
-                  const SizedBox(height: 2),
-                  Text(t.last,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: unread ? Neon.textHi : Neon.textLo,
-                          fontSize: NeonType.footnote)),
+                  Row(children: [
+                    Expanded(
+                      child: Text(title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NeonType.manrope(16,
+                                  isUnread ? FontWeight.w700 : FontWeight.w500)
+                              .copyWith(
+                                  color: Neon.textHi, letterSpacing: -0.15)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_when(at),
+                        style: TextStyle(
+                            color: isUnread ? Neon.violet : Neon.textDim,
+                            fontSize: 12,
+                            fontWeight:
+                                isUnread ? FontWeight.w600 : FontWeight.w400)),
+                  ]),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Expanded(
+                      child: Text(preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: isUnread ? Neon.textHi : Neon.textLo,
+                              fontSize: 14)),
+                    ),
+                    if (isUnread) ...[
+                      const SizedBox(width: 8),
+                      ChatUnreadBadge(unread),
+                    ],
+                  ]),
                 ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(_when(t.lastAt),
-                    style: TextStyle(
-                        color: unread ? Neon.violet : Neon.textDim,
-                        fontSize: NeonType.caption)),
-                if (unread) ...[
-                  const SizedBox(height: 4),
-                  ChatUnreadBadge(t.unread),
-                ],
-              ],
             ),
           ],
         ),
@@ -575,97 +608,60 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
     );
   }
 
-  Widget _recordCard() => RimCard(
-        tone: NeonTone.tip,
-        onTap: _recordings,
-        child: Row(
-          children: [
-            const ChatAvatar(icon: Icons.mic_rounded),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Record a Meeting',
-                      style: NeonType.manrope(NeonType.callout, FontWeight.w600)
-                          .copyWith(color: Neon.textHi)),
-                  const SizedBox(height: 2),
-                  Text(
-                    _recorded == 0
-                        ? 'Minutes, decisions and action items'
-                        : '$_recorded recorded · minutes and action items',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote),
+  /// A row's preview: the server's own prefixes and separators removed.
+  static String cleanPreview(String s) => cleanMessageText(s)
+      .replaceAll(RegExp(r'\s+\|\s+'), ' · ')
+      .replaceAll('\n', ' ');
+
+  /// RECORD A MEETING (2026-12-18): one quiet row. The row opens the
+  /// recordings; the small pill starts a new one.
+  Widget _recordCard() => GroupedCard(children: [
+        AppleRow(
+          leading: Icon(Icons.mic_none_rounded, color: Neon.textLo, size: 22),
+          title: 'Record a Meeting',
+          value: _recorded == 0 ? null : '$_recorded saved',
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            Semantics(
+              button: true,
+              label: 'Start Recording',
+              excludeSemantics: true,
+              child: Material(
+                color: Colors.transparent,
+                shape: StadiumBorder(side: BorderSide(color: Neon.lineBright)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: _record,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                            color: Neon.error, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                      Text('Record',
+                          style: NeonType.manrope(14, FontWeight.w500)
+                              .copyWith(color: Neon.textHi)),
+                    ]),
                   ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: 'Start Recording',
-              onPressed: _record,
-              style: IconButton.styleFrom(
-                backgroundColor: Neon.accentFill,
-                foregroundColor: Neon.onAccent,
-                fixedSize: const Size(44, 44),
-              ),
-              icon: const Icon(Icons.fiber_manual_record_rounded, size: 18),
-            ),
-          ],
+          ]),
+          onTap: _recordings,
         ),
-      );
+      ]);
 
-  Widget _groupTile(_GroupRow g) {
-    final unread = g.unread > 0;
-    return InkWell(
-      onTap: () => _open(g),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-        child: Row(
-          children: [
-            const ChatAvatar(icon: Icons.groups_rounded),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(g.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: NeonType.manrope(
-                              NeonType.callout, unread ? FontWeight.w700 : FontWeight.w600)
-                          .copyWith(color: Neon.textHi)),
-                  const SizedBox(height: 2),
-                  Text(
-                      g.last.isEmpty
-                          ? '${g.members} member${g.members == 1 ? '' : 's'}'
-                          : g.last,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: unread ? Neon.textHi : Neon.textLo,
-                          fontSize: NeonType.footnote)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(_when(g.lastAt),
-                    style: TextStyle(
-                        color: unread ? Neon.violet : Neon.textDim,
-                        fontSize: NeonType.caption)),
-                if (unread) ...[
-                  const SizedBox(height: 4),
-                  ChatUnreadBadge(g.unread),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _groupTile(_GroupRow g) => _chatRow(
+        avatar: const ChatAvatar(icon: Icons.groups_outlined, radius: 22),
+        title: g.title,
+        preview: g.last.isEmpty
+            ? '${g.members} member${g.members == 1 ? '' : 's'}'
+            : cleanPreview(g.last),
+        at: g.lastAt,
+        unread: g.unread,
+        onTap: () => _open(g),
+      );
 }
