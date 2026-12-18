@@ -1,7 +1,9 @@
 # IN-APP UPDATE — every push to production builds the app and publishes it to
 # the backend's update channel (owner, 2026-11-14). Installed apps see
 # "Update available" on their next launch (GET /config → latestVersionCode,
-# GET /app/latest.apk). App Distribution is no longer used.
+# GET /app/latest.apk). The same APK then goes to the Firebase App
+# Distribution "users" group (owner, 2026-12-18); `development` pushes go to
+# the "testers" group instead (tester-build.yml).
 #
 #   1. tests (a build that fails them is never published)
 #   2. versionCode = what the server publishes now + 1, so it always
@@ -10,7 +12,8 @@
 #   4. upload to POST /admin/apk on the production backend
 #
 # Secrets: DEBUG_KEYSTORE_BASE64 (team key), GOOGLE_SERVICES_JSON,
-# UPDATE_ADMIN_KEY (the backend's ADMIN_KEY).
+# UPDATE_ADMIN_KEY (the backend's ADMIN_KEY), FIREBASE_SERVICE_ACCOUNT
+# (App Distribution Admin role).
 # Docs-only pushes are skipped; "Run workflow" publishes on demand.
 name: in-app update
 on:
@@ -26,6 +29,11 @@ on:
       - ".gitattributes"
       - ".github/workflows/in-app-update.yml"
       - ".github/workflows/preview.yml"
+      - ".github/workflows/tester-build.yml"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/security.yml"
+      - "tool/app_distribute.sh"
+      - "setup.sh"
   workflow_dispatch:
     inputs:
       code:
@@ -157,3 +165,18 @@ jobs:
           got=$(curl -fsS -m 30 --retry 4 --retry-delay 5 --retry-all-errors "$BACKEND/config" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("latestVersionCode"))')
           [ "$got" = "${{ steps.ver.outputs.code }}" ] || { echo "::error::server offers $got, expected ${{ steps.ver.outputs.code }}"; exit 1; }
           echo "✓ installed apps will be offered ${{ steps.ver.outputs.code }}"
+
+      - name: Send to the users group (App Distribution)
+        if: ${{ inputs.publish != 'no' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          [ -n "$FIREBASE_SERVICE_ACCOUNT" ] || { echo "::error::secret FIREBASE_SERVICE_ACCOUNT is missing"; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s\n' "${SUBJECT:-Improvements and fixes}" | head -n1 | cut -c1-120 > notes.txt
+          echo "build ${{ steps.ver.outputs.code }}" >> notes.txt
+          tool/app_distribute.sh build/app/outputs/flutter-apk/app-release.apk \
+            users "Users" notes.txt

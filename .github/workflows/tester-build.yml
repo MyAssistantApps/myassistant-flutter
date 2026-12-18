@@ -1,0 +1,123 @@
+# TESTER BUILD — every push to `development` is built and sent through
+# Firebase App Distribution to the "testers" group only (owner,
+# 2026-12-18). Real users are never sent these: they get `production`
+# through in-app-update.yml (the in-app updater and the "users" group).
+#
+#   1. analyze + tests (a build that fails them is never sent)
+#   2. versionCode = max(live, dev) + 1, the same rule as releases, so a
+#      tester build installs over the last release and the next release
+#      installs over it
+#   3. build with the team key, pointing at the live backend
+#   4. send to the "testers" group (tool/app_distribute.sh)
+#
+# Secrets (repo level): DEBUG_KEYSTORE_BASE64, GOOGLE_SERVICES_JSON,
+# FIREBASE_SERVICE_ACCOUNT (App Distribution Admin role).
+# Docs-only pushes are skipped; "Run workflow" sends on demand.
+name: tester build
+on:
+  push:
+    branches: [development]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "test/**"
+      - ".claude/**"
+      - "setup.sh"
+  workflow_dispatch:
+
+concurrency:
+  group: tester-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LIVE: https://api.myassistantapp.tech
+  DEV: https://dev.200-97-184-110.sslip.io
+
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.5" # same as ci.yml
+          channel: stable
+          cache: true
+
+      - name: Signing and Firebase config
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for v in KEYSTORE_B64 GOOGLE_SERVICES_JSON FIREBASE_SERVICE_ACCOUNT; do
+            if [ -z "${!v}" ]; then echo "::error::secret for $v is missing"; missing=1; fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          # The team debug key through android/key.properties (git-ignored);
+          # the passwords are Android's standard public debug ones.
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/team-debug.keystore"
+          printf '%s\n' \
+            "storeFile=$RUNNER_TEMP/team-debug.keystore" \
+            "storePassword=android" \
+            "keyAlias=androiddebugkey" \
+            "keyPassword=android" > android/key.properties
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Tests
+        run: flutter test
+
+      - name: Next version number
+        id: ver
+        run: |
+          code() { curl -fsS -m 30 --retry 3 --retry-delay 5 --retry-all-errors "$1/config" 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin).get("latestVersionCode") or 0))' 2>/dev/null || echo 0; }
+          live=$(code "$LIVE"); dev=$(code "$DEV")
+          next=$(( (live > dev ? live : dev) + 1 ))
+          echo "code=$next" >> "$GITHUB_OUTPUT"
+          echo "→ tester build $next; live has $live, dev has $dev"
+
+      - name: Build APK
+        run: BUILD_NUMBER=${{ steps.ver.outputs.code }} tool/build_apk.sh
+
+      - name: The APK must carry the team key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
+          grep -qi "SHA-1 digest: 3903808d51b762b3835fabc509635ab4d39a5e1d" certs.txt || {
+            echo "::error::The APK is not signed with the team key"; exit 1; }
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: tester-${{ steps.ver.outputs.code }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Send to the testers group
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+        run: |
+          git log -1 --format='%h %s' > notes.txt
+          echo "development · build ${{ steps.ver.outputs.code }}" >> notes.txt
+          tool/app_distribute.sh build/app/outputs/flutter-apk/app-release.apk \
+            testers "Testers" notes.txt
+
+      - name: Remove secrets from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/team-debug.keystore" android/key.properties "$RUNNER_TEMP/firebase-sa.json"
