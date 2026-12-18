@@ -17,7 +17,6 @@ import '../features/assistant/state/assistant_state.dart';
 import '../services/app_feedback.dart';
 import '../services/assistant_identity.dart';
 import '../services/auth_service.dart';
-import '../services/mic_color.dart';
 import 'caption_scroll.dart';
 import 'manager_panel.dart';
 import 'neuron_orb.dart';
@@ -386,25 +385,16 @@ class _AssistantOrbButtonState extends State<AssistantOrbButton>
 }
 
 /// THE CRADLE MIC AT REST (2026-11-22, Manish's mockup): a dark circle
-/// with a thin ring and a mic. Its colour is the one chosen on the mic
-/// customisation page (MicColorStore, 2026-11-24) unless [option] is
-/// given (the page's preview); the design itself never changes.
+/// with a thin violet ring and a mic. One colour for everyone: the mic
+/// colour picker was removed (owner, 2026-12-18).
 class RingedMic extends StatelessWidget {
-  const RingedMic({super.key, this.option});
-  final MicColorOption? option;
+  const RingedMic({super.key});
+
+  static const _ringColor = Color(0xFF8B5CF6);
+  static const _glyphColor = Color(0xFFC4B5FD);
 
   @override
-  Widget build(BuildContext context) {
-    final fixed = option;
-    if (fixed != null) return _ring(fixed);
-    MicColorStore.instance.load(); // once; the saved colour arrives through the notifier
-    return ValueListenableBuilder<MicColorOption>(
-      valueListenable: MicColorStore.instance,
-      builder: (_, o, __) => _ring(o),
-    );
-  }
-
-  Widget _ring(MicColorOption o) => Container(
+  Widget build(BuildContext context) => Container(
         width: 70,
         height: 70,
         padding: const EdgeInsets.all(6),
@@ -420,12 +410,12 @@ class RingedMic extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: const Color(0xFF16141F),
-            border: Border.all(color: o.ring, width: 1.6),
+            border: Border.all(color: _ringColor, width: 1.6),
             boxShadow: [
-              BoxShadow(color: o.ring.withValues(alpha: 0.35), blurRadius: 10),
+              BoxShadow(color: _ringColor.withValues(alpha: 0.35), blurRadius: 10),
             ],
           ),
-          child: Icon(Icons.mic_rounded, color: o.glyph, size: 31),
+          child: const Icon(Icons.mic_rounded, color: _glyphColor, size: 31),
         ),
       );
 }

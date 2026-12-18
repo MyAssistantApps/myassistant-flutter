@@ -26,10 +26,16 @@ import '../../services/phone_verify_service.dart';
 /// Styled as part of ONE onboarding flow with the auth and naming screens:
 /// plain ground, left-aligned headline, theme fields, ink primary button.
 class PhoneVerifyScreen extends StatefulWidget {
-  const PhoneVerifyScreen({super.key, this.service});
+  const PhoneVerifyScreen({super.key, this.service, this.asPage = false});
 
   /// Tests pass their own; the app uses [PhoneVerifyService.instance].
   final PhoneVerifyService? service;
+
+  /// OPENED FROM INSIDE THE APP (2026-12-17: "Verify your number to start
+  /// your free trial" in the Wallet), not as the sign-up gate: it has a
+  /// back arrow, no Skip or Sign Out, and closes itself (true) once the
+  /// number is verified.
+  final bool asPage;
 
   @override
   State<PhoneVerifyScreen> createState() => _PhoneVerifyScreenState();
@@ -62,7 +68,17 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.asPage) AuthService.instance.addListener(_onAuth);
     _check();
+  }
+
+  bool _closed = false;
+
+  /// Page mode: verified (the account now says so) — back to where it was.
+  void _onAuth() {
+    if (_closed || !mounted || AuthService.instance.user?.phoneVerified != true) return;
+    _closed = true;
+    Navigator.of(context).maybePop(true);
   }
 
   Future<void> _check() async {
@@ -78,6 +94,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
 
   @override
   void dispose() {
+    if (widget.asPage) AuthService.instance.removeListener(_onAuth);
     _tick?.cancel();
     _code.dispose();
     _phone.dispose();
@@ -244,6 +261,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   Widget build(BuildContext context) {
     // Under Home's sky, the lit mark and one lit action (2026-09-30).
     return NeonScaffold(
+      appBar: widget.asPage
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              foregroundColor: Neon.textHi)
+          : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -429,7 +452,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                   // typed number, anyone can skip the SIM check or the call.
                   // With no number entered it opens the app without one
                   // (owner, 2026-11-30); it goes when the switch goes.
-                  if (!_busy && _methods?.typed == true && _calledTo == null) ...[
+                  if (!widget.asPage && !_busy && _methods?.typed == true && _calledTo == null) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _skip,
@@ -451,13 +474,14 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  TextButton(
-                    onPressed:
-                        _busy ? null : () => AuthService.instance.signOut(),
-                    child: Text('Sign Out',
-                        style: TextStyle(
-                            color: Neon.textLo, fontSize: NeonType.footnote)),
-                  ),
+                  if (!widget.asPage)
+                    TextButton(
+                      onPressed:
+                          _busy ? null : () => AuthService.instance.signOut(),
+                      child: Text('Sign Out',
+                          style: TextStyle(
+                              color: Neon.textLo, fontSize: NeonType.footnote)),
+                    ),
                 ],
               ),
             ),

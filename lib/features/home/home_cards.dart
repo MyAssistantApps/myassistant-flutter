@@ -40,7 +40,6 @@ import 'home_extras.dart';
 import 'home_redesign.dart';
 import 'pro_banners.dart';
 import 'quick_tools.dart';
-import '../offers/for_you_carousel.dart';
 import 'upload_files_card.dart';
 import 'popular_apps.dart';
 import 'quick_apps.dart';
@@ -208,8 +207,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         'connect' => ConnectCard(onTap: () => _do.open(context, const AssistantsScreen())),
         'documents' => UploadFilesCard(onTap: () => _do.open(context, const DocumentsScreen())),
         'quick_tools' => QuickToolsSection(onOpen: (page) => _do.open(context, page)),
-        // FOR YOU (owner, 2026-12-07): sliding full-photo offer cards.
-        'for_you' => ForYouSection(onSeeAll: (page) => _do.open(context, page)),
         'popular_apps' => PopularAppsSection(onOpen: (page) => _do.open(context, page)),
         'price_compare' => PriceCompareSection(onOpen: (page) => _do.open(context, page)),
         'payment_apps' => const PaymentApps(),
@@ -383,7 +380,7 @@ class _HomeFeedViewState extends State<HomeFeedView> {
   Widget _body(HomeFeed feed, TodayBrief b, DateTime clock) {
     // NO "GET STARTED" CARD (client, 2026-11-01: "remove unnecessary
     // elements"): "Ask me anything / Talk to me" repeated the mic in the
-    // dock and the suggestion row below; an empty day shows "all clear".
+    // dock and the suggestion row below; an empty day shows nothing.
     final now = feed.now?.kind == HomeCardKind.getStarted ? null : feed.now;
     // LIGHT PREMIUM HOME (owner, 2026-11-02): the Next card, the day in
     // numbers, then ONE mixed feed — what else needs you, then the day.
@@ -405,22 +402,14 @@ class _HomeFeedViewState extends State<HomeFeedView> {
           delayMs: 40,
           child: StateSwitch(
             state: now?.id ?? 'clear',
+            // NO "ALL CLEAR" (owner, 2026-12-18: "no necessity of showing
+            // that"): nothing needs you → only the day's numbers, if any.
             child: now == null
-                ? GlassCard(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _clearLine(later: feed.day.isNotEmpty),
-                        if (_hasNumbers(b)) ...[
-                          const SizedBox(height: 4),
-                          Divider(height: 1, color: Neon.hairline),
-                          _numbers(b),
-                        ] else
-                          const SizedBox(height: 6),
-                      ],
-                    ),
-                  )
+                ? (_hasNumbers(b)
+                    ? GlassCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: _numbers(b))
+                    : const SizedBox.shrink())
                 : now.kind == HomeCardKind.message
                     ? _messagesCard(now, b)
                     : _nowCard(now),
@@ -436,7 +425,8 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         ],
         // "Later today", Play my day and "Nothing else on your list"
         // came out (owner, 2026-11-04); the day's own rows still show.
-        if (feed.also.isNotEmpty || feed.day.isNotEmpty)
+        if ((feed.also.isNotEmpty || feed.day.isNotEmpty) &&
+            (now != null || _hasNumbers(b)))
           const SizedBox(height: 14),
         // Rows leaving or arriving: the space opens and closes, it does
         // not jump.
@@ -512,41 +502,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
       cell(reminders, 'Reminder', 'Reminders', const RemindersScreen()),
       cell(bills, 'Bill due', 'Bills due', const FinanceScreen()),
     ]);
-  }
-
-  /// The all-clear, in one line: a small tick, the words, the reason.
-  Widget _clearLine({required bool later}) {
-    final ink = NeonTone.success.ink;
-    return Row(
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: ink.withValues(alpha: 0.12),
-            border: Border.all(color: ink.withValues(alpha: 0.35)),
-          ),
-          child: Icon(Icons.check_rounded, size: 16, color: ink),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(
-                  text: "All clear",
-                  style: NeonType.manrope(15.5, FontWeight.w800)
-                      .copyWith(color: Neon.textHi)),
-              TextSpan(
-                  text: later ? '  ·  nothing pending' : '  ·  nothing pending today',
-                  style: TextStyle(color: Neon.textLo, fontSize: 13)),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
   }
 
   static ProKind? _proKindOf(String? k) => switch (k) {

@@ -20,8 +20,10 @@ import 'package:firebase_ai/firebase_ai.dart';
 import '../core/log.dart';
 import 'assistant_role.dart';
 import 'config.dart';
+import 'hd_voice.dart';
 import 'model_port.dart';
 import 'phone_voice.dart';
+import 'server_model_port.dart' show ServerModelException;
 import 'speech_markup.dart';
 
 /// Where spoken audio goes: the app's PCM player (wired by the engine).
@@ -427,6 +429,8 @@ class SpeechStream {
   /// [p]'s audio, streamed; once more when the first try brought none.
   Future<void> _synth(_Part p) async {
     for (var attempt = 0; attempt < 2 && !_dead && p.chunks.isEmpty; attempt++) {
+      // Refused (402): the phone's voice says it; asking again is no use.
+      if (attempt > 0 && HdVoice.refusedRecently) break;
       await _stream(p);
     }
   }
@@ -497,6 +501,14 @@ class SpeechStream {
         _pump();
       },
       onError: (Object e) {
+        // HD VOICE NOT ON THIS PLAN (or no credits): the server's 402. The
+        // phone's own voice takes over from this sentence on, silently.
+        if (e is ServerModelException && e.status == 402) {
+          AppLog.add('tts', 'cloud speech refused (402): the phone voice speaks');
+          HdVoice.noteRefused();
+          finish();
+          return;
+        }
         AppLog.add('tts', 'sentence ${p.index} failed: ${e.runtimeType} ${e.toString().replaceAll(RegExp(r'\s+'), ' ').substring(0, e.toString().length.clamp(0, 140))}');
         finish();
       },

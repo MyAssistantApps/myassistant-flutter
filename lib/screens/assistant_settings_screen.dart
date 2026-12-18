@@ -22,9 +22,7 @@ import '../services/assistant_identity.dart';
 import '../features/assistant/state/assistant_engine.dart';
 import 'account_section.dart';
 import 'help_feedback_sheet.dart';
-import 'linked_accounts_screen.dart';
 import '../features/wallet/wallet_screen.dart';
-import '../features/offers/gender_choice.dart';
 import 'app_lock_section.dart';
 import 'theme_colour_screen.dart';
 import 'voice_picker_screen.dart';
@@ -98,7 +96,8 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
             (v) => offered.contains(v),
             orElse: () => configured.isNotEmpty ? configured : 'marin',
           );
-      _rules = (r?['instructions'] as List?) ?? [];
+      // A failed fetch keeps the rules on screen rather than showing none.
+      if (r != null) _rules = (r['instructions'] as List?) ?? [];
     });
   }
 
@@ -123,17 +122,36 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
     }
   }
 
+  bool _savingRule = false;
+
+  // A failed save used to clear the box anyway, so the typed rule was
+  // lost with no word why; a second tap mid-save added it twice.
   Future<void> _addRule() async {
     final t = _newRule.text.trim();
-    if (t.isEmpty) return;
-    await ApiService.sendJson('/profile/instructions',
+    if (t.isEmpty || _savingRule) return;
+    setState(() => _savingRule = true);
+    final r = await ApiService.sendJson('/profile/instructions',
         method: 'POST', body: {'instruction': t});
+    if (!mounted) return;
+    setState(() => _savingRule = false);
+    if (r == null) {
+      AppFeedback.show('Unable to save the rule. Please try again.',
+          context: context, tone: FeedbackTone.error);
+      return;
+    }
     _newRule.clear();
     await _load();
   }
 
   Future<void> _removeRule(int id) async {
-    await ApiService.sendJson('/profile/instructions/$id', method: 'DELETE');
+    final r = await ApiService.sendJson('/profile/instructions/$id',
+        method: 'DELETE');
+    if (!mounted) return;
+    if (r == null) {
+      AppFeedback.show('Unable to remove the rule. Please try again.',
+          context: context, tone: FeedbackTone.error);
+      return;
+    }
     await _load();
   }
 
@@ -196,33 +214,54 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
 
                 // HD VOICE (owner, 2026-12-16): OpenAI's voice instead of
                 // the phone's, as before; it uses more credits.
-                ValueListenableBuilder<bool>(
-                  valueListenable: HdVoice.notifier,
-                  builder: (_, hd, __) => GroupedCard(
-                    dividerInset: 60,
-                    children: [
-                      AppleRow(
-                        leading: IconTile(
-                            Icons.graphic_eq_rounded, AppleColors.indigo),
-                        title: 'HD Voice',
-                        subtitle: hd
-                            ? 'On · OpenAI voice. Uses more credits (tokens).'
-                            : 'Off · phone voice. Turn on for the OpenAI '
-                                'voice; it uses more credits (tokens).',
-                        trailing: Switch(
-                          value: hd,
-                          onChanged: (v) {
+                // A PAID-PLAN FEATURE (server, 2026-12-17): on the saver
+                // tier the switch is off and disabled, and a tap opens the
+                // plans; turned on and then refused (a 402), it says so.
+                ListenableBuilder(
+                  listenable: Listenable.merge([HdVoice.notifier, HdVoice.refusedAt]),
+                  builder: (_, __) {
+                    final allowed = AiConfigStore.instance.current.hdVoiceAllowed;
+                    final hd = allowed && HdVoice.on;
+                    final refused = hd && HdVoice.refusedRecently;
+                    return GroupedCard(
+                      dividerInset: 60,
+                      children: [
+                        AppleRow(
+                          leading: IconTile(
+                              Icons.graphic_eq_rounded, AppleColors.indigo),
+                          title: 'HD Voice',
+                          subtitle: !allowed
+                              ? 'Available on paid plans. Your assistant '
+                                  'uses the phone voice.'
+                              : refused
+                                  ? 'On · available on paid plans. The phone '
+                                      'voice is used for now.'
+                                  : hd
+                                      ? 'On · OpenAI voice. Uses more credits (tokens).'
+                                      : 'Off · phone voice. Turn on for the OpenAI '
+                                          'voice; it uses more credits (tokens).',
+                          trailing: Switch(
+                            value: hd,
+                            onChanged: allowed
+                                ? (v) {
+                                    HapticFeedback.selectionClick();
+                                    HdVoice.set(v);
+                                  }
+                                : null,
+                          ),
+                          onTap: () {
                             HapticFeedback.selectionClick();
-                            HdVoice.set(v);
+                            if (!allowed) {
+                              Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => const WalletEntry()));
+                              return;
+                            }
+                            HdVoice.set(!hd);
                           },
                         ),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          HdVoice.set(!hd);
-                        },
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 24),
 
@@ -255,39 +294,12 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                     AppleRow(
                       leading: IconTile(Icons.notifications_active_rounded, AppleColors.orange),
                       title: 'Notifications',
-                      subtitle: 'Morning brief, suggestions, offers and more',
+                      subtitle: 'Morning brief, suggestions, cashback and more',
                       trailing: Icon(Icons.chevron_right_rounded,
                           color: Neon.textDim, size: 20),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const NotificationSettingsScreen()),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // SHOPPING PICKS (owner, 2026-12-08): the gender For You
-                // follows; set at sign-up, changed here.
-                const GroupLabel('Shopping'),
-                const GroupedCard(dividerInset: 60, children: [GenderRow()]),
-                const SizedBox(height: 24),
-
-                // LINKED ACCOUNTS (2026-11-21): Uber, Swiggy… so the
-                // assistant books and orders on the user's own account.
-                const GroupLabel('Linked Accounts'),
-                GroupedCard(
-                  dividerInset: 60,
-                  children: [
-                    AppleRow(
-                      leading: IconTile(Icons.link_rounded, AppleColors.teal),
-                      title: 'Linked Accounts',
-                      subtitle: 'Uber, Swiggy and more, for booking by voice',
-                      trailing: Icon(Icons.chevron_right_rounded,
-                          color: Neon.textDim, size: 20),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const LinkedAccountsScreen()),
                       ),
                     ),
                   ],
@@ -477,6 +489,9 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                       title: 'Send Messages as You',
                       subtitle: 'Your face and voice on messages you send, '
                           'with your consent.',
+                      // A chevron like every other row that opens a page.
+                      trailing: Icon(Icons.chevron_right_rounded,
+                          color: Neon.textDim, size: 20),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const AvatarIdentityScreen()),
@@ -533,7 +548,7 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
                   const SizedBox(width: 8),
                   IconButton(
                       tooltip: 'Add Rule',
-                      onPressed: _addRule,
+                      onPressed: _savingRule ? null : _addRule,
                       icon: Icon(Icons.add_circle_rounded, color: Neon.violet)),
                 ]),
                 const SizedBox(height: 24),
@@ -589,8 +604,16 @@ class _AssistantSettingsScreenState extends State<AssistantSettingsScreen> {
         title: label,
         trailing:
             Icon(Icons.open_in_new_rounded, size: 16, color: Neon.textDim),
-        onTap: () => launchUrl(Uri.parse('${ApiService.baseUrl}$path'),
-            mode: LaunchMode.externalApplication),
+        onTap: () async {
+          // No browser (or a blocked one) used to make this row do nothing.
+          final ok = await launchUrl(Uri.parse('${ApiService.baseUrl}$path'),
+                  mode: LaunchMode.externalApplication)
+              .catchError((_) => false);
+          if (!ok) {
+            AppFeedback.toast('Unable to open $label. Please try again.',
+                tone: FeedbackTone.error);
+          }
+        },
       );
 
   InputDecoration _dec(String label, String hint) => InputDecoration(

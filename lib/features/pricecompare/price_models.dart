@@ -442,7 +442,7 @@ class PriceResult {
 
   static PriceResult? fromJson(Map j, {required PriceCategory category, required String query, DateTime? at}) {
     final offers = [
-      for (final o in (j['offers'] as List?) ?? const [])
+      for (final o in _list(j['offers']))
         if (PriceOffer.fromJson(o) case final offer?) offer,
     ]..sort((a, b) => a.price.compareTo(b.price));
     if (offers.isEmpty) return null;
@@ -457,7 +457,7 @@ class PriceResult {
       bestPick: (j['bestPick'] ?? '').toString().trim(),
       history: PriceRange.fromJson(j['history']),
       deals: [
-        for (final d in (j['deals'] as List?) ?? const [])
+        for (final d in _list(j['deals']))
           if (PriceDeal.fromJson(d) case final deal?) deal,
       ].take(8).toList(),
       at: at ?? DateTime.tryParse('${j['at']}'),
@@ -576,7 +576,7 @@ class PriceWatch {
       product: '${raw['product'] ?? query}',
       target: target,
       points: [
-        for (final p in (raw['points'] as List?) ?? const [])
+        for (final p in _list(raw['points']))
           if (PricePoint.fromJson(p) case final point?) point,
       ],
       store: '${raw['store'] ?? ''}',
@@ -643,9 +643,11 @@ Map? _firstJson(String text) {
 
 /// "₹1,29,999" — Indian grouping, no paise unless there are some.
 String rupees(double v) {
-  final whole = v.truncate();
-  final paise = ((v - whole) * 100).round();
-  final s = whole.abs().toString();
+  // Rounded to whole paise first, so ₹499.996 carries into ₹500.
+  final cents = (v * 100).round();
+  final whole = cents.abs() ~/ 100;
+  final paise = cents.abs() % 100;
+  final s = whole.toString();
   String grouped;
   if (s.length <= 3) {
     grouped = s;
@@ -660,8 +662,8 @@ String rupees(double v) {
     if (rest.isNotEmpty) parts.insert(0, rest);
     grouped = '${parts.join(',')},$last3';
   }
-  final sign = v < 0 ? '-' : '';
-  return paise > 0 && paise < 100 ? '$sign₹$grouped.${paise.toString().padLeft(2, '0')}' : '$sign₹$grouped';
+  final sign = cents < 0 ? '-' : '';
+  return paise > 0 ? '$sign₹$grouped.${paise.toString().padLeft(2, '0')}' : '$sign₹$grouped';
 }
 
 /// The first JSON object in a model's answer (fenced or with words
@@ -728,8 +730,12 @@ class ProductHit {
     final j = _firstJson(text);
     if (j == null) return const [];
     return [
-      for (final p in (j['products'] as List?) ?? const [])
+      for (final p in _list(j['products']))
         if (ProductHit.fromJson(p) case final h?) h,
     ].take(20).toList();
   }
 }
+
+/// A list field of a model's JSON, or none when the model wrote something
+/// else there (a string or a number): one odd field must not fail a search.
+List<Object?> _list(Object? x) => x is List ? x : const [];

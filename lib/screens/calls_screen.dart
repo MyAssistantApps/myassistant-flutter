@@ -240,19 +240,26 @@ class _CallsScreenState extends State<CallsScreen> {
         ],
         // The recording itself, when the calling service kept one.
         if (c.recordingUrl.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _togglePlay(c),
-            child: Row(
-              children: [
-                Icon(_playingId == c.id ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded,
-                    color: tint, size: 20),
-                const SizedBox(width: 6),
-                Text(_playingId == c.id ? 'Stop' : 'Play Recording',
-                    style: NeonType.manrope(NeonType.footnote, FontWeight.w600)
-                        .copyWith(color: tint)),
-              ],
+          // A button to a screen reader, and 44 dp tall to the finger: it was
+          // a 20 dp row of text and icon (the old 8 dp gap is inside it now).
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _togglePlay(c),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Icon(_playingId == c.id ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded,
+                        color: tint, size: 20),
+                    const SizedBox(width: 6),
+                    Text(_playingId == c.id ? 'Stop Playback' : 'Play Recording',
+                        style: NeonType.manrope(NeonType.footnote, FontWeight.w600)
+                            .copyWith(color: tint)),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

@@ -47,10 +47,52 @@ class ScreenAgentService : AccessibilityService() {
         var instance: ScreenAgentService? = null
         private const val MAX_NODES = 220
 
-        /** Places a task never acts in (the installer, this app). */
-        private val OFF_LIMITS = setOf(
+        /**
+         * Places a task never acts in (SEC-H3, 2026-12-17): the phone itself
+         * (Settings, the installer, security centres), this app, UPI and
+         * wallets, banks, brokers, password managers and authenticators.
+         * The same list as the server's (backend src/ai/screenTask.js
+         * DEFAULT_BLOCKED_PKGS) and lib/services/screen_agent.dart
+         * ScreenDenylist: refused here even when the server asks. ".*" =
+         * the name itself and everything under it; "*" = a plain prefix.
+         */
+        private val OFF_LIMITS = listOf(
+            // The phone itself, and this app
             "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.android.settings", "com.android.settings.*", "com.google.android.settings.intelligence",
+            "com.samsung.android.settings*", "com.miui.securitycenter", "com.coloros.safecenter",
+            "com.myassistant.*",
+            // UPI and wallets
+            "com.phonepe.*", "net.one97.paytm", "com.paytm.*", "com.google.android.apps.nbu.paisa.user",
+            "in.org.npci.upiapp", "com.mobikwik_new", "com.freecharge.android", "com.dreamplug.androidapp",
+            "money.super.payments", "com.bharatpe.*", "com.myairtelapp", "com.naviapp", "com.slice*",
+            "com.fampay.in", "com.cred*", "in.amazon.mshop.android.shopping.pay*",
+            // Banks
+            "com.sbi.*", "com.snapwork.hdfc", "com.hdfcbank.*", "com.csam.icici.bank.imobile", "com.icicibank.*",
+            "com.axis.mobile", "com.axisbank.*", "com.msf.kbank.mobile", "com.kotak.*", "com.bankofbaroda.*",
+            "com.bob.*", "com.pnb.*", "com.canarabank.*", "com.unionbank.*", "com.infrasofttech.indianbank",
+            "com.idbibank.*", "com.yesbank.*", "com.indusind.*", "com.idfcfirstbank.*", "com.fedmobile",
+            "com.federalbank.*", "com.aubank.*", "com.rblbank.*", "com.bandhan.*", "com.iob.*",
+            "com.ucobank.*", "com.centralbank.*", "com.boi.*",
+            // Brokers and investments
+            "com.zerodha.*", "com.nextbillion.groww", "in.upstox.*", "com.upstox.*", "com.msf.angelmobile",
+            // Password managers and authenticators
+            "com.x8bit.bitwarden", "com.lastpass.lpandroid", "com.agilebits.onepassword",
+            "com.dashlane", "com.google.android.apps.authenticator2", "com.azure.authenticator",
         )
+
+        /** Is [pkg] off limits? Exact name, or a prefix for "x.y.*" / "x.y*". */
+        fun isBlocked(pkg: String?): Boolean {
+            val p = pkg?.trim()?.lowercase().orEmpty()
+            if (p.isEmpty()) return false
+            return OFF_LIMITS.any { b ->
+                when {
+                    b.endsWith(".*") -> p == b.dropLast(2) || p.startsWith(b.dropLast(1))
+                    b.endsWith("*") -> p.startsWith(b.dropLast(1))
+                    else -> p == b
+                }
+            }
+        }
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -86,9 +128,14 @@ class ScreenAgentService : AccessibilityService() {
     fun dump(): Map<String, Any?> {
         nodes.clear()
         val root = rootInActiveWindow ?: return mapOf("pkg" to "", "nodes" to emptyList<Any>())
+        val pkg = root.packageName?.toString() ?: ""
+        // An off-limits app's screen (balances, messages, codes) is never read.
+        if (isBlocked(pkg) || pkg == packageName) {
+            return mapOf("pkg" to pkg, "nodes" to emptyList<Any>(), "blocked" to true)
+        }
         val out = ArrayList<Map<String, Any?>>()
         walk(root, out, 0)
-        return mapOf("pkg" to (root.packageName?.toString() ?: ""), "nodes" to out)
+        return mapOf("pkg" to pkg, "nodes" to out)
     }
 
     private fun walk(n: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int) {
@@ -141,7 +188,7 @@ class ScreenAgentService : AccessibilityService() {
     /** One step. Returns null on success, or why it could not be done. */
     fun act(action: String, index: Int?, text: String?, direction: String?): String? {
         val pkg = rootInActiveWindow?.packageName?.toString().orEmpty()
-        if (pkg in OFF_LIMITS || pkg == packageName) return "that screen is off limits"
+        if (isBlocked(pkg) || pkg == packageName) return "that screen is off limits"
         if (action == "back") return if (performGlobalAction(GLOBAL_ACTION_BACK)) null else "back did nothing"
         val node = index?.let { nodes.getOrNull(it) }
         when (action) {

@@ -12,7 +12,6 @@ import '../../home/quick_app_store.dart';
 import '../../home/ride_strip.dart';
 import '../../home/order_strip.dart';
 import 'contact_pick.dart';
-import '../../../screens/linked_accounts_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -345,8 +344,9 @@ class AssistantEngine extends ChangeNotifier {
       final hello = _openingLine;
       // The microphone opens only once this has played: it comes out of
       // the same loudspeaker, and heard, it would be the owner's first
-      // words.
-      _greeting = _sayGreeting(hello);
+      // words. The pre-recorded hello in the OpenAI voice plays first
+      // (owner, 2026-12-18: "Hello Sir" showed but was silent here).
+      _greeting = _playRecordedGreeting(hello);
     }
     _startCancelled = false;
     try {
@@ -367,7 +367,7 @@ class AssistantEngine extends ChangeNotifier {
     if (_startCancelled) {
       _startCancelled = false;
       AppLog.add('orb', 'start cancelled by a tap');
-      await leaveConversation(chime: false);
+      await leaveConversation();
       return;
     }
     // Nothing came up: the tap achieved nothing. Reset so the orb is
@@ -377,6 +377,12 @@ class AssistantEngine extends ChangeNotifier {
       await _stopVoice();
       _setPhase(AssistantPhase.idle, silent: true);
       notifyListeners();
+      // A phone call is why, not the network: retrying would fail again.
+      if (PhoneStateGuard.instance.inCall) {
+        AppLog.add('orb', 'start refused: a phone call is on');
+        AppFeedback.toast("I can't listen during a phone call.");
+        return;
+      }
       AppLog.add('orb', 'start produced no session');
       AppFeedback.toast("I was unable to connect. Tap the orb to try again.");
       return;
@@ -406,6 +412,37 @@ class AssistantEngine extends ChangeNotifier {
     greetingPlaying = false;
     notifyListeners();
     return true;
+  }
+
+  /// The classic-voice tap: the pre-recorded hello in the OpenAI voice,
+  /// fetched now if it is not cached yet; the speech engine only if the
+  /// recording cannot be had.
+  Future<void> _playRecordedGreeting(String line) async {
+    final epoch = _sayEpoch;
+    greetingPlaying = true;
+    _captionLine('hari', line);
+    notifyListeners();
+    var played = false;
+    try {
+      played = await GreetingVoice.instance.play(line);
+      if (!played && epoch == _sayEpoch) {
+        await GreetingVoice.instance
+            .prewarm(line)
+            .timeout(const Duration(milliseconds: 2500));
+        if (epoch == _sayEpoch) played = await GreetingVoice.instance.play(line);
+      }
+      if (played) await _player.drained();
+    } catch (e) {
+      AppLog.add('greeting', 'recorded hello failed: $e');
+    }
+    if (epoch != _sayEpoch) return;
+    if (played) {
+      greetingPlaying = false;
+      notifyListeners();
+      return;
+    }
+    AppLog.add('greeting', 'no recorded hello — speaking it instead');
+    await _sayGreeting(line);
   }
 
   Future<bool> _sayGreeting(String hello) async {
@@ -1043,7 +1080,12 @@ class AssistantEngine extends ChangeNotifier {
   /// (measured on the owner's phone, 2026-09-30). A session nobody uses
   /// closes itself ([AiLive.idleCloseSec]).
   void prewarmVoice() {
-    if (_voiceOn || !_liveWanted) return;
+    if (_voiceOn) return;
+    // The recorded hello is needed whichever voice answers.
+    if (!_liveWanted) {
+      unawaited(_prewarmOpeningGreeting());
+      return;
+    }
     unawaited(_prewarmVoice());
   }
 
@@ -1152,7 +1194,7 @@ class AssistantEngine extends ChangeNotifier {
   /// conversation ends, nothing speaks and nothing listens.
   Future<void> _onPhoneCallActive() async {
     if (_voiceOn || inlineVoice) {
-      await leaveConversation(chime: false);
+      await leaveConversation();
       return;
     }
     _sayEpoch++;
@@ -1266,7 +1308,6 @@ class AssistantEngine extends ChangeNotifier {
       } catch (_) {}
     }
     if (epoch != _voiceEpoch) return _voiceOn;
-    _chimeOnListen = true;
     _maybeListen();
     return true;
   }
@@ -1367,9 +1408,6 @@ class AssistantEngine extends ChangeNotifier {
     unawaited(_listenOnce(_voiceEpoch));
   }
 
-  /// The first listen of a conversation chimes.
-  bool _chimeOnListen = false;
-
   /// One listen of the phone's recogniser, at most (its own limit is 30 s).
   static const listenDeadline = Duration(seconds: 40);
   Timer? _listenGuard;
@@ -1384,7 +1422,6 @@ class AssistantEngine extends ChangeNotifier {
     } catch (_) {}
     if (epoch != _voiceEpoch || !_listening) return;
     // No listening ping (owner, 2026-10-04): the orb shows it is listening.
-    _chimeOnListen = false;
     if (phase != AssistantPhase.listening) {
       _setPhase(AssistantPhase.listening, silent: true);
     }
@@ -1581,15 +1618,12 @@ class AssistantEngine extends ChangeNotifier {
   Future<void> _listenLive(int epoch) async {
     _listening = true;
     partial = '';
-    final chime = _chimeOnListen;
-    _chimeOnListen = false;
     if (phase != AssistantPhase.listening) {
       _setPhase(AssistantPhase.listening, silent: true);
     }
     var ok = false;
     _liveStarting = true;
     notifyListeners(); // "Connecting…" until it is ready
-    if (epoch != _voiceEpoch || !_voiceOn) return;
     if (epoch != _voiceEpoch || !_voiceOn) return;
     // Play the shared cached voice clip while the session warms. A cache
     // miss falls back to the exact active session voice.
@@ -1643,7 +1677,6 @@ class AssistantEngine extends ChangeNotifier {
       _liveMode = false;
       _liveGaveUp = true;
       AppLog.add('voice', 'fast voice unavailable — the classic voice listens');
-      _chimeOnListen = chime;
       _maybeListen();
       return;
     }
@@ -2508,7 +2541,7 @@ class AssistantEngine extends ChangeNotifier {
   /// login screen.
   Future<void> _onSignedOut() async {
     try {
-      await leaveConversation(chime: false);
+      await leaveConversation();
     } catch (_) {}
     _brainMade?.reset();
     resetGreeting();
@@ -2532,7 +2565,7 @@ class AssistantEngine extends ChangeNotifier {
   /// The owner LEFT the conversation — back on Home, among the calendar and
   /// cards, nothing may keep listening or talking. Reopening starts
   /// everything fresh.
-  Future<void> leaveConversation({bool chime = true}) async {
+  Future<void> leaveConversation() async {
     // No start or stop chime (owner, 2026-12-17): the orb shows it.
     _idleStop?.cancel();
     _idleStop = null;
@@ -2734,12 +2767,73 @@ class AssistantEngine extends ChangeNotifier {
     }
   }
 
+  /// The SMS waiting on the confirmation card (SEC-H5).
+  ({String to, String who, String message})? _pendingSms;
+
+  /// Why the assistant may not text [to] at all, or null when it may:
+  /// short codes and premium-rate numbers are refused outright (SEC-H5).
+  @visibleForTesting
+  static String? smsRefusal(String to) {
+    final digits = to.replaceAll(RegExp(r'[\s\-().]'), '');
+    if (!RegExp(r'^\+?\d+$').hasMatch(digits)) return 'that is not a phone number';
+    final bare = digits.startsWith('+') ? digits.substring(1) : digits;
+    if (bare.length < 10) return 'short codes cannot be texted by the assistant';
+    // Premium-rate ranges: India 1900/1901, international +900-style.
+    final national = bare.startsWith('91') && bare.length == 12 ? bare.substring(2) : bare;
+    if (national.startsWith('1900') || national.startsWith('1901') || national.startsWith('900')) {
+      return 'premium-rate numbers cannot be texted by the assistant';
+    }
+    return null;
+  }
+
+  /// Sends the SMS the owner confirmed. The REAL result is recorded and,
+  /// on failure, spoken: silence on an error would be a lie.
+  Future<void> _sendSms(String to, String who, String msg) async {
+    final err = await SmsService.instance.send(to, msg);
+    final ok = err == null;
+    AppFeedback.toast(ok
+        ? (kPlayStoreBuild
+            ? 'Your message to $who is ready. Please tap Send.'
+            : 'Text message sent to $who.')
+        : "Unable to send a text message to $who: $err.");
+    try {
+      await ApiService.sendJson('/outcomes', method: 'POST', body: {
+        'kind': 'message',
+        'target': who,
+        'status': ok ? 'completed' : 'failed',
+        if (!ok) 'reason': err,
+        'detail': 'SMS',
+      });
+    } catch (_) {}
+    await _tellModel(ok
+        ? '[SYSTEM] I confirmed, and the text to $who was '
+            '${kPlayStoreBuild ? 'opened in the messaging app for me to send' : 'sent'}. '
+            'Acknowledge briefly.'
+        : '[SYSTEM] ERROR: the SMS to $who FAILED — $err. It was NOT '
+            'sent; tell me plainly and suggest fixing the permission '
+            'or trying again.');
+  }
+
   /// Confirmation card buttons.
   Future<void> confirm(bool approved) async {
     final pending = pendingConfirmation;
     pendingConfirmation = null;
+    final sms = _pendingSms;
+    _pendingSms = null;
     notifyListeners();
     HapticFeedback.selectionClick();
+
+    // An SMS the assistant started (SEC-H5): sent only on this tap.
+    if (sms != null && pending?.action == 'send_sms') {
+      if (approved) {
+        await _sendSms(sms.to, sms.who, sms.message);
+      } else {
+        AppFeedback.toast('The text message to ${sms.who} was not sent.');
+        await _tellModel('[SYSTEM] I declined the text message to ${sms.who}; '
+            'it was NOT sent. Acknowledge briefly.');
+      }
+      return;
+    }
 
     // An on-device call flow: dial (or drop) here, and say what happened.
     if (_localCallFlow) {
@@ -2780,6 +2874,7 @@ class AssistantEngine extends ChangeNotifier {
   /// a tap. A conversation that is running listens again.
   Future<void> cancelAction() async {
     _localCallFlow = false;
+    _pendingSms = null;
     pendingConfirmation = null;
     ambiguousContacts = const [];
     _sayEpoch++;
@@ -2892,36 +2987,39 @@ class AssistantEngine extends ChangeNotifier {
 
       case 'send_sms':
         // Delivery ladder, rung two: the recipient isn't an app user, so
-        // the phone itself sends the message as a plain SMS — no taps.
-        // The REAL result is recorded and, on failure, spoken: the tool
-        // already told the user "sending as a text", so silence on an
-        // error would be a lie.
+        // the phone itself sends the message as a plain SMS.
+        //
+        // NEVER WITHOUT A TAP (SEC-H5, 2026-12-17): a planted memory or
+        // injected content could otherwise have the assistant text private
+        // data with no user action, whatever the turn was marked. Every SMS
+        // waits on the confirmation card showing the real number and the
+        // full text; only the owner's Send goes on to [_sendSms].
         {
-          final to = (e['to'] ?? '').toString();
+          final to = (e['to'] ?? '').toString().trim();
           final who = (e['name'] ?? 'them').toString();
           final msg = (e['message'] ?? '').toString();
-          final err = await SmsService.instance.send(to, msg);
-          final ok = err == null;
-          AppFeedback.toast(ok
-              ? (kPlayStoreBuild
-                  ? 'Your message to $who is ready. Please tap Send.'
-                  : 'Text message sent to $who.')
-              : "Unable to send a text message to $who: $err.");
-          try {
-            await ApiService.sendJson('/outcomes', method: 'POST', body: {
-              'kind': 'message',
-              'target': who,
-              'status': ok ? 'completed' : 'failed',
-              if (!ok) 'reason': err,
-              'detail': 'SMS',
-            });
-          } catch (_) {}
-          if (!ok) {
+          final refused = smsRefusal(to);
+          if (refused != null) {
+            AppFeedback.toast('No text message was sent to $who: $refused.');
             await _tellModel(
-                '[SYSTEM] ERROR: the SMS to $who FAILED — $err. It was NOT '
-                'sent; tell me plainly and suggest fixing the permission '
-                'or trying again.');
+                '[SYSTEM] ERROR: the SMS to $who was NOT sent — $refused. '
+                'Tell me plainly; do not say it was sent.');
+            break;
           }
+          _localCallFlow = false;
+          _pendingSms = (to: to, who: who, message: msg);
+          pendingConfirmation = PendingConfirmation(
+            action: 'send_sms',
+            question: 'Send this text message to $who ($to)?\n\n“$msg”',
+            message: msg,
+          );
+          HapticFeedback.mediumImpact();
+          notifyListeners();
+          await _tellModel(
+              '[SYSTEM] The text to $who is on a confirmation card with the '
+              'number and the full message. It has NOT been sent and is sent '
+              'only if I tap to confirm. Ask me in ONE short sentence to check '
+              'it and confirm; do not say it was sent.');
         }
         break;
 
@@ -4379,7 +4477,7 @@ class AssistantEngine extends ChangeNotifier {
   /// The app came back to the foreground.
   Future<void> onAppResumed() async {
     // FIRST LINE, BEFORE ANY EARLY RETURN: a false left here would silence
-    // every later chime for the rest of the app's life.
+    // every later sound for the rest of the app's life.
     _foreground = true;
     _appVisible = true;
     _player.muted = speakerMuted;
@@ -4413,7 +4511,7 @@ class AssistantEngine extends ChangeNotifier {
     // the app is not a gesture.
     if (wasExternal && away.inMilliseconds >= 800) {
       AppLog.add('voice', 'returned from another app — conversation ended');
-      await leaveConversation(chime: false);
+      await leaveConversation();
       notifyListeners();
       return;
     }
@@ -4779,7 +4877,6 @@ class AssistantEngine extends ChangeNotifier {
         'reminders' => (_) => const RemindersScreen(),
         'call_notes' => (_) => const CallNotesScreen(),
         'documents' => (_) => const DocumentsScreen(),
-        'linked_accounts' => (_) => const LinkedAccountsScreen(),
         'clients' => (_) => const ClientsScreen(),
         'finance' => (_) => const FinanceScreen(),
         'stocks' => (_) => const StocksScreen(),
@@ -4890,7 +4987,7 @@ class AssistantEngine extends ChangeNotifier {
     while ((_voiceOn || inlineVoice) && DateTime.now().isBefore(until)) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
-    if (_voiceOn || inlineVoice) await leaveConversation(chime: false);
+    if (_voiceOn || inlineVoice) await leaveConversation();
     final nav = AvatarMessageService.navigatorKey.currentState;
     if (nav == null) {
       AppLog.add('voice', 'voice settings: no screen to open them on');

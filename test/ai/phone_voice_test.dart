@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/ai/hd_voice.dart';
 import 'package:myassistant/ai/config.dart';
 import 'package:myassistant/ai/phone_voice.dart';
+import 'package:myassistant/ai/server_model_port.dart' show ServerModelException;
 import 'package:myassistant/ai/speech.dart';
 
 import 'fakes.dart';
@@ -94,5 +95,48 @@ void main() {
     expect(const AiConfig(speak: 'phone').phoneSpeaks, isFalse);
     HdVoice.notifier.value = false;
     expect(const AiConfig(speak: 'phone').phoneSpeaks, isTrue);
+  });
+
+  // HD VOICE IS A PAID-PLAN FEATURE (server, 2026-12-17).
+  group('HD Voice refused by the server (402)', () {
+    setUp(() => HdVoice.refusedAt.value = null);
+    tearDown(() {
+      HdVoice.refusedAt.value = null;
+      HdVoice.notifier.value = false;
+      HdVoice.clock = DateTime.now;
+    });
+
+    test('the phone says the reply, the server is asked once, nothing else is shown', () async {
+      HdVoice.notifier.value = true;
+      final model = FakeModel([ServerModelException(402, 'HD voice is part of the paid plans.')]);
+      final engine = SpeechEngine(port: model, config: () => const AiConfig(speak: 'phone'), parallel: 1);
+      final handed = await engine.speak('This is the first sentence of the reply. And this is the second sentence of it.',
+          RecordingSink());
+      expect(model.requests, hasLength(1), reason: 'not asked again, not for the next sentence either');
+      expect(said, ['This is the first sentence of the reply.', 'And this is the second sentence of it.']);
+      expect(handed, 2);
+      expect(HdVoice.refusedRecently, isTrue);
+    });
+
+    test('the refusal holds for a while, then the server is asked again', () {
+      var now = DateTime(2026, 12, 17, 10);
+      HdVoice.clock = () => now;
+      HdVoice.notifier.value = true;
+      HdVoice.noteRefused();
+      expect(const AiConfig(speak: 'cloud').phoneSpeaks, isTrue);
+      now = now.add(HdVoice.refusalHolds);
+      expect(const AiConfig(speak: 'phone').phoneSpeaks, isFalse);
+    });
+
+    test('the saver tier: HD Voice is not offered and the phone speaks', () {
+      HdVoice.notifier.value = true;
+      final saver = AiConfig.fromJson({'speak': 'phone', 'voiceTier': 'saver'});
+      expect(saver.hdVoiceAllowed, isFalse);
+      expect(saver.phoneSpeaks, isTrue, reason: 'no paid speech is asked for');
+      final premium = AiConfig.fromJson({'speak': 'cloud', 'voiceTier': 'premium'});
+      expect(premium.hdVoiceAllowed, isTrue);
+      expect(premium.phoneSpeaks, isFalse);
+      expect(AiConfig.fromJson({'speak': 'phone'}).hdVoiceAllowed, isTrue, reason: 'an older server: as before');
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/features/premium/premium_plans.dart';
 import 'package:myassistant/features/wallet/reward_popup.dart';
 import 'package:myassistant/features/wallet/wallet_screen.dart';
+import 'package:myassistant/features/share/poster_share.dart';
 import 'package:myassistant/features/wallet/wallet_service.dart';
 
 Map<String, dynamic> _summary({bool canBuy = true, bool enforced = false}) => {
@@ -303,6 +304,32 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     });
 
+    testWidgets('a copied invite fills the code in; the invite goes to WhatsApp in one tap', (tester) async {
+      final sent = <(String, Object)>[];
+      final launched = <Uri>[];
+      final wa = PosterShare()
+        ..invokeShareImage = ((_) async => 'ok')
+        ..launch = (u) async {
+          launched.add(u);
+          return true;
+        };
+      await _pump(
+          tester,
+          WalletScreen(
+              service: svc(sent),
+              playBuild: false,
+              whatsApp: wa,
+              readClipboard: () async => 'Join me on AIRA. https://example.test/get?ref=QWE7894'));
+      await tester.tap(find.text("Enter a Friend's Code"));
+      await tester.pumpAndSettle();
+      expect(find.text('Filled in from the invite you copied'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+      await tester.pumpAndSettle();
+      expect(sent.single.$2, {'code': 'QWE7894'});
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.text('Invite on WhatsApp'), findsOneWidget);
+    });
+
     testWidgets('the trial card starts the trial and goes away', (tester) async {
       final sent = <(String, Object)>[];
       await _pump(tester, WalletScreen(service: svc(sent), playBuild: false));
@@ -311,6 +338,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(sent.single.$1, '/wallet/trial');
       expect(find.text('Try Professional Free for 14 Days'), findsNothing);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('no verified number: the trial card asks for it, then the wallet is read again', (tester) async {
+      var verified = false;
+      var reads = 0;
+      final s = WalletService();
+      s.getJson = (_) async {
+        reads++;
+        final w = grown();
+        w['trial'] = verified
+            ? {'available': true, 'days': 14, 'credits': 3000, 'plan': 'professional'}
+            : {'available': false, 'needsNumber': true};
+        return w;
+      };
+      s.send = (path, body) async => throw StateError('nothing is sent');
+      var opened = 0;
+      await _pump(
+          tester,
+          WalletScreen(
+              service: s,
+              playBuild: false,
+              verifyNumber: (_) async {
+                opened++;
+                verified = true;
+              }));
+      expect(WalletSummary.fromJson({...grown(), 'trial': {'available': false, 'needsNumber': true}}).trialNeedsNumber, isTrue);
+      expect(find.text('Verify Your Number to Start Your Free Trial'), findsOneWidget);
+      expect(find.text('Start Free Trial'), findsNothing);
+      final before = reads;
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify Number'));
+      await tester.pumpAndSettle();
+      expect(opened, 1, reason: 'the number verification screen opens');
+      expect(reads, greaterThan(before), reason: 'the wallet is read again afterwards');
+      expect(find.text('Verify Your Number to Start Your Free Trial'), findsNothing);
+      expect(find.text('Try Professional Free for 14 Days'), findsOneWidget);
       await tester.pump(const Duration(seconds: 8));
     });
 

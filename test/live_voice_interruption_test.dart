@@ -72,7 +72,7 @@ bool _herVoicedAt(int msIntoReply) => msIntoReply % 1050 < 900;
 
 /// One conversation on a scripted socket.
 class _Call {
-  _Call(this.fa) {
+  _Call(this.fa, {Map<String, Object?> live = const {'on': true}, Map<String, Object?> key = const {}}) {
     player = PcmPlayer(output: speaker, clockUs: () => fa.elapsed.inMicroseconds);
     final server = ToolServer(
       client: MockClient((req) async {
@@ -87,10 +87,10 @@ class _Call {
       headers: () => const {},
       onStatus: (_) {},
     );
-    final configs = AiConfigStore(fetch: () async => {'live': {'on': true}});
+    final configs = AiConfigStore(fetch: () async => {'live': live});
     voice = LiveVoice(
       connector: OpenAiLiveConnector(
-        mintSecret: (_) async => {'value': 'ek_test', 'model': 'gpt-realtime'},
+        mintSecret: (_) async => {'value': 'ek_test', 'model': 'gpt-realtime', ...key},
         open: (model, secret) {
           final mine = socket = StreamController<dynamic>();
           opens++;
@@ -512,6 +512,86 @@ void main() {
       expect(call.interruptions, 1, reason: 'and she does not cut herself off afterwards');
       call.voice.stop();
       fa.flushMicrotasks();
+    });
+  });
+
+  // THE SESSION CAP (cost plan 2026-12-17): the server's maxSessionSec ends
+  // the fast voice after that long; the classic voice carries on quietly.
+  group('the session cap', () {
+    List<LiveFallback> fallbacks(_Call c) =>
+        c.events.whereType<LiveFallback>().where((f) => f.reason.contains('session cap')).toList();
+
+    test('at the cap the classic voice takes over, quietly', () {
+      fakeAsync((fa) {
+        final call = _Call(fa, live: const {'on': true, 'maxSessionSec': 60})..connect();
+        call.ownerSpeaks();
+        call.herReply(2000);
+        call.sheIsHeardFor(2500);
+        fa.elapse(const Duration(seconds: 40));
+        expect(fallbacks(call), isEmpty, reason: 'not before the cap');
+        fa.elapse(const Duration(seconds: 20));
+        final f = fallbacks(call);
+        expect(f, hasLength(1));
+        expect(f.single.reason, contains('session cap'));
+        expect(f.single.keepLive, isFalse, reason: 'the rest of the conversation is the classic voice');
+        expect(f.single.words, isNull, reason: 'nothing is asked twice');
+        expect(f.single.line, isNull, reason: 'nothing is said');
+        expect(call.voice.connected, isFalse, reason: 'the realtime session is closed');
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('her answer is never cut: the cap waits for it to finish', () {
+      fakeAsync((fa) {
+        final call = _Call(fa, live: const {'on': true, 'maxSessionSec': 60})..connect();
+        call.ownerSpeaks(); // ~2.2 s
+        fa.elapse(const Duration(seconds: 55));
+        call.ownerSpeaks();
+        call.herReply(8000); // still playing at the cap
+        call.sheIsHeardFor(1000);
+        expect(fallbacks(call), isEmpty);
+        fa.elapse(const Duration(seconds: 2));
+        expect(call.player.playing, isTrue);
+        expect(fallbacks(call), isEmpty, reason: 'past the cap, but she is still speaking');
+        fa.elapse(const Duration(seconds: 8));
+        expect(fallbacks(call), hasLength(1), reason: 'once she has finished');
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('no cap from the server: the fast voice runs on, as before', () {
+      fakeAsync((fa) {
+        final call = _Call(fa)..connect();
+        call.ownerSpeaks();
+        call.herReply(2000);
+        call.sheIsHeardFor(2500);
+        fa.elapse(const Duration(seconds: 700));
+        expect(fallbacks(call), isEmpty);
+        call.voice.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('0 is no cap', () {
+      fakeAsync((fa) {
+        final call = _Call(fa, live: const {'on': true, 'maxSessionSec': 0}, key: const {'maxSessionSec': 60})
+          ..connect();
+        call.ownerSpeaks();
+        fa.elapse(const Duration(seconds: 120));
+        expect(fallbacks(call), isEmpty, reason: 'the served config wins over the key');
+        call.voice.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('the Live key\'s cap is used when the config does not say', () {
+      fakeAsync((fa) {
+        final call = _Call(fa, key: const {'maxSessionSec': 60})..connect();
+        call.ownerSpeaks();
+        fa.elapse(const Duration(seconds: 61));
+        expect(fallbacks(call), hasLength(1));
+        fa.flushMicrotasks();
+      });
     });
   });
 }

@@ -26,8 +26,8 @@ import 'audio/pcm_player.dart';
 ///
 /// IT NEVER FALLS BACK TO THE DEVICE VOICE. A greeting that sounds wrong
 /// is what he asked to remove, so an uncached greeting is simply silent
-/// (the listening chime still marks the moment) and warms itself for next
-/// time.
+/// (the orb shows it is listening; there is no chime) and warms itself for
+/// next time.
 class GreetingVoice {
   GreetingVoice({
     AudioSink? sink,
@@ -80,6 +80,7 @@ class GreetingVoice {
       if (wav == null ||
           wav.length < 2044 ||
           utf8.decode(wav.sublist(0, 4), allowMalformed: true) != 'RIFF') {
+        AppLog.add('greeting', 'no usable hello from the server for $live');
         return;
       }
       final rate =

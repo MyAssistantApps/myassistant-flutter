@@ -407,7 +407,7 @@ class VoiceListener {
   Stream<HearEvent> listen({
     String? language,
     Duration listenFor = const Duration(seconds: 30),
-    Duration pauseFor = const Duration(milliseconds: 800),
+    Duration pauseFor = const Duration(milliseconds: 1200),
     bool preferOnDevice = true,
     Duration? startPause,
   }) {
@@ -495,7 +495,7 @@ class VoiceListener {
     try {
       await recognizer.listen(
         onResult: s.onResult,
-        onLevel: (l) => s.emit(HearLevel(l)),
+        onLevel: s.onLevel,
         localeId: s.locale,
         onDevice: onDevice,
         listenFor: s.listenFor,
@@ -586,9 +586,33 @@ class _Session {
   Future<void> Function()? onPause;
 
   /// How long after the recogniser stops before the words heard so far
-  /// are final (its final result normally comes first). 2026-09-30: 150
-  /// ms, down from 400 (voice audit).
-  static const grace = Duration(milliseconds: 150);
+  /// are final. Its final result normally comes first and ends the wait at
+  /// once; it is also the one that holds the soft last words, so the wait
+  /// must be long enough for it (owner, 2026-12-18: "soft words are left
+  /// at the end"). Was 150 ms, which usually beat the final result.
+  static const grace = Duration(milliseconds: 600);
+
+  /// The voice is still heard (0..1 level) — keeps the end of speech from
+  /// firing while the owner is still talking but the recogniser has not
+  /// written the new words yet.
+  static const speakingLevel = 0.4;
+
+  /// How long past the last new words a loud microphone alone may hold the
+  /// utterance open, so background noise cannot keep it open forever.
+  static const holdByVoice = Duration(milliseconds: 2500);
+
+  DateTime? _lastWordsAt;
+
+  /// The microphone level: passed on, and while the owner is audibly
+  /// still talking, the end-of-speech clock starts again.
+  void onLevel(double level) {
+    emit(HearLevel(level));
+    if (closed || cloud || _endSent || !heardWords) return;
+    if (level < speakingLevel) return;
+    final last = _lastWordsAt;
+    if (last == null || DateTime.now().difference(last) > holdByVoice) return;
+    _armPause();
+  }
 
   bool get heardWords => _words.trim().isNotEmpty;
 
@@ -602,7 +626,10 @@ class _Session {
     if (words != _words) {
       _words = words;
       emit(HearPartial(words));
-      if (!cloud && words.trim().isNotEmpty) _armPause();
+      if (!cloud && words.trim().isNotEmpty) {
+        _lastWordsAt = DateTime.now();
+        _armPause();
+      }
     }
   }
 

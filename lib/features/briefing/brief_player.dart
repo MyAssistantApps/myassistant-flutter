@@ -149,7 +149,7 @@ class BriefHost {
   }
 
   Future<void> leaveConversation() =>
-      AssistantEngine.instance.leaveConversation(chime: false);
+      AssistantEngine.instance.leaveConversation();
 
   /// Something started talking to the assistant: the brief gives way.
   Listenable get engine => AssistantEngine.instance;

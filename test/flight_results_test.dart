@@ -1,6 +1,8 @@
 // Flight results (features/pricecompare/flight_results_screen.dart): the
 // web answer is read into one row per flight with every site's fare, bad
 // rows are dropped, and the results page draws without overflow.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/ai/types.dart';
@@ -61,6 +63,16 @@ void main() {
     expect(o.minutes, 0);
     expect(o.durationLabel, isEmpty);
     expect(o.title, 'Air India · 21:00 · Non-stop');
+  });
+
+  test('a wrongly typed field is ignored, not a failed search', () {
+    const a = '{"flights": [{"airline": "IndiGo", "depart": "06:00", "arrive": "09:10", "stops": 1, "via": "bom", '
+        '"fares": [{"store": "ixigo", "price": 4999}]}, {"airline": "Akasa Air", "depart": "07:00", "arrive": "09:00", '
+        '"fares": "none"}], "nearbyDates": "n/a", "deals": 3}';
+    final f = FlightFares.parse(a)!;
+    expect(f.flights.single.airline, 'IndiGo');
+    expect(f.flights.single.stopsLabel, '1 stop · BOM');
+    expect(f.nearby, isEmpty);
   });
 
   test('no usable flight is no answer', () {
@@ -135,6 +147,44 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(asked.last, contains('BOM to DEL'));
     expect(find.textContaining('Entire trip from'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a day picked while a search loads is not overwritten by the late, older answer', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    const old = '{"flights": [{"airline": "Vistara", "depart": "06:00", "arrive": "08:10", '
+        '"fares": [{"store": "ixigo", "price": 9999}]}]}';
+    final first = Completer<({String text, List<SourceLink> sources})>();
+    var n = 0;
+    PriceService.instance.ask = (p) {
+      n++;
+      if (n == 1) return first.future;
+      return Future.value((text: _answer, sources: const <SourceLink>[]));
+    };
+    final d = DateTime.now().add(const Duration(days: 5));
+    final day = DateTime(d.year, d.month, d.day);
+    final next = day.subtract(const Duration(days: 1));
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    await t.pumpWidget(MaterialApp(
+        home: FlightResultsScreen(trip: FlightTrip(legs: [FlightLeg(from: airports[0], to: airports[1], date: d)]))));
+    await t.pump();
+    // While the first day still loads, pick the day before; it answers first.
+    await t.tap(find.text('${wd[next.weekday - 1]}, ${next.day.toString().padLeft(2, '0')}'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(n, 2);
+    expect(find.text(rupees(5021)), findsWidgets);
+    // The first day's answer arrives late: the picked day keeps its flights,
+    // and the late fare is filed under the day it was for.
+    first.complete((text: old, sources: const <SourceLink>[]));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Vistara'), findsNothing);
+    expect(find.text(rupees(5021)), findsWidgets);
+    expect(find.text(rupees(9999)), findsOneWidget); // in the strip, on the first day
     expect(t.takeException(), isNull);
   });
 

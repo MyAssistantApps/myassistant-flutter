@@ -5,6 +5,7 @@ import '../design/dock_metrics.dart';
 import '../design/motion.dart';
 import '../design/neon_tokens.dart';
 import '../features/home/home_cards.dart';
+import '../features/home/promises_card.dart';
 import '../features/home/quote_cards_sheet.dart';
 import '../features/home/quote_of_day.dart';
 import '../widgets/call_led.dart';
@@ -53,6 +54,7 @@ class HomeDashboard extends StatelessWidget {
     // with no gap or ground — the suggestion chips looked like they slid
     // beneath its text. Now greeting, date and quote are simply the top of
     // the list; only the call light stays put.
+    final dateLine = '${wk[now.weekday - 1]}, ${now.day} ${mo[now.month - 1]}';
     final header = Reveal(child: Builder(
       builder: (context) {
         return Column(
@@ -71,7 +73,9 @@ class HomeDashboard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    label: 'MyAssistant',
+                    // The date is drawn inside the excluded wordmark, so a
+                    // screen reader heard only the name: it is read too.
+                    label: 'MyAssistant, $dateLine',
                     child: ExcludeSemantics(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -96,7 +100,7 @@ class HomeDashboard extends StatelessWidget {
                             ),
                             // The date, under the name, beside the robot.
                             Text(
-                              '${wk[now.weekday - 1]}, ${now.day} ${mo[now.month - 1]}',
+                              dateLine,
                               style: TextStyle(
                                   color: Neon.textLo,
                                   fontSize: NeonType.body,
@@ -171,6 +175,9 @@ class HomeDashboard extends StatelessWidget {
                 );
               },
             ),
+            // YOUR PROMISES (Promise Keeper, 2026-12): what the user said
+            // they would do, soonest first; hidden when there is none.
+            const PromisesCard(),
           ],
         );
       },

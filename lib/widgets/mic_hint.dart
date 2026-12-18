@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../design/neon_tokens.dart';
 
 /// THE MIC HINT (2026-11-24): a small speech bubble above the dock's mic —
-/// "Tap to talk, hold for 3 seconds to customise" — that comes up once
+/// "Tap to talk" — that comes up once
 /// soon after Home opens, then every [every] (5 minutes), and stays
 /// [shownFor] each time. Not shown while [quiet] is true (a voice
 /// conversation is on), so it never talks over the assistant. It ignores
@@ -16,7 +16,7 @@ class MicHint extends StatefulWidget {
     required this.child,
     required this.listenable,
     required this.quiet,
-    this.text = 'Tap to talk, hold for 3 seconds to customise',
+    this.text = 'Tap to talk',
     this.every = const Duration(minutes: 5),
     this.shownFor = const Duration(milliseconds: 3000),
     this.lift = 84,

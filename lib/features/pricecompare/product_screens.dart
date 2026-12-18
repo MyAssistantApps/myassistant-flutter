@@ -577,6 +577,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _run() async {
+    if (_busy) return; // one search at a time (a pull while one runs)
     setState(() {
       _busy = true;
       _error = '';
@@ -599,8 +600,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       // Nothing found on the web, but the store page the user came from
       // showed its price (often a brand sold on one store only): show that
       // store's price rather than an error (2026-11-08).
+      // Only when there is no comparison yet: a failed refresh keeps the
+      // full comparison on screen and says so.
       final h = widget.hit;
-      if (h != null && h.price > 0) {
+      if (_r == null && h != null && h.price > 0) {
         setState(() {
           _r = PriceResult(
             category: PriceCategory.shopping,
@@ -795,7 +798,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               onPressed: () {
                 final low = r?.lowest;
                 Share.share(
-                    low == null ? _name : '$_name: ${rupees(low.price)} on ${low.store} (compared in MyAssistant)');
+                    low == null ? _name : '$_name: ${rupees(low.price)} on ${low.store} (compared in AIRA)');
               },
               icon: Icon(Icons.ios_share_rounded, color: _ink),
             ),

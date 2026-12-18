@@ -219,6 +219,12 @@ abstract interface class ProbeableSession {
 }
 
 /// Opens Live sessions (OpenAI Realtime, or a test's).
+/// A session that knows how long it may run (the Live key's answer,
+/// `maxSessionSec`); null = not said.
+abstract interface class SessionCapped {
+  int? get maxSessionSec;
+}
+
 abstract interface class LiveConnector {
   Future<LiveSessionPort> connect(LiveSetup setup, {String? resumeHandle});
 }
@@ -636,6 +642,16 @@ class LiveVoice {
   Timer? _watch;
   Timer? _idle;
 
+  /// THE SESSION CAP (cost plan 2026-12-17, the server's `maxSessionSec`):
+  /// when this conversation's fast voice started, and the timer that ends
+  /// it. Cleared by [stop].
+  int? _capFromUs;
+  Timer? _cap;
+
+  /// How long the cap waits for a turn under way (her answer still
+  /// playing, his words still coming) before it ends the session anyway.
+  static const capGrace = Duration(seconds: 90);
+
   bool _micOn = false;
 
   /// The opening clip asked for the mic track to be held. Remembered even
@@ -931,6 +947,46 @@ class LiveVoice {
     }
   }
 
+  /// Seconds the fast voice may run in one conversation: the served
+  /// config first, then the Live key's own answer; 0 = no cap (as before).
+  int get sessionCapSec {
+    final served = _configs.current.live.maxSessionSec;
+    if (served != null) return served;
+    final s = _session;
+    return s is SessionCapped ? ((s as SessionCapped).maxSessionSec ?? 0) : 0;
+  }
+
+  /// Starts the cap's clock at the conversation's first sound (once).
+  void _armCap() {
+    if (_capFromUs != null || _stopped) return;
+    final secs = sessionCapSec;
+    if (secs <= 0) return;
+    _capFromUs = _now();
+    _cap?.cancel();
+    _cap = Timer(Duration(seconds: secs), () => _capReached(secs, _now()));
+  }
+
+  /// The cap is reached. Nothing is cut mid-sentence: a turn under way
+  /// (his words, her answer, a tool, a reconnect) is let finish, checked
+  /// every half second for up to [capGrace]. Then the classic voice takes
+  /// over the same conversation, quietly: the engine's [LiveFallback]
+  /// path (no words to answer again, no line, no sound) closes the Live
+  /// microphone and session, and the phone's recogniser listens on.
+  void _capReached(int secs, int firstAtUs) {
+    if (_stopped) return;
+    final t = _turn;
+    final busy = (t != null && !t.finished) ||
+        _player.playing ||
+        _reviving ||
+        _reconnecting ||
+        _connecting != null;
+    if (busy && _now() - firstAtUs < capGrace.inMicroseconds) {
+      _cap = Timer(const Duration(milliseconds: 500), () => _capReached(secs, firstAtUs));
+      return;
+    }
+    _fail('session cap ${secs}s reached');
+  }
+
   /// A session nobody talks to is closed after [AiLive.idleCloseSec].
   void _armIdle() {
     _idle?.cancel();
@@ -1065,6 +1121,7 @@ class LiveVoice {
       return false;
     }
     _armMicWatch();
+    _armCap();
     return true;
   }
 
@@ -1249,6 +1306,9 @@ class LiveVoice {
     _stopped = true;
     _watch?.cancel();
     _idle?.cancel();
+    _cap?.cancel();
+    _cap = null;
+    _capFromUs = null;
     _micWatch?.cancel();
     _micRestarts.clear();
     _hearCheck?.cancel();
@@ -1314,6 +1374,7 @@ class LiveVoice {
     final ms = MicStream.msOf(c);
     final now = _now();
     _lastFrameUs = now;
+    if (_capFromUs == null) _armCap();
     if (_managerHold) {
       _send(Uint8List(c.length));
       return;

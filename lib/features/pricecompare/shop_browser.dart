@@ -126,11 +126,21 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
     _openOrSelect(widget.url, widget.category);
   }
 
+  /// The tabs "Close All Tabs" closes. They leave the session once this
+  /// screen is gone (the closing screen still draws its tab until then),
+  /// and only those: a browser opened again meanwhile keeps its own tab.
+  List<_Tab>? _closing;
+
   @override
   void dispose() {
     if (identical(_live, this)) _live = null;
     for (final t in _tabs) {
       t.probe?.cancel();
+    }
+    final closing = _closing;
+    if (closing != null) {
+      _session.removeWhere(closing.contains);
+      _sessionI = _session.isEmpty ? 0 : _session.length - 1;
     }
     super.dispose();
   }
@@ -429,6 +439,7 @@ class _ShopBrowserScreenState extends State<ShopBrowserScreen> {
         Clipboard.setData(ClipboardData(text: t.url));
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link copied.')));
       case 'close':
+        _closing = List.of(_tabs);
         Navigator.of(context).pop();
     }
   }

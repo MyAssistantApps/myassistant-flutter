@@ -38,7 +38,6 @@ import '../services/auth_service.dart';
 import '../services/overlay_bridge.dart';
 import '../features/assistant/widgets/action_cards.dart' show DocumentGalleryScreen;
 import '../screens/assistant_settings_screen.dart';
-import '../screens/mic_color_screen.dart';
 import '../screens/home_dashboard.dart';
 import '../screens/meetings/meetings_screen.dart';
 import '../services/telemetry.dart';
@@ -234,7 +233,6 @@ class _HomeShellState extends State<HomeShell>
   @override
   void dispose() {
     _newsWarm?.cancel();
-    _micHold?.cancel();
     BriefService.instance.removeListener(_syncDayWidget);
     HomeShell.requestedTab.removeListener(_onTabRequested);
     AssistantEngine.instance.removeListener(_onEngineForPicker);
@@ -1011,13 +1009,9 @@ class _HomeShellState extends State<HomeShell>
                   onPointerDown: (_) {
                     final e = AssistantEngine.instance;
                     if (!e.starting && !e.inlineVoice && !e.liveActive) e.prewarmVoice();
-                    _startMicHold();
                   },
-                  // Let go before 3 s: no customisation page.
-                  onPointerUp: (_) => _micHold?.cancel(),
-                  onPointerCancel: (_) => _micHold?.cancel(),
-                  // "Tap to talk, hold for 3 seconds to customise" above the mic
-                  // every 5 minutes (2026-11-24); hidden during a conversation.
+                  // "Tap to talk" above the mic every 5 minutes (2026-11-24);
+                  // hidden during a conversation.
                   child: MicHint(
                     listenable: AssistantEngine.instance,
                     quiet: () {
@@ -1084,20 +1078,6 @@ class _HomeShellState extends State<HomeShell>
         ),
       ),
     );
-  }
-
-  /// HOLD THE MIC FOR 3 SECONDS → THE MIC CUSTOMISATION PAGE (2026-11-24).
-  /// Separate from the mic's own tap and long press, which are unchanged.
-  Timer? _micHold;
-
-  void _startMicHold() {
-    _micHold?.cancel();
-    _micHold = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      HapticFeedback.heavyImpact();
-      AppLog.add('orb', 'hold 3 s → customise mic');
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MicColorScreen()));
-    });
   }
 
   /// One tab (2026-11-22, Manish's mockup). The violet highlight behind

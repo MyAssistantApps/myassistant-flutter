@@ -21,6 +21,10 @@ class EmailSentList extends StatefulWidget {
 class EmailSentListState extends State<EmailSentList> {
   List<Map<String, dynamic>>? _sent;
 
+  /// The list could not be fetched. It used to read as "No mail has been
+  /// sent", which is not the same thing.
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +35,7 @@ class EmailSentListState extends State<EmailSentList> {
     final r = await ApiService.getJson('/email/sent?limit=30',
         timeout: const Duration(seconds: 15));
     if (!mounted) return;
+    _failed = r == null;
     setState(() => _sent = ((r?['sent'] as List?) ?? const [])
         .whereType<Map>()
         .map((e) => e.cast<String, dynamic>())
@@ -82,7 +87,18 @@ class EmailSentListState extends State<EmailSentList> {
           ],
         ),
         const SizedBox(height: 4),
-        if (sent.isEmpty)
+        if (_failed)
+          GroupedCard(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+              child: Text(
+                'Unable to load your sent mail. Check your connection and tap Refresh.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.45),
+              ),
+            ),
+          ])
+        else if (sent.isEmpty)
           // In the lit group, the mic on its tile (2026-09-30). Not the
           // page's NeonEmptyState: that one scrolls, and this sits inside
           // the Email page's own list.

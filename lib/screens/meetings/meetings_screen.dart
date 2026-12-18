@@ -55,6 +55,12 @@ class _RecordedMeetingsScreenState extends State<RecordedMeetingsScreen> {
         AppFeedback.show("Unable to refresh. Please try again.",
             context: context, tone: FeedbackTone.error);
       }
+      // A missed poll keeps polling while minutes are still being written,
+      // or the row would stay on "Preparing the minutes…" until a pull.
+      _poll?.cancel();
+      if (_items?.any((m) => m['status'] == 'processing') == true) {
+        _poll = Timer(const Duration(seconds: 10), () => _load(quiet: true));
+      }
       return;
     }
     setState(() {
@@ -278,7 +284,12 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
     final meetings = results[1] as List?;
     final t = results[2] as Map<String, dynamic>?;
     if (g == null && t == null) {
-      if (_groups == null) setState(() => _failed = true);
+      if (_groups == null) {
+        setState(() => _failed = true);
+      } else if (!quiet) {
+        AppFeedback.show("Unable to refresh. Please try again.",
+            context: context, tone: FeedbackTone.error);
+      }
       return;
     }
     setState(() {
@@ -296,7 +307,12 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
                 ))
             .toList();
       }
-      _groups = ((g?['groups'] as List?) ?? const [])
+      // A failed groups fetch keeps the groups on screen, as for threads.
+      if (g == null) {
+        _groups ??= const [];
+        return;
+      }
+      _groups = ((g['groups'] as List?) ?? const [])
           .whereType<Map>()
           .map((x) => _GroupRow(
                 (x['id'] as num?)?.toInt() ?? 0,
@@ -423,7 +439,8 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
     final groups = _groups;
     if (groups == null && _failed) {
       return NeonErrorState(
-        message: "Unable to load your groups.",
+        // This is the Chats tab: it loads chats and groups together.
+        message: "Unable to load your chats. Check your connection and try again.",
         onRetry: () {
           setState(() => _failed = false);
           _load();
@@ -484,12 +501,10 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
         ),
       );
 
-  Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8),
-        child: Text(title,
-            style: NeonType.manrope(NeonType.footnote, FontWeight.w700)
-                .copyWith(color: Neon.textLo, letterSpacing: 0.4)),
-      );
+  // The same section label as the Hub and You tabs (it had its own
+  // mixed-case style here, one swipe away from theirs), and a heading to
+  // a screen reader.
+  Widget _section(String title) => Semantics(header: true, child: GroupLabel(title));
 
   /// A quiet empty line with its one action (not a full-page empty state:
   /// the other section may be full).
@@ -622,7 +637,10 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
                               NeonType.callout, unread ? FontWeight.w700 : FontWeight.w600)
                           .copyWith(color: Neon.textHi)),
                   const SizedBox(height: 2),
-                  Text(g.last.isEmpty ? '${g.members} members' : g.last,
+                  Text(
+                      g.last.isEmpty
+                          ? '${g.members} member${g.members == 1 ? '' : 's'}'
+                          : g.last,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

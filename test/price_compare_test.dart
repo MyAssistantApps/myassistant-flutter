@@ -56,6 +56,8 @@ void main() {
     expect(rupees(129999), '₹1,29,999');
     expect(rupees(94.72), '₹94.72');
     expect(rupees(450), '₹450');
+    expect(rupees(499.996), '₹500'); // paise that round to 100 carry
+    expect(rupees(-94.72), '-₹94.72');
   });
 
   test('a watch keeps one point a day', () {

@@ -24,7 +24,7 @@ void main() {
   testWidgets('shows, hides, and comes back every 5 minutes', (t) async {
     final busy = ValueNotifier(false);
     await pumpHint(t, busy, () {});
-    expect(find.text('Tap to talk, hold for 3 seconds to customise'), findsOneWidget);
+    expect(find.text('Tap to talk'), findsOneWidget);
     expect(opacity(t), 0);
 
     await t.pump(const Duration(milliseconds: 1300));

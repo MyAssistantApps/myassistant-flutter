@@ -10,7 +10,7 @@ import '../services/app_feedback.dart';
 
 /// One remembered line (backend GET /profile/memories).
 class _Memory {
-  _Memory(this.id, this.fact, this.kind, this.at, this.faded);
+  _Memory(this.id, this.fact, this.kind, this.at, this.faded, {this.unconfirmed = false, this.source});
   final int id;
   final String fact;
   final String kind; // preference | goal | semantic
@@ -18,7 +18,21 @@ class _Memory {
 
   /// Still recalled when asked, no longer in every answer.
   final bool faded;
+
+  /// SEC-H4 (server, 2026-12-17): someone else's words (a notification);
+  /// the server checks with the owner before acting on it until confirmed.
+  final bool unconfirmed;
+
+  /// Where it came from ('notification', …); null for the owner's own.
+  final String? source;
+
+  _Memory confirmed() => _Memory(id, fact, kind, at, faded, source: source);
 }
+
+/// The label an unconfirmed memory carries in the list.
+@visibleForTesting
+String unconfirmedLabel(String? source) =>
+    source == 'notification' ? 'Unconfirmed · from a notification' : 'Unconfirmed';
 
 /// A standing rule (backend GET /profile/instructions).
 class _Rule {
@@ -36,7 +50,11 @@ class _Rule {
 ///  it at once.
 /// ─────────────────────────────────────────────────────────────────────────
 class MemoryScreen extends StatefulWidget {
-  const MemoryScreen({super.key});
+  const MemoryScreen({super.key, this.getJson, this.postJson});
+
+  /// Test seams; the app uses [ApiService].
+  final Future<Map<String, dynamic>?> Function(String path)? getJson;
+  final Future<Map<String, dynamic>?> Function(String path, Object body)? postJson;
 
   @override
   State<MemoryScreen> createState() => _MemoryScreenState();
@@ -59,9 +77,10 @@ class _MemoryScreenState extends State<MemoryScreen> {
       _loading = true;
       _failed = false;
     });
+    final get = widget.getJson ?? (p) => ApiService.getJson(p, timeout: const Duration(seconds: 15));
     final results = await Future.wait([
-      ApiService.getJson('/profile/memories', timeout: const Duration(seconds: 15)),
-      ApiService.getJson('/profile/instructions', timeout: const Duration(seconds: 15)),
+      get('/profile/memories'),
+      get('/profile/instructions'),
     ]);
     if (!mounted) return;
     final m = results[0];
@@ -78,6 +97,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
               e['kind'] as String? ?? 'semantic',
               _date(e['createdAt']),
               e['faded'] == true,
+              unconfirmed: e['unconfirmed'] == true,
+              source: e['source'] is String ? e['source'] as String : null,
             ),
       ];
       _rules = [
@@ -143,6 +164,24 @@ class _MemoryScreenState extends State<MemoryScreen> {
     }
   }
 
+  /// CONFIRM (SEC-H4): the owner says an unconfirmed fact is true; it
+  /// becomes theirs (POST /profile/memories/:id/confirm) and the row loses
+  /// its label.
+  Future<void> _confirmFact(_Memory m) async {
+    HapticFeedback.selectionClick();
+    final post = widget.postJson ?? (p, b) => ApiService.postJson(p, b);
+    final r = await post('/profile/memories/${m.id}/confirm', const {});
+    if (!mounted) return;
+    if (r == null || r['ok'] != true) {
+      AppFeedback.show('Unable to confirm the item. Check your connection.',
+          context: context, tone: FeedbackTone.error);
+      return;
+    }
+    setState(() => _memories = [for (final x in _memories) x.id == m.id ? x.confirmed() : x]);
+    AppFeedback.show('Confirmed. Your assistant will treat this as yours.',
+        context: context, tone: FeedbackTone.success);
+  }
+
   Future<void> _removeRule(_Rule rule) async {
     if (!await _confirm(rule.text)) return;
     HapticFeedback.lightImpact();
@@ -190,7 +229,9 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 ? 'Nothing stored yet. Tell your assistant about yourself — for example "I am vegetarian" or '
                     '"Remember that my sister lives in Pune" — and it will appear here.'
                 : 'What your assistant has learned about you from your conversations. '
-                    'Tap an item to remove it. To add or correct a detail, tell your assistant.',
+                    'Tap an item to remove it. To add or correct a detail, tell your assistant.'
+                    '${_memories.any((m) => m.unconfirmed) ? ' Unconfirmed items came from messages other people sent; '
+                        'your assistant checks with you before acting on them. Tap Confirm if one is right.' : ''}',
             style: TextStyle(color: Neon.textLo, fontSize: 14, height: 1.4),
           ),
         ),
@@ -238,10 +279,16 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 title: m.fact,
                 titleMaxLines: 4,
                 subtitle: [
+                  if (m.unconfirmed) unconfirmedLabel(m.source),
                   _when(m.at),
                   if (m.faded) 'Not used recently',
                 ].where((s) => s.isNotEmpty).join(' · '),
-                trailing: Icon(Icons.close_rounded, color: Neon.textDim, size: 18),
+                trailing: m.unconfirmed
+                    ? Row(mainAxisSize: MainAxisSize.min, children: [
+                        TextButton(onPressed: () => _confirmFact(m), child: const Text('Confirm')),
+                        Icon(Icons.close_rounded, color: Neon.textDim, size: 18),
+                      ])
+                    : Icon(Icons.close_rounded, color: Neon.textDim, size: 18),
                 onTap: () => _forget(m),
               ),
           ],

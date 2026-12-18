@@ -430,9 +430,21 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
               ),
             ),
             if (onClear != null)
-              GestureDetector(
-                onTap: onClear,
-                child: Icon(Icons.close_rounded, size: 18, color: Neon.textLo, semanticLabel: 'Remove Return'),
+              // 40 dp to the finger (it was the 18 dp glyph alone, so a near
+              // miss opened the date picker instead of clearing the date).
+              Semantics(
+                button: true,
+                label: 'Remove Return',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClear,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(Icons.close_rounded, size: 18, color: Neon.textLo),
+                  ),
+                ),
               ),
           ],
         ),
@@ -647,7 +659,9 @@ class _TravellersSheetState extends State<_TravellersSheet> {
   late FlightTrip t = widget.trip;
 
   Widget _stepper(String title, String line, int value, int min, int max, void Function(int) set) {
+    // Named for a screen reader: it said only "button" for both.
     Widget btn(IconData i, bool on, VoidCallback f) => IconButton.filledTonal(
+          tooltip: i == Icons.add_rounded ? 'More $title' : 'Fewer $title',
           onPressed: on
               ? () {
                   HapticFeedback.selectionClick();

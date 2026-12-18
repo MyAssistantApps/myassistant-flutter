@@ -158,9 +158,44 @@ class WalletInvite {
     );
   }
 
+  /// The invite link with the code in it, so it can fill itself in
+  /// ([InviteCode.find] reads it back). A Play Store link carries it as
+  /// the install referrer ("ref=CODE"); any other link as ?ref=CODE.
+  String get linkWithCode {
+    if (link.isEmpty || code.isEmpty) return link;
+    final u = Uri.tryParse(link);
+    if (u == null) return link;
+    final q = Map<String, String>.of(u.queryParameters);
+    if (u.host == 'play.google.com') {
+      q['referrer'] = 'ref=$code';
+    } else {
+      q['ref'] = code;
+    }
+    return u.replace(queryParameters: q).toString();
+  }
+
   /// What is sent to a friend.
-  String get shareText => 'Join me on MyAssistant. Enter my invite code $code in Wallet and we both get '
-      '${WalletService.count(friendCredits)} credits.${link.isEmpty ? '' : '\n$link'}';
+  String get shareText => 'Join me on AIRA, my personal AI assistant. Enter my invite code $code in Wallet '
+      'and we both get ${WalletService.count(friendCredits)} credits.${link.isEmpty ? '' : '\n$linkWithCode'}';
+}
+
+/// Finds a friend's invite code in what was shared (a link with ref=CODE,
+/// a Play referrer "ref=CODE", or the words "invite code CODE"), so the
+/// Enter Invite Code box can fill itself from the clipboard.
+abstract final class InviteCode {
+  // The server's alphabet: no 0/O/1/I/L (billing/growth.js).
+  static const _c = '[A-HJKMNP-Z2-9]';
+  static final _ref = RegExp('(?:[?&]ref=|ref%3D|ref=)($_c{5,12})(?![A-Za-z0-9])', caseSensitive: false);
+  static final _words = RegExp('invite code[:\\s]+($_c{5,12})(?![A-Za-z0-9])', caseSensitive: false);
+
+  /// The code in [text], upper-cased; null when there is none (or [own]).
+  static String? find(String? text, {String own = ''}) {
+    if (text == null || text.isEmpty) return null;
+    final m = _ref.firstMatch(text) ?? _words.firstMatch(text);
+    final code = m?.group(1)?.toUpperCase();
+    if (code == null || code == own.toUpperCase()) return null;
+    return code;
+  }
 }
 
 class WalletSummary {
@@ -184,6 +219,7 @@ class WalletSummary {
     this.invite = const WalletInvite(),
     this.trialDays = 0,
     this.trialCredits = 0,
+    this.trialNeedsNumber = false,
     this.welcomed = false,
     this.welcomeCredits = 0,
     this.paisePerCredit = 0,
@@ -227,6 +263,10 @@ class WalletSummary {
   /// Above zero when the Professional plan's free trial can be started.
   final int trialDays;
   final int trialCredits;
+
+  /// The trial is held back until this account's number is verified
+  /// (server, TRIAL_REQUIRE_PHONE, 2026-12-17: `trial.needsNumber`).
+  final bool trialNeedsNumber;
 
   /// True only in the answer that GAVE the welcome credits.
   final bool welcomed;
@@ -288,6 +328,7 @@ class WalletSummary {
       invite: WalletInvite.fromJson(j['invite']),
       trialDays: j['trial'] is Map && (j['trial'] as Map)['available'] == true ? (_int((j['trial'] as Map)['days']) ?? 0) : 0,
       trialCredits: j['trial'] is Map ? (_int((j['trial'] as Map)['credits']) ?? 0) : 0,
+      trialNeedsNumber: j['trial'] is Map && (j['trial'] as Map)['needsNumber'] == true,
       welcomed: j['welcomed'] == true,
       welcomeCredits: _int(j['welcome']) ?? 0,
       paisePerCredit: j['paisePerCredit'] is num ? (j['paisePerCredit'] as num).toDouble() : 0,

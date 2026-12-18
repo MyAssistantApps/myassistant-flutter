@@ -378,7 +378,14 @@ class _HotelsScreenState extends State<HotelsScreen> {
     );
   }
 
+  // Named for a screen reader (all three said only "button"), and the bed
+  // — which steps the rooms 1 → 6 and round again — says so on a hold.
   Widget _step(IconData i, VoidCallback? onTap) => IconButton(
+        tooltip: i == Icons.person_add_rounded
+            ? 'Add an Adult'
+            : i == Icons.person_remove_rounded
+                ? 'Remove an Adult'
+                : 'Change the Number of Rooms',
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
         icon: Icon(i, size: 20),

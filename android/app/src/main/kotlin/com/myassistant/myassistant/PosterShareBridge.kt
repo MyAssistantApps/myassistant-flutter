@@ -31,7 +31,7 @@ object PosterShareBridge {
     private const val TAG = "hari/poster"
 
     /** 'ok' | 'not_installed' | 'no_file' | 'failed' */
-    fun shareImageTo(ctx: Context, path: String, mime: String, pkg: String): String {
+    fun shareImageTo(ctx: Context, path: String, mime: String, pkg: String, text: String? = null): String {
         val file = File(path)
         if (!file.exists()) return "no_file"
         val uri = try {
@@ -45,6 +45,9 @@ object PosterShareBridge {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = mime
                     putExtra(Intent.EXTRA_STREAM, uri)
+                    // The caption (an invite link, a saving): WhatsApp shows
+                    // it under the picture. Absent = the picture alone.
+                    if (!text.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, text)
                     // ClipData carries the read grant on every Android version.
                     clipData = ClipData.newRawUri("card", uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

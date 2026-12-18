@@ -742,7 +742,8 @@ class MainActivity : FlutterFragmentActivity() {
                         applicationContext,
                         call.argument<String>("path") ?: "",
                         call.argument<String>("mime") ?: "image/png",
-                        call.argument<String>("pkg") ?: "com.whatsapp"))
+                        call.argument<String>("pkg") ?: "com.whatsapp",
+                        call.argument<String>("text")))
                     "saveImageToGallery" -> result.success(PosterShareBridge.saveImageToGallery(
                         applicationContext,
                         call.argument<ByteArray>("bytes") ?: ByteArray(0),

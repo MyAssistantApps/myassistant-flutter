@@ -104,7 +104,7 @@ class FlightOption {
     final depart = _hhmm(raw['depart']);
     final arrive = _hhmm(raw['arrive']);
     final fares = [
-      for (final f in (raw['fares'] as List?) ?? const [])
+      for (final f in _list(raw['fares']))
         if (FlightFare.fromJson(f) case final fare?) fare,
     ]..sort((a, b) => a.price.compareTo(b.price));
     if (airline.isEmpty || fares.isEmpty) return null;
@@ -127,7 +127,7 @@ class FlightOption {
       dayOffset: off,
       durationMin: dur != null && dur > 0 && dur < 3000 ? dur : null,
       stops: stops,
-      via: [for (final v in (raw['via'] as List?) ?? const []) '$v'.trim().toUpperCase()]
+      via: [for (final v in raw['via'] is String ? [raw['via']] : _list(raw['via'])) '$v'.trim().toUpperCase()]
         ..removeWhere((v) => v.isEmpty),
       fares: unique,
     );
@@ -238,12 +238,12 @@ class FlightFares {
     final j = firstJsonObject(text) ?? _salvage(text);
     if (j == null) return null;
     final flights = [
-      for (final f in (j['flights'] as List?) ?? const [])
+      for (final f in _list(j['flights']))
         if (FlightOption.fromJson(f) case final o?) o,
     ]..sort((a, b) => a.price.compareTo(b.price));
     if (flights.isEmpty) return null;
     final nearby = <DateTime, double>{};
-    for (final d in (j['nearbyDates'] as List?) ?? const []) {
+    for (final d in _list(j['nearbyDates'])) {
       if (d is! Map) continue;
       final at = DateTime.tryParse('${d['date']}');
       final low = moneyOf(d['lowest']);
@@ -254,7 +254,7 @@ class FlightFares {
       nearby: nearby,
       advice: '${j['advice'] ?? ''}'.trim(),
       deals: [
-        for (final d in (j['deals'] as List?) ?? const [])
+        for (final d in _list(j['deals']))
           if (PriceDeal.fromJson(d) case final deal?) deal,
       ].take(6).toList(),
     );
@@ -369,3 +369,7 @@ int? _minutes(String hhmm) {
   final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
   return h == null || m == null ? null : h * 60 + m;
 }
+
+/// A list field of a model's JSON, or none when the model wrote something
+/// else there (a string or a number): one odd field must not fail a search.
+List<Object?> _list(Object? x) => x is List ? x : const [];

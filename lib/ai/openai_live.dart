@@ -63,6 +63,10 @@ class OpenAiLiveConnector implements LiveConnector {
     if (secret.isEmpty) throw StateError('no realtime key from the server');
     final model = (minted?['model'] ?? setup.model).toString();
     final session = _open(model, secret);
+    // The server's session cap rides on the key too (/ai/realtime/secret,
+    // 2026-12-17): LiveVoice uses it when /ai/config did not say.
+    final cap = minted?['maxSessionSec'];
+    if (cap is num && cap >= 0) session.maxSessionSec = cap.round();
     try {
       await session.ready.timeout(const Duration(seconds: 12));
     } catch (_) {
@@ -78,7 +82,8 @@ class OpenAiLiveConnector implements LiveConnector {
 
 /// One realtime session over a socket. Takes the incoming frames and two
 /// callbacks rather than a socket type, so a test can drive it.
-class OpenAiLiveSession implements LiveSessionPort, CancellableReply, TruncatableReply, ProbeableSession {
+class OpenAiLiveSession
+    implements LiveSessionPort, CancellableReply, TruncatableReply, ProbeableSession, SessionCapped {
   OpenAiLiveSession(Stream<dynamic> incoming, this._send, this._close) {
     _out = StreamController<LiveIn>(onListen: () {
       // connect() waits for OpenAI's acknowledgement before returning, so
@@ -117,6 +122,10 @@ class OpenAiLiveSession implements LiveSessionPort, CancellableReply, Truncatabl
   final List<FunctionCall> _calls = [];
   final _clock = Stopwatch()..start();
   int _pingMs = -1000;
+
+  /// Seconds this session may run, from the key's answer; null = not said.
+  @override
+  int? maxSessionSec;
 
   /// Resolves once the server has acknowledged the session.
   Future<void> get ready => _ready.future;

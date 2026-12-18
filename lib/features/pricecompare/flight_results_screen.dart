@@ -117,19 +117,24 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _elapsed++);
     });
+    // The trip this run searched. Another day picked on the strip while it
+    // loads gives the leg a new trip, and this run's answer is then stale:
+    // it must not replace the new day's flights or error, and its cheapest
+    // fare belongs to the day it searched, not the day now picked.
+    final searched = leg.trip;
     try {
-      final a = await svc.compareFlights(leg.trip);
+      final a = await svc.compareFlights(searched);
       if (!mounted) return;
       // Kept for its own tab even when another tab was opened meanwhile.
       setState(() {
-        leg.answer = a;
         a.fares.nearby.forEach((d, p) => leg.lows[d] = p);
         final low = a.fares.cheapest?.price;
-        if (low != null) leg.lows[_day(leg.trip.legs.first.date!)] = low;
+        if (low != null) leg.lows[_day(searched.legs.first.date!)] = low;
+        if (identical(leg.trip, searched)) leg.answer = a;
       });
       if (run == _run) HapticFeedback.lightImpact();
     } catch (e) {
-      if (mounted) {
+      if (mounted && identical(leg.trip, searched)) {
         setState(() => leg.error = e is PriceCompareException ? e.message : 'An unexpected error has occurred. Please try again.');
       }
     } finally {

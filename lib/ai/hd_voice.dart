@@ -14,6 +14,24 @@ class HdVoice {
   /// True when replies should be spoken by OpenAI's voice.
   static bool get on => notifier.value;
 
+  /// HD VOICE IS A PAID-PLAN FEATURE (server, 2026-12-17): cloud speech
+  /// for someone not entitled is refused with a 402. The phone's own voice
+  /// then says the sentence, with no error shown, and every sentence after
+  /// it for [refusalHolds] — the server is not asked again meanwhile.
+  static final ValueNotifier<DateTime?> refusedAt = ValueNotifier<DateTime?>(null);
+  static const refusalHolds = Duration(minutes: 30);
+
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  static void noteRefused() => refusedAt.value = clock();
+
+  /// Cloud speech was refused (402) a short while ago.
+  static bool get refusedRecently {
+    final at = refusedAt.value;
+    return at != null && clock().difference(at) < refusalHolds;
+  }
+
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();

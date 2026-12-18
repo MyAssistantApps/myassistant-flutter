@@ -156,6 +156,7 @@ class AiLive {
     this.startSensitivity = 'low',
     this.endSensitivity = 'high',
     this.idleCloseSec = 900,
+    this.maxSessionSec,
     this.affectiveDialog = false,
     this.vadHangoverMs = 700,
     this.fragmentGuard = true,
@@ -183,6 +184,13 @@ class AiLive {
   /// session warmed as the app came to the front (prewarmVoice) is still
   /// there when the orb is tapped after a look around the app.
   final int idleCloseSec;
+
+  /// THE SESSION CAP (served 2026-12-17, AI_LIVE_SESSION_MAX_SEC): after
+  /// this many seconds of conversation the fast voice ends and the classic
+  /// voice carries on. 0 = no cap; null = the server did not say (an older
+  /// server), which keeps the old behaviour unless the Live key's own
+  /// answer carries a cap ([SessionCapped]).
+  final int? maxSessionSec;
 
   /// Her tone follows the feeling in their voice and in her words (Live's
   /// affective dialog; the client, 2026-09-30: "more emotion"). Served;
@@ -224,6 +232,9 @@ class AiLive {
       startSensitivity: _sensitivity(j['startSensitivity'], d.startSensitivity),
       endSensitivity: _sensitivity(j['endSensitivity'], d.endSensitivity),
       idleCloseSec: _int(j['idleCloseSec'], d.idleCloseSec),
+      maxSessionSec: j['maxSessionSec'] is num && (j['maxSessionSec'] as num) >= 0
+          ? (j['maxSessionSec'] as num).round()
+          : null,
       affectiveDialog:
           j['affectiveDialog'] is bool ? j['affectiveDialog'] as bool : d.affectiveDialog,
       vadHangoverMs: _int(j['vadHangoverMs'], d.vadHangoverMs),
@@ -257,6 +268,7 @@ class AiConfig {
     this.live = const AiLive(),
     this.listen = const AiListen(),
     this.speak = 'cloud',
+    this.voiceTier = '',
     this.fromServer = false,
   });
 
@@ -264,8 +276,21 @@ class AiConfig {
   /// the phone's own voice, free (the saver tier); 'cloud' — the server's
   /// speech model. An older server says nothing: 'cloud'.
   final String speak;
-  /// The phone speaks unless the owner turned on HD Voice (You page).
-  bool get phoneSpeaks => speak == 'phone' && !HdVoice.on;
+
+  /// 'premium' | 'saver' (served, the server's premiumVoiceFor); '' from an
+  /// older server.
+  final String voiceTier;
+
+  /// HD Voice can be had on this account: not on the saver tier (the
+  /// server answers its cloud speech with a 402 since 2026-12-17). An older
+  /// server that does not say keeps the switch as it was.
+  bool get hdVoiceAllowed => voiceTier != 'saver';
+
+  /// The phone speaks unless the owner turned on HD Voice (You page) and
+  /// the plan includes it; and always, for a while, after the server
+  /// refused cloud speech (402) — quietly, with no error shown.
+  bool get phoneSpeaks =>
+      (speak == 'phone' && !(HdVoice.on && hdVoiceAllowed)) || HdVoice.refusedRecently;
 
   final AiModels models;
   final AiRouting routing;
@@ -290,6 +315,7 @@ class AiConfig {
         live: live,
         listen: listen,
         speak: speak,
+        voiceTier: voiceTier,
         fromServer: fromServer,
       );
 
@@ -300,6 +326,7 @@ class AiConfig {
         live: AiLive.fromJson(j['live']),
         listen: AiListen.fromJson(j['listen']),
         speak: j['speak'] == 'phone' ? 'phone' : 'cloud',
+        voiceTier: j['voiceTier'] == 'premium' || j['voiceTier'] == 'saver' ? j['voiceTier'] as String : '',
         fromServer: true,
       );
 }

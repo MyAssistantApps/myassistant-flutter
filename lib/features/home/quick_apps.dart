@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/log.dart';
 import '../../design/motion.dart';
 import '../../design/neon_tokens.dart';
+import '../../design/neon_widgets.dart' show NeonLoader;
 import 'quick_app_store.dart';
 
 /// QUICK APPS (2026-11-08): the apps people open most, one tap away on
@@ -697,7 +698,9 @@ class _AppPickerState extends State<_AppPicker> {
                   future: _apps,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
+                      // The app's own loader, not Material's stock spinner.
+                      return const NeonLoader.page(
+                          semanticLabel: 'Loading your apps');
                     }
                     final all = snap.data ?? const <AddedApp>[];
                     if (all.isEmpty) {

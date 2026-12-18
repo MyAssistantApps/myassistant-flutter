@@ -520,7 +520,9 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         ),
       );
 
+  // Named for a screen reader: it said only "button" for both.
   Widget _step(IconData i, VoidCallback? onTap) => IconButton(
+        tooltip: i == Icons.add_rounded ? 'Add an Adult' : 'Remove an Adult',
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
         icon: Icon(i, size: 20),

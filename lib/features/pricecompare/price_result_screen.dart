@@ -9,6 +9,7 @@ import '../../design/apple_kit.dart';
 import '../../design/motion.dart';
 import '../../design/neon_tokens.dart';
 import '../../design/neon_widgets.dart';
+import '../share/savings_share_button.dart';
 import 'compare_views.dart';
 import 'price_models.dart';
 import 'price_service.dart';
@@ -65,6 +66,9 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
   }
 
   Future<void> _run() async {
+    // One search at a time: a pull while one runs would end its spinner
+    // early and let the older answer land over the newer one.
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = '';
@@ -455,6 +459,8 @@ class _PriceResultScreenState extends State<PriceResultScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            SavingsShareButton(result: r),
           ],
           if (link.isNotEmpty) ...[
             const SizedBox(height: 14),

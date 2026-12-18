@@ -59,6 +59,59 @@ class ScreenAgent implements ScreenHands {
   Future<void> hide() => _ch.invokeMethod<bool>('hide');
 }
 
+/// APPS A SCREEN TASK NEVER ACTS IN (SEC-H3, 2026-12-17): the phone
+/// itself (Settings, the installer, security centres), this app, UPI and
+/// wallets, banks, brokers, password managers and authenticators. The same
+/// list as the server's (backend src/ai/screenTask.js DEFAULT_BLOCKED_PKGS)
+/// and as ScreenAgentService.kt, kept here so the phone refuses even when
+/// the server asks. An entry ending in ".*" matches the name itself and
+/// everything under it; one ending in "*" is a plain prefix.
+abstract final class ScreenDenylist {
+  static const patterns = <String>[
+    // The phone itself, and this app
+    'com.android.packageinstaller', 'com.google.android.packageinstaller',
+    'com.android.settings', 'com.android.settings.*', 'com.google.android.settings.intelligence',
+    'com.samsung.android.settings*', 'com.miui.securitycenter', 'com.coloros.safecenter',
+    'com.myassistant.*',
+    // UPI and wallets
+    'com.phonepe.*', 'net.one97.paytm', 'com.paytm.*', 'com.google.android.apps.nbu.paisa.user',
+    'in.org.npci.upiapp', 'com.mobikwik_new', 'com.freecharge.android', 'com.dreamplug.androidapp',
+    'money.super.payments', 'com.bharatpe.*', 'com.myairtelapp', 'com.naviapp', 'com.slice*',
+    'com.fampay.in', 'com.cred*', 'in.amazon.mshop.android.shopping.pay*',
+    // Banks
+    'com.sbi.*', 'com.snapwork.hdfc', 'com.hdfcbank.*', 'com.csam.icici.bank.imobile', 'com.icicibank.*',
+    'com.axis.mobile', 'com.axisbank.*', 'com.msf.kbank.mobile', 'com.kotak.*', 'com.bankofbaroda.*',
+    'com.bob.*', 'com.pnb.*', 'com.canarabank.*', 'com.unionbank.*', 'com.infrasofttech.indianbank',
+    'com.idbibank.*', 'com.yesbank.*', 'com.indusind.*', 'com.idfcfirstbank.*', 'com.fedmobile',
+    'com.federalbank.*', 'com.aubank.*', 'com.rblbank.*', 'com.bandhan.*', 'com.iob.*',
+    'com.ucobank.*', 'com.centralbank.*', 'com.boi.*',
+    // Brokers and investments
+    'com.zerodha.*', 'com.nextbillion.groww', 'in.upstox.*', 'com.upstox.*', 'com.msf.angelmobile',
+    // Password managers and authenticators
+    'com.x8bit.bitwarden', 'com.lastpass.lpandroid', 'com.agilebits.onepassword',
+    'com.dashlane', 'com.google.android.apps.authenticator2', 'com.azure.authenticator',
+  ];
+
+  static bool isBlocked(Object? pkg) {
+    final p = '${pkg ?? ''}'.trim().toLowerCase();
+    if (p.isEmpty) return false;
+    for (final b in patterns) {
+      if (b.endsWith('.*')) {
+        if (p == b.substring(0, b.length - 2) || p.startsWith(b.substring(0, b.length - 1))) return true;
+      } else if (b.endsWith('*')) {
+        if (p.startsWith(b.substring(0, b.length - 1))) return true;
+      } else if (p == b) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// What the assistant says when a task reaches one of these apps.
+  static const refusal =
+      'That app is off limits for me (banking, payments, passwords or settings); please do this part yourself.';
+}
+
 /// How a task ended, in a sentence for the assistant to say.
 class ScreenTaskResult {
   const ScreenTaskResult(this.ok, this.summary, {this.steps = 0});
@@ -108,6 +161,11 @@ class ScreenTaskRunner {
         if (screen == null) {
           return ScreenTaskResult(false, 'Screen control is switched off.', steps: n - 1);
         }
+        // Off limits (SEC-H3): refused here, before the screen is sent
+        // anywhere, whatever the server would say.
+        if (ScreenDenylist.isBlocked(screen['pkg'])) {
+          return ScreenTaskResult(false, ScreenDenylist.refusal, steps: n - 1);
+        }
         screen['app'] = app;
         final step = await _step(goal, screen, history);
         if (step == null) {
@@ -128,9 +186,15 @@ class ScreenTaskRunner {
           continue;
         }
         waits = 0;
-        // ASK FIRST: anything that sends, pays, orders or deletes.
-        if (step['sensitive'] == true) {
-          final ok = await hands.confirm(say.isEmpty ? 'Do you wish to proceed with this step?' : say);
+        // ASK FIRST: anything that sends, pays, orders or deletes. The card
+        // shows the server's own description of the real target (`confirm`,
+        // SEC-H3), never the model's words when the server sent one.
+        final confirmText = step['confirm'] is String ? (step['confirm'] as String).trim() : '';
+        if (step['sensitive'] == true || confirmText.isNotEmpty) {
+          final question = confirmText.isNotEmpty
+              ? confirmText
+              : (say.isEmpty ? 'Do you wish to proceed with this step?' : say);
+          final ok = await hands.confirm(question);
           if (!ok) return ScreenTaskResult(false, 'They said no at the last step, so nothing was sent or paid.', steps: n - 1);
         }
         final before = _sig(screen);

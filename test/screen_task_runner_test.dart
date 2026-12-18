@@ -1,11 +1,14 @@
 // Tasks inside other apps (services/screen_agent.dart): the loop asks
 // before anything sensitive, stops when told, notices being stuck, and
 // always takes its overlay down.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myassistant/services/screen_agent.dart';
 
 class FakeHands implements ScreenHands {
-  FakeHands({this.allow = true, this.stopAfter = 999, this.frozen = false});
+  FakeHands({this.allow = true, this.stopAfter = 999, this.frozen = false, this.pkg = 'com.whatsapp'});
+  final String pkg;
   final bool allow;
   final int stopAfter;
   final bool frozen;
@@ -18,7 +21,7 @@ class FakeHands implements ScreenHands {
   Future<bool> enabled() async => true;
   @override
   Future<Map<String, Object?>?> dump() async => {
-        'pkg': 'com.whatsapp',
+        'pkg': pkg,
         'nodes': [
           {'i': 0, 'text': 'screen $screen'}
         ],
@@ -112,5 +115,61 @@ void main() {
     expect(r2.ok, isFalse);
     expect(none.acts, isEmpty);
     expect(none.hidden, isTrue);
+  });
+
+  // SEC-H3 (2026-12-17): the phone's own denylist, and the server's text on the card.
+  group('off-limits apps and the server\'s confirm text', () {
+    test('a banking, UPI, password or Settings app: refused before the server is asked', () async {
+      for (final pkg in ['com.phonepe.app', 'net.one97.paytm', 'com.sbi.lotusintouch', 'com.android.settings',
+        'com.x8bit.bitwarden', 'com.myassistant.myassistant', 'com.google.android.apps.nbu.paisa.user']) {
+        final hands = FakeHands(pkg: pkg);
+        var asked = 0;
+        final r = await ScreenTaskRunner(
+            hands: hands,
+            settle: Duration.zero,
+            step: (g, s, h) async {
+              asked++;
+              return {'action': 'tap', 'node': 1, 'say': 'Paying'};
+            }).run('pay Ravi 500');
+        expect(r.ok, isFalse, reason: pkg);
+        expect(r.summary, ScreenDenylist.refusal);
+        expect(asked, 0, reason: '$pkg: its screen is never sent');
+        expect(hands.acts, isEmpty);
+        expect(hands.hidden, isTrue);
+      }
+    });
+
+    test('the list matches names the way the server does', () {
+      expect(ScreenDenylist.isBlocked('com.sbi'), isTrue, reason: '"com.sbi.*" covers the name itself');
+      expect(ScreenDenylist.isBlocked('com.credit.app'), isTrue, reason: '"com.cred*" is a plain prefix');
+      expect(ScreenDenylist.isBlocked('COM.PHONEPE.APP'), isTrue);
+      expect(ScreenDenylist.isBlocked('com.whatsapp'), isFalse);
+      expect(ScreenDenylist.isBlocked('com.phonepeople'), isFalse);
+      expect(ScreenDenylist.isBlocked(''), isFalse);
+      expect(ScreenDenylist.isBlocked(null), isFalse);
+    });
+
+    test('the native list (ScreenAgentService.kt) is the same list', () {
+      final kt = File('android/app/src/main/kotlin/com/myassistant/myassistant/ScreenAgentService.kt').readAsStringSync();
+      final from = kt.indexOf('private val OFF_LIMITS = listOf(');
+      final block = kt.substring(from, kt.indexOf(')', from + 30));
+      final native = RegExp(r'"([^"]+)"').allMatches(block).map((m) => m.group(1)).toList();
+      expect(native, ScreenDenylist.patterns);
+    });
+
+    test('the card shows the server\'s confirm text, not the model\'s say', () async {
+      final hands = FakeHands();
+      final steps = [
+        {'action': 'tap', 'node': 6, 'say': 'Just opening the chat', 'sensitive': true,
+          'confirm': 'Tap "Send" in WhatsApp'},
+        {'action': 'type', 'node': 4, 'text': 'hi', 'say': 'Typing', 'confirm': 'Type "hi" into the "Message" field in WhatsApp'},
+        {'action': 'done', 'result': 'Done.'},
+      ];
+      var k = 0;
+      final r = await ScreenTaskRunner(hands: hands, settle: Duration.zero, step: (g, s, h) async => steps[k++]).run('x');
+      expect(r.ok, isTrue);
+      expect(hands.asked, ['Tap "Send" in WhatsApp', 'Type "hi" into the "Message" field in WhatsApp'],
+          reason: 'a step with a confirm text is always asked about');
+    });
   });
 }

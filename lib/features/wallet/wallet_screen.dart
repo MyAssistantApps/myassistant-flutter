@@ -13,8 +13,10 @@ import '../../services/api_service.dart';
 import '../../services/app_feedback.dart';
 import '../../widgets/neon_cards.dart';
 import '../premium/premium_screen.dart';
+import '../share/poster_share.dart';
 import 'wallet_service.dart';
 import '../../services/auth_service.dart';
+import '../../screens/auth/phone_verify_screen.dart';
 import '../../services/avatar_message_service.dart';
 import 'play_billing.dart';
 
@@ -76,7 +78,15 @@ class _WalletEntryState extends State<WalletEntry> {
 /// ─────────────────────────────────────────────────────────────────────────
 class WalletScreen extends StatefulWidget {
   const WalletScreen(
-      {super.key, this.service, this.initial, this.openUrl, this.share, this.playBuild = kPlayStoreBuild});
+      {super.key,
+      this.service,
+      this.initial,
+      this.openUrl,
+      this.share,
+      this.whatsApp,
+      this.readClipboard,
+      this.verifyNumber,
+      this.playBuild = kPlayStoreBuild});
   final WalletService? service;
   final WalletSummary? initial;
 
@@ -85,6 +95,16 @@ class WalletScreen extends StatefulWidget {
 
   /// Test seam: hands the invite text to the share sheet.
   final Future<void> Function(String text)? share;
+
+  /// Test seam: the one-tap WhatsApp share (defaults to PosterShare.instance).
+  final PosterShare? whatsApp;
+
+  /// Test seam: what is on the clipboard (a friend's invite pasted there).
+  final Future<String?> Function()? readClipboard;
+
+  /// Test seam: opens number verification (defaults to [PhoneVerifyScreen]
+  /// as a page of its own).
+  final Future<void> Function(BuildContext context)? verifyNumber;
 
   /// A Google Play build may not sell credits through our own payment page.
   final bool playBuild;
@@ -265,7 +285,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
           ),
         _balance(s),
         if (s.low) _lowCard(s, sell),
-        if (s.trialDays > 0) _trialCard(s),
+        if (s.trialDays > 0) _trialCard(s) else if (s.trialNeedsNumber) _trialNeedsNumberCard(),
         if (paid.isNotEmpty || s.packs.isNotEmpty) ...[
           const SizedBox(height: 22),
           Text('Get More Credits', style: NeonType.manrope(18, FontWeight.w800).copyWith(color: Neon.textHi)),
@@ -329,6 +349,21 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                 const SizedBox(width: 10),
                 FilledButton(onPressed: () => _share(s.invite), child: const Text('Share')),
               ]),
+              const SizedBox(height: 10),
+              // ONE TAP TO WHATSAPP (growth): the invite as a poster, the
+              // link with the code in it as its caption.
+              WhatsAppShareButton(
+                label: 'Invite on WhatsApp',
+                share: widget.whatsApp,
+                text: () => s.invite.shareText,
+                poster: () => SharePoster.save(
+                  name: 'aira_invite',
+                  headline: 'Join me on AIRA. We both get',
+                  big: '${WalletService.count(s.invite.friendCredits)} credits',
+                  sub: 'Your AI assistant for calls, reminders, bills and the best prices',
+                  footer: 'Invite code ${s.invite.code}',
+                ),
+              ),
               if (s.invite.joined > 0) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -505,8 +540,23 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
     }
   }
 
+  /// A friend's code on the clipboard (their shared invite was copied),
+  /// never this account's own. Null when there is none or no access.
+  Future<String?> _codeFromClipboard() async {
+    try {
+      final read = widget.readClipboard ??
+          () async => (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      final text = await read().timeout(const Duration(milliseconds: 600));
+      return InviteCode.find(text, own: (_s ?? _service.summary.value)?.invite.code ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _enterCode() async {
-    final field = TextEditingController();
+    final found = await _codeFromClipboard();
+    if (!mounted) return;
+    final field = TextEditingController(text: found ?? '');
     final code = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
@@ -515,7 +565,10 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
           controller: field,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'Your friend\'s code'),
+          decoration: InputDecoration(
+            hintText: 'Your friend\'s code',
+            helperText: found == null ? null : 'Filled in from the invite you copied',
+          ),
           onSubmitted: (v) => Navigator.of(c).pop(v),
         ),
         actions: [
@@ -564,6 +617,35 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
         ),
       );
 
+  /// THE TRIAL NEEDS A VERIFIED NUMBER (server, 2026-12-17): one trial per
+  /// number. The way to it is one tap away; the wallet is read again after.
+  Future<void> _verifyForTrial() async {
+    HapticFeedback.selectionClick();
+    final open = widget.verifyNumber ??
+        (ctx) => Navigator.of(ctx).push<bool>(MaterialPageRoute(builder: (_) => const PhoneVerifyScreen(asPage: true)));
+    await open(context);
+    if (mounted) await _load();
+  }
+
+  Widget _trialNeedsNumberCard() => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: GlassCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Verify Your Number to Start Your Free Trial',
+                style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
+            const SizedBox(height: 4),
+            Text('The free trial is for accounts with a verified phone number, one trial per number. '
+                'It takes a minute.',
+                style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: _verifyForTrial,
+              child: const Text('Verify Number'),
+            ),
+          ]),
+        ),
+      );
+
   Widget _trialCard(WalletSummary s) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: GlassCard(
@@ -572,7 +654,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                 style: NeonType.manrope(16, FontWeight.w700).copyWith(color: Neon.textHi)),
             const SizedBox(height: 4),
             Text(
-                '${WalletService.count(s.trialCredits)} credits, live voice and reminder calls for your practice. '
+                '${WalletService.count(s.trialCredits)} credits and reminder calls for your practice. '
                 'No payment is taken; it returns to Free when the trial ends.',
                 style: TextStyle(color: Neon.textLo, fontSize: 13, height: 1.4)),
             const SizedBox(height: 10),

@@ -588,7 +588,9 @@ class _GuestsSheetState extends State<_GuestsSheet> {
   late HotelStay s = widget.stay;
 
   Widget _stepper(String title, String line, int value, int min, int max, void Function(int) set) {
+    // Named for a screen reader: it said only "button" for both.
     Widget btn(IconData i, bool on, VoidCallback f) => IconButton.filledTonal(
+          tooltip: i == Icons.add_rounded ? 'More $title' : 'Fewer $title',
           onPressed: on
               ? () {
                   HapticFeedback.selectionClick();
