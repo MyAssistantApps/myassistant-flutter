@@ -17,6 +17,9 @@ void main() {
     stops = 0;
     PhoneVoice.say = (t) async => said.add(t);
     PhoneVoice.stop = () async => stops++;
+    // These cases are about the switch turned off; it reads On by default
+    // where the plan allows (2026-12-18).
+    HdVoice.notifier.value = false;
   });
 
   test('the phone speaks the language of the words', () {

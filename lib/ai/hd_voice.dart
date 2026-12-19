@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// HD VOICE (owner, 2026-12-16): a switch on the You page. Off (the default),
-/// the assistant's replies are spoken by the phone's own voice — free. On,
-/// they are spoken by OpenAI's voice, as before the saver voice, which uses
-/// more credits. Remembered on this phone.
+/// HD VOICE (owner, 2026-12-16): a switch on the You page. Off, the
+/// assistant's replies are spoken by the phone's own voice — free. On, they
+/// are spoken by OpenAI's voice, which uses more credits. Remembered on
+/// this phone.
+///
+/// ON BY DEFAULT WHERE THE PLAN INCLUDES IT (owner, 2026-12-18): until the
+/// person flips the switch, it reads On. Every use pairs it with the plan
+/// (AiConfig.hdVoiceAllowed), so on the free plan it is still Off.
 class HdVoice {
   HdVoice._();
 
   static const _key = 'hd_voice_v1';
-  static final ValueNotifier<bool> notifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> notifier = ValueNotifier<bool>(true);
 
   /// True when replies should be spoken by OpenAI's voice.
   static bool get on => notifier.value;
@@ -35,8 +39,8 @@ class HdVoice {
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      notifier.value = p.getBool(_key) ?? false;
-    } catch (_) {/* the default (off) stays */}
+      notifier.value = p.getBool(_key) ?? true;
+    } catch (_) {/* the default (on, where the plan allows) stays */}
   }
 
   static Future<void> set(bool value) async {
