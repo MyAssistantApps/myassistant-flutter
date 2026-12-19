@@ -118,10 +118,14 @@ const tryNowCards = <TryNowCard>[
 ];
 
 class TryNowSection extends StatefulWidget {
-  const TryNowSection({super.key, required this.onOpen});
+  const TryNowSection({super.key, required this.onOpen, this.badge = false});
 
   /// Opens a page the way Home opens every page.
   final void Function(Widget page) onOpen;
+
+  /// The AI STUDIO badge beside the title: on the Hub it names where the
+  /// cards lead; inside Style Studio it would name the page itself.
+  final bool badge;
 
   @override
   State<TryNowSection> createState() => _TryNowSectionState();
@@ -195,32 +199,35 @@ class _TryNowSectionState extends State<TryNowSection> {
                 Text('Try Now',
                     style: NeonType.manrope(21, FontWeight.w800)
                         .copyWith(color: Neon.textHi, letterSpacing: -0.6)),
-                const SizedBox(width: 8),
-                // The badge gives way on a narrow phone, so the Women / Men
-                // choice always fits beside it.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Neon.violet.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: Neon.violet.withValues(alpha: 0.4)),
+                if (widget.badge) ...[
+                  const SizedBox(width: 8),
+                  // The badge gives way on a narrow phone, so the Women /
+                  // Men choice always fits beside it.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Neon.violet.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: Neon.violet.withValues(alpha: 0.4)),
+                          ),
+                          child: Text('AI STUDIO',
+                              style: NeonType.manrope(10, FontWeight.w800)
+                                  .copyWith(
+                                      color: Neon.violet, letterSpacing: 1.2)),
                         ),
-                        child: Text('AI STUDIO',
-                            style: NeonType.manrope(10, FontWeight.w800)
-                                .copyWith(
-                                    color: Neon.violet, letterSpacing: 1.2)),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ] else
+                  const Spacer(),
                 const _ModelsToggle(),
               ],
             ),

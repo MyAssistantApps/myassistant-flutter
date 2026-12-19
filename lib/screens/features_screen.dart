@@ -37,7 +37,7 @@ class FeaturesScreen extends StatelessWidget {
       ('Shopping List', "'Add this to my shopping list' from any conversation; share or order via Blinkit and more"),
       ('Kitchen', 'Recipes from what you have, cook mode, and pantry'),
       ('News & Markets', 'Headline cards, stories read aloud, and live markets'),
-      ('Money', 'EMI, loan, and savings planning; currency conversion; fare alerts'),
+      ('Money', 'Currency conversion and fare alerts'),
       ('Horoscope', 'Your horoscope, on request'),
     ]),
     ('PHONE & PEOPLE', [

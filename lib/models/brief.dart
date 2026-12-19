@@ -276,7 +276,7 @@ class WeatherNote {
 
 /// A birthday or a bill that falls today or tomorrow.
 class DateItem {
-  final String kind; // 'birthday' | 'payment'
+  final String kind; // 'birthday'
   final String title; // "Amma's birthday", "Home loan EMI · ₹12000"
   final String? person; // whose birthday
   final String when; // 'today' | 'tomorrow'

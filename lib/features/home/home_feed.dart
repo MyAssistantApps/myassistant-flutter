@@ -40,7 +40,6 @@ enum HomeCardKind {
   missedCall,
   message,
   birthday,
-  payment,
   getStarted,
 }
 
@@ -275,14 +274,6 @@ class HomeRanker {
           reason: today ? 'Today' : 'Tomorrow',
           score: today ? 380 : 800,
           person: d.person,
-        );
-      } else if (d.kind == 'payment') {
-        yield HomeCard(
-          id: 'date:${d.title}@$key',
-          kind: HomeCardKind.payment,
-          title: d.title,
-          reason: today ? 'Due today' : 'Due tomorrow',
-          score: today ? 430 : 820,
         );
       }
     }

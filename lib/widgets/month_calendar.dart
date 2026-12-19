@@ -765,12 +765,10 @@ class _MonthCalendarState extends State<MonthCalendar> {
 
 /// WHAT A DAY'S ITEM MEANS, AS LIGHT (2026-09-30) — the same tones as
 /// Home's cards: a meeting is information, a reminder or a promise is
-/// something to do, a bill is money going out, income is good news.
+/// something to do.
 /// Public for tests.
 NeonTone calendarTone(String kind) => switch (kind) {
       'meeting' => NeonTone.info,
-      'payment' => NeonTone.warning,
-      'income' => NeonTone.success,
       // The world's days (2026-09-30, the calendar screen): a holiday in
       // red as on a printed calendar, a festival or a birthday is something
       // to celebrate, a world day or a global event is the assistant's

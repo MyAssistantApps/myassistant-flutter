@@ -74,7 +74,7 @@ class _WidgetPickerState extends State<_WidgetPicker> with WidgetsBindingObserve
   Widget build(BuildContext context) {
     final designs = [
       ('talk', 'Ask Bar', 'Activates your assistant with a single tap.', const _TalkPreview()),
-      ('day', 'My Day', 'Meetings, reminders, bills and upcoming items.', const _DayPreview()),
+      ('day', 'My Day', 'Meetings, reminders and upcoming items.', const _DayPreview()),
       ('shortcuts', 'Shortcuts', 'Talk, compare prices, flights, reminders.', const _ShortcutsPreview()),
       ('orb', 'Orb', 'A compact orb that activates your assistant with a single tap.', const _OrbPreview()),
     ];
@@ -295,8 +295,6 @@ class _DayPreview extends StatelessWidget {
             count('2', 'Meetings'),
             const SizedBox(width: 8),
             count('3', 'Reminders'),
-            const SizedBox(width: 8),
-            count('1', 'Bills due'),
           ]),
           const SizedBox(height: 10),
           Text('Next · Team standup · 10:30 AM',

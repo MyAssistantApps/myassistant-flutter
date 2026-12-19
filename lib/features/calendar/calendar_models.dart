@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///  ONE THING ON THE CALENDAR (2026-09-30, owner: "in the calendar screen I
 ///  need much more information, not just a calendar — holidays, upcoming
 ///  events, maybe global events"). The user's own things come from
-///  GET /brief/calendar (meeting, reminder, promise, payment, income,
+///  GET /brief/calendar (meeting, reminder, promise,
 ///  birthday, anniversary, class); the world's from GET /tools/calendar/extras (holiday,
 ///  festival, event, world_day). One shape, so the grid, the day's agenda
 ///  and "Coming up" read them all the same way.
@@ -49,8 +49,8 @@ class CalendarEntry {
   /// Banks are closed (Kerala).
   final bool bank;
 
-  /// REST collection + id to delete it ("reminders", "commitments",
-  /// "finance"); null for things we do not own.
+  /// REST collection + id to delete it ("reminders",
+  /// "commitments"); null for things we do not own.
   final String? del;
   final int? id;
 
@@ -119,8 +119,6 @@ class CalendarEntry {
 /// month_calendar.dart), so a dot on the grid and a row in a list agree.
 IconData calendarKindIcon(String kind) => switch (kind) {
       'meeting' => Icons.event_rounded,
-      'payment' => Icons.currency_rupee_rounded,
-      'income' => Icons.south_west_rounded,
       'promise' => Icons.handshake_rounded,
       'birthday' => Icons.cake_rounded,
       'anniversary' => Icons.favorite_rounded,
@@ -134,8 +132,6 @@ IconData calendarKindIcon(String kind) => switch (kind) {
 
 String calendarKindLabel(String kind) => switch (kind) {
       'meeting' => 'Meeting',
-      'payment' => 'Payment',
-      'income' => 'Income',
       'promise' => 'Promise',
       'birthday' => 'Birthday',
       'anniversary' => 'Anniversary',

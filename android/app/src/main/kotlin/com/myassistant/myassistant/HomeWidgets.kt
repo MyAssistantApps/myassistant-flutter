@@ -21,7 +21,7 @@ import java.util.Locale
  * a microphone open (see TaskWidgetProvider for why):
  *   talk       the Ask bar: a tap opens the app talking (the floating mic's
  *              EXTRA_TALK path, so it starts exactly as the bubble does)
- *   day        My day: the date, today's meetings / reminders / bills and
+ *   day        My day: the date, today's meetings / reminders and
  *              what is next, from what the app last saw (saveDay)
  *   shortcuts  Talk, Price compare, Flights, Reminders
  *   orb        the mic orb (TaskWidgetProvider); opens the voice orb
@@ -65,11 +65,10 @@ object HomeWidgets {
     }
 
     /** Today's numbers from the app; My day redraws from them. */
-    fun saveDay(ctx: Context, meetings: Int, reminders: Int, bills: Int, next: String) {
+    fun saveDay(ctx: Context, meetings: Int, reminders: Int, next: String) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("meetings", meetings)
             .putInt("reminders", reminders)
-            .putInt("bills", bills)
             .putString("next", next)
             .putString("for", today())
             .apply()
@@ -133,7 +132,6 @@ object HomeWidgets {
         fun n(key: String) = if (fresh) p.getInt(key, 0).toString() else "–"
         v.setTextViewText(R.id.day_meetings, n("meetings"))
         v.setTextViewText(R.id.day_reminders, n("reminders"))
-        v.setTextViewText(R.id.day_bills, n("bills"))
         val next = p.getString("next", "") ?: ""
         v.setTextViewText(
             R.id.day_next,

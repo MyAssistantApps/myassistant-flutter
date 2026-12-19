@@ -61,7 +61,6 @@ class HomeWidgetsService {
   Future<void> syncDay(TodayBrief b) async {
     final meetings = b.agenda.where((a) => a.kind == 'meeting').length;
     final reminders = b.agenda.where((a) => a.kind == 'reminder').length;
-    final bills = b.dates.where((d) => d.kind == 'payment' && d.when == 'today').length;
     final now = DateTime.now().millisecondsSinceEpoch;
     final next = b.agenda.where((a) => a.atMs == null || a.atMs! >= now).firstOrNull;
     var line = '';
@@ -69,12 +68,12 @@ class HomeWidgetsService {
       final at = next.atMs == null ? null : DateTime.fromMillisecondsSinceEpoch(next.atMs!);
       line = at == null ? next.title : '${next.title} · ${_time(at)}';
     }
-    final key = '$meetings|$reminders|$bills|$line|${DateTime.now().day}';
+    final key = '$meetings|$reminders|$line|${DateTime.now().day}';
     if (key == _lastDay) return;
     _lastDay = key;
     try {
       await _ch.invokeMethod('saveDay',
-          {'meetings': meetings, 'reminders': reminders, 'bills': bills, 'next': line});
+          {'meetings': meetings, 'reminders': reminders, 'next': line});
     } catch (_) {
       // No widget support on this platform: nothing to keep current.
     }

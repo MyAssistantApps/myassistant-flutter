@@ -15,6 +15,7 @@ import '../../models/user_document.dart';
 import '../../services/api_service.dart';
 import '../../services/studio_service.dart';
 import 'studio_look_screen.dart';
+import '../../features/home/try_now_cards.dart';
 import '../../services/app_feedback.dart';
 import '../../design/motion.dart';
 
@@ -370,6 +371,7 @@ class _StudioScreenState extends State<StudioScreen> {
           16, 4, 16, 40 + MediaQuery.paddingOf(context).bottom),
       children: [
         if (!s.anyProviderReady) _notConfiguredBanner(),
+        _tryNow(),
         _myPhotos(s),
         const SizedBox(height: 22),
         for (final entry in groups.entries) ...[
@@ -387,12 +389,23 @@ class _StudioScreenState extends State<StudioScreen> {
     );
   }
 
+  // TRY NOW, moved here from the Hub (owner, 2026-12-19): the haircut,
+  // clothes, jewellery and custom try-ons, with the Women / Men models.
+  Widget _tryNow() => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 22),
+        child: TryNowSection(
+            onOpen: (page) => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => page))),
+      );
+
   /* ---------------------------------------------------------------- */
 
   Widget _consentView() => ListView(
         padding: EdgeInsets.fromLTRB(
             20, 8, 20, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
+          // Try Now asks for its own consent, so it works from here too.
+          _tryNow(),
           const SizedBox(height: 10),
           const Align(
             alignment: Alignment.centerLeft,

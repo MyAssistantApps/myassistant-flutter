@@ -153,7 +153,6 @@ class MainActivity : FlutterFragmentActivity() {
                             ctx,
                             call.argument<Int>("meetings") ?: 0,
                             call.argument<Int>("reminders") ?: 0,
-                            call.argument<Int>("bills") ?: 0,
                             call.argument<String>("next") ?: "",
                         )
                         result.success(true)

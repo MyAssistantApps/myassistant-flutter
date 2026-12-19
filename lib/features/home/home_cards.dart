@@ -14,7 +14,6 @@ import '../../models/brief.dart';
 import '../../models/news_item.dart';
 import '../../screens/calendar_screen.dart';
 import '../../screens/documents_screen.dart';
-import '../../screens/finance_screen.dart';
 import '../../screens/news_screen.dart';
 import '../../screens/news_story_screen.dart';
 import '../../screens/pro_assistant_screen.dart';
@@ -457,16 +456,13 @@ class _HomeFeedViewState extends State<HomeFeedView> {
   }
 
   bool _hasNumbers(TodayBrief b) =>
-      b.agenda.any((a) => a.kind == 'meeting' || a.kind == 'reminder') ||
-      b.dates.any((d) => d.kind == 'payment' && d.when == 'today');
+      b.agenda.any((a) => a.kind == 'meeting' || a.kind == 'reminder');
 
-  /// THE DAY IN NUMBERS: meetings and reminders today, bills due today —
-  /// counted from the brief, each opening its page.
+  /// THE DAY IN NUMBERS: meetings and reminders today, counted from the
+  /// brief, each opening its page. (Bills went with Finance, 2026-12-19.)
   Widget _numbers(TodayBrief b) {
     final meetings = b.agenda.where((a) => a.kind == 'meeting').length;
     final reminders = b.agenda.where((a) => a.kind == 'reminder').length;
-    final bills =
-        b.dates.where((d) => d.kind == 'payment' && d.when == 'today').length;
     Widget cell(int n, String one, String many, Widget page) => Expanded(
           child: Tappable(
             onTap: () => _do.open(context, page),
@@ -500,7 +496,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
     return Row(children: [
       cell(meetings, 'Meeting', 'Meetings', const CalendarScreen()),
       cell(reminders, 'Reminder', 'Reminders', const RemindersScreen()),
-      cell(bills, 'Bill due', 'Bills due', const FinanceScreen()),
     ]);
   }
 
@@ -1088,14 +1083,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
           }),
           notNow,
         );
-      case HomeCardKind.payment:
-        return (
-          _Act('Open Finance', Icons.account_balance_wallet_rounded, () async {
-            _do.open(context, const FinanceScreen());
-            return true;
-          }),
-          notNow,
-        );
       case HomeCardKind.getStarted:
         return (
           _Act('Speak Now', Icons.mic_rounded, () async {
@@ -1251,7 +1238,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         HomeCardKind.promise ||
         HomeCardKind.birthday =>
           const CalendarScreen(),
-        HomeCardKind.payment => const FinanceScreen(),
         _ => null,
       };
 
@@ -1266,7 +1252,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         HomeCardKind.missedCall => 'Missed Call',
         HomeCardKind.message => 'Message',
         HomeCardKind.birthday => 'Birthday',
-        HomeCardKind.payment => 'Bill',
         HomeCardKind.getStarted => 'Get Started',
       };
 
@@ -1278,7 +1263,6 @@ class _HomeFeedViewState extends State<HomeFeedView> {
         HomeCardKind.missedCall => (Icons.phone_missed_rounded, Neon.accentB),
         HomeCardKind.message => (Icons.mark_email_unread_rounded, Neon.accentC),
         HomeCardKind.birthday => (Icons.cake_rounded, Neon.accentB),
-        HomeCardKind.payment => (Icons.receipt_long_rounded, Neon.accentD),
         HomeCardKind.getStarted => (Icons.graphic_eq_rounded, Neon.accentA),
       };
 

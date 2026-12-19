@@ -1,42 +1,42 @@
-import '../features/games/games.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../design/apple_kit.dart';
 import '../design/dock_metrics.dart';
+import '../design/motion.dart';
 import '../design/neon_tokens.dart';
-import 'clients_screen.dart';
-import 'listing/my_listing_screen.dart';
-import 'listing/nearby_pros_screen.dart';
-import '../services/assistant_identity.dart';
-import '../services/persona.dart';
-import 'connected_apps_screen.dart';
-import 'calendar_screen.dart';
-import 'calls_screen.dart';
-import 'documents_screen.dart';
-import 'finance_screen.dart';
-import 'phone/call_notes_screen.dart';
-import 'reminders_screen.dart';
-import 'shortcuts_screen.dart';
-import 'news_screen.dart';
-import 'email_setup_screen.dart';
-import 'features_screen.dart';
-import 'stocks_screen.dart';
-import 'studio/studio_screen.dart';
 import '../features/home/try_now_cards.dart';
 import '../features/shopping/shopping_list_screen.dart';
-import '../design/motion.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../services/app_feedback.dart';
+import '../services/notification_service.dart';
+import '../services/persona.dart';
+import 'calendar_screen.dart';
+import 'clients_screen.dart';
 import 'connect/assistants_screen.dart';
+import 'documents_screen.dart';
+import 'features_screen.dart';
+import 'listing/my_listing_screen.dart';
+import 'listing/nearby_pros_screen.dart';
+import 'news_screen.dart';
 import 'pro_assistant_screen.dart';
+import 'reminders_screen.dart';
+import 'shortcuts_screen.dart';
+import 'studio/studio_screen.dart';
 import 'workspace/workspace_screen.dart';
 
-/// HUB TAB — every feature as a front door.
+/// HUB TAB: every feature as a front door.
 ///
-/// Apple-style grouped lists (the iOS Settings pattern): plain ground,
-/// white rounded groups, one row per destination with a small solid-color
-/// icon tile, hairline separators and a chevron. No decoration that
-/// doesn't inform — the calm look is the design.
+/// THE QUIET HUB (owner, 2026-12-19): drawn in the same quiet style as
+/// the You and Chats tabs. Plain cards, monochrome line icons, a solid
+/// title, with no coloured tiles, rim or halo. Top to bottom:
+///  * the title and the search;
+///  * Quick Access: four doors chosen by the user (hold a row to pin);
+///  * five short groups with one-line subtitles.
+/// Try Now's sliding cards open the page (also in Style Studio).
+/// Removed from the Hub by the owner: the games, Calls, Call Notes, Email,
+/// Connected Apps and Markets. Finance was removed from the app.
 class HubScreen extends StatefulWidget {
   const HubScreen({super.key});
 
@@ -45,8 +45,12 @@ class HubScreen extends StatefulWidget {
 }
 
 class _HubScreenState extends State<HubScreen> {
+  static const _pinsKey = 'hub.pins.v2';
+  static const _maxPins = 4;
+  static const _defaultPins = ['calendar', 'reminders', 'documents', 'studio'];
+
   final _featureQuery = TextEditingController();
-  bool _foundFeature = false;
+  List<String> _pins = _defaultPins;
 
   // The Hub lives in the tab stack, so a profession changed in Settings
   // must rebuild it here rather than on the next cold start.
@@ -58,6 +62,7 @@ class _HubScreenState extends State<HubScreen> {
   void initState() {
     super.initState();
     Persona.notifier.addListener(_onPersona);
+    _loadPins();
   }
 
   @override
@@ -67,396 +72,379 @@ class _HubScreenState extends State<HubScreen> {
     super.dispose();
   }
 
+  Future<void> _loadPins() async {
+    final saved =
+        (await SharedPreferences.getInstance()).getStringList(_pinsKey);
+    if (saved != null && mounted) setState(() => _pins = saved);
+  }
+
+  Future<void> _togglePin(_Dest d) async {
+    HapticFeedback.mediumImpact();
+    final pinned = _pins.contains(d.id);
+    if (!pinned && _pins.length >= _maxPins) {
+      AppFeedback.show(
+          'Quick Access is full. Hold an item there to remove it first.',
+          context: context);
+      return;
+    }
+    setState(() {
+      _pins = pinned ? [..._pins.where((p) => p != d.id)] : [..._pins, d.id];
+    });
+    AppFeedback.show(
+        pinned
+            ? '${d.title} removed from Quick Access.'
+            : '${d.title} added to Quick Access.',
+        context: context);
+    await (await SharedPreferences.getInstance())
+        .setStringList(_pinsKey, _pins);
+  }
+
+  void _open(_Dest d) {
+    HapticFeedback.selectionClick();
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(MaterialPageRoute(builder: d.builder));
+  }
+
+  // ─── the destinations ────────────────────────────────────────────────
+
+  List<_Group> _groups() {
+    final pro = _proKind();
+    return [
+      _Group('Assistant', [
+        if (pro != null)
+          _Dest(
+            'pro',
+            switch (pro) {
+              ProKind.doctor => 'Clinic Assistant',
+              ProKind.advocate => 'Chambers Assistant',
+              ProKind.business => 'Business Assistant',
+            },
+            switch (pro) {
+              ProKind.doctor => 'Appointments, notes and dues',
+              ProKind.advocate => 'Cases, hearings and invoices',
+              ProKind.business => 'Invoices, leads and follow-ups',
+            },
+            Icons.work_outline_rounded,
+            (c) => ProAssistantScreen(kind: pro),
+          )
+        else
+          _Dest('workspace', 'Your Workspace', 'Routines and your day plan',
+              Icons.dashboard_customize_outlined,
+              (c) => const WorkspaceScreen()),
+        _Dest('assistants', 'Talk to an Assistant',
+            "Reach a contact's assistant", Icons.forum_outlined,
+            (c) => const AssistantsScreen()),
+      ]),
+      _Group('Your Day', [
+        _Dest('calendar', 'Calendar', 'Events, reminders, birthdays',
+            Icons.calendar_month_outlined, (c) => const CalendarScreen()),
+        _Dest('reminders', 'Reminders', 'Everything you have scheduled',
+            Icons.notifications_none_rounded, (c) => const RemindersScreen(),
+            trailing: const _DueTodayCount()),
+        _Dest('shortcuts', 'Shortcuts', 'One word, many actions',
+            Icons.bolt_outlined, (c) => const ShortcutsScreen()),
+        // Kept on the owner's word (2026-12-19), as a list of things to buy.
+        _Dest('shopping', 'Shopping List', 'Things you want to buy',
+            Icons.shopping_bag_outlined, (c) => const ShoppingListScreen(),
+            trailing: const ShoppingCountBadge()),
+      ]),
+      _Group('Discover', [
+        _Dest('news', 'News', "Today's headlines by topic",
+            Icons.newspaper_outlined, (c) => const NewsScreen()),
+        _Dest('nearby', 'Professionals Near You', 'Doctors, advocates, shops',
+            Icons.storefront_outlined, (c) => const NearbyProsScreen()),
+        _Dest('studio', 'Style Studio', 'Try on outfits and haircuts',
+            Icons.auto_awesome_outlined, (c) => const StudioScreen()),
+      ]),
+      _Group(Persona.usesCaseFiles ? 'Practice' : 'Files', [
+        // Case files only for professions that keep them (2026-11-13).
+        if (Persona.usesCaseFiles)
+          _Dest(
+              'clients',
+              Persona.isDoctor ? 'Patients' : 'Clients',
+              Persona.isDoctor
+                  ? 'Case files and visit notes'
+                  : 'Case files and notes',
+              Icons.folder_shared_outlined,
+              (c) => const ClientsScreen()),
+        if (Persona.proKind != null)
+          _Dest('listing', 'Your Public Page', 'Be found nearby and on Google',
+              Icons.campaign_outlined, (c) => const MyListingScreen()),
+        _Dest('documents', 'My Documents', 'Scans, IDs and files',
+            Icons.description_outlined, (c) => const DocumentsScreen()),
+      ]),
+      _Group('App', [
+        _Dest('wallet', 'Wallet and Plans', 'Credits, plans and payments',
+            Icons.workspace_premium_outlined, (c) => const WalletEntry()),
+        _Dest('features', 'Features', 'Live, in progress and planned',
+            Icons.new_releases_outlined, (c) => const FeaturesScreen()),
+      ]),
+    ];
+  }
+
+  // ─── build ───────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
-    _foundFeature = false;
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        // Scrolling the list puts the keyboard away, as on iOS.
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        // The last row clears the dock and the mic on every phone (a fixed
-        // 120 left it under the mic with 3-button navigation).
-        padding: EdgeInsets.fromLTRB(16, 18, 16, Dock.clearance(context)),
+    final groups = _groups();
+    final query = _featureQuery.text.trim().toLowerCase();
+    // The You tab's quiet style: the kit below draws flat and monochrome.
+    return QuietSettings(
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          // Scrolling the list puts the keyboard away, as on iOS.
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          // The last row clears the dock and the mic on every phone.
+          padding: EdgeInsets.fromLTRB(16, 18, 16, Dock.clearance(context)),
+          children: [
+            const LargeTitle('Hub'),
+            // TRY NOW back on top (owner, 2026-12-19: the page needs its
+            // sliding cards). Its own lit look, as before; hidden while
+            // searching. It stays in Style Studio too.
+            if (query.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: TryNowSection(
+                    badge: true,
+                    onOpen: (page) => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => page))),
+              ),
+            _search(),
+            if (query.isEmpty) ...[
+              _quickAccess(groups),
+              for (final g in groups) _group(g.title, g.rows),
+            ] else
+              ..._results(groups, query),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _search() {
+    OutlineInputBorder edge(Color c) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Neon.rMd),
+          borderSide: BorderSide(color: c),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: TextField(
+        controller: _featureQuery,
+        onChanged: (_) => setState(() {}),
+        textInputAction: TextInputAction.search,
+        style: TextStyle(color: Neon.textHi, fontSize: 16),
+        decoration: InputDecoration(
+          hintText: 'Find a feature',
+          hintStyle: TextStyle(color: Neon.textDim),
+          prefixIcon: Icon(Icons.search_rounded, color: Neon.textLo),
+          suffixIcon: _featureQuery.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear Search',
+                  icon: Icon(Icons.close_rounded, color: Neon.textLo),
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    _featureQuery.clear();
+                    setState(() {});
+                  },
+                ),
+          filled: true,
+          fillColor: Neon.isDark
+              ? Neon.surface.withValues(alpha: 0.82)
+              : Neon.surface,
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
+          border: edge(Neon.line),
+          enabledBorder: edge(Neon.line),
+          focusedBorder: edge(Neon.lineBright),
+        ),
+      ),
+    );
+  }
+
+  // QUICK ACCESS: four doors in plain circles, as the avatars on Chats.
+  // Hold a row below to add it; hold a circle to take it off.
+  Widget _quickAccess(List<_Group> groups) {
+    final byId = {
+      for (final g in groups)
+        for (final r in g.rows) r.id: r,
+    };
+    final pins = [
+      for (final id in _pins)
+        if (byId[id] != null) byId[id]!
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The same large title every tab uses.
-          const LargeTitle('Hub'),
-          // TRY NOW, moved here from Home (client, 2026-11-05): clothes,
-          // haircut, jewellery and custom try-ons.
-          if (_featureQuery.text.isEmpty)
+          const GroupLabel('Quick Access'),
+          if (pins.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 6),
-              child: TryNowSection(
-                  onOpen: (page) => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => page))),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 20, top: 8),
-            child: TextField(
-              controller: _featureQuery,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              style: TextStyle(color: Neon.textHi, fontSize: 16),
-              decoration: InputDecoration(
-                hintText: 'Find a feature',
-                hintStyle: TextStyle(color: Neon.textDim),
-                prefixIcon: Icon(Icons.search_rounded, color: Neon.textLo),
-                suffixIcon: _featureQuery.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear Search',
-                        icon: Icon(Icons.close_rounded, color: Neon.textLo),
-                        onPressed: () {
-                          FocusScope.of(context).unfocus();
-                          _featureQuery.clear();
-                          setState(() {});
-                        },
-                      ),
-                filled: true,
-                fillColor: Neon.surface,
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Neon.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Neon.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide:
-                      BorderSide(color: Neon.cyan.withValues(alpha: .7)),
-                ),
-              ),
-            ),
-          ),
-          // THE WORKSPACE DOORS IN ONE PLACE (product audit 2026-11-21):
-          // a doctor's, advocate's or business assistant, the workspace and
-          // Connect were reachable only through Home cards, so a user who
-          // scrolled past them could not find them again.
-          _group(context, 'Your Assistant', [
-            if (_proKind() != null)
-              _Row(
-                switch (_proKind()!) {
-                  ProKind.doctor => 'Clinic Assistant',
-                  ProKind.advocate => 'Chambers Assistant',
-                  ProKind.business => 'Business Assistant',
-                },
-                switch (_proKind()!) {
-                  ProKind.doctor => 'Appointments, follow-ups, notes and dues',
-                  ProKind.advocate => 'Cases, hearings, drafts and invoices',
-                  ProKind.business => 'Invoices, leads and follow-ups',
-                },
-                Icons.work_rounded,
-                Neon.accentA,
-                (c) => ProAssistantScreen(kind: _proKind()!),
-              )
-            else
-              _Row(
-                'Your Workspace',
-                'Your routines and the plan for your day',
-                Icons.dashboard_customize_rounded,
-                Neon.accentA,
-                (c) => const WorkspaceScreen(),
-              ),
-            _Row(
-              'Talk to an Assistant',
-              "Message, alert or book through a contact's assistant",
-              Icons.forum_rounded,
-              Neon.accentC,
-              (c) => const AssistantsScreen(),
-            ),
-          ]),
-          _group(context, 'Your Day', [
-            // The month, moved off Home (2026-09-29): Home shows what is
-            // next; everything with a date lives here.
-            _Row(
-              'Calendar',
-              'Reminders, bills, and birthdays by date',
-              Icons.calendar_month_rounded,
-              Neon.accentF,
-              (c) => const CalendarScreen(),
-            ),
-            // "Office mode" (build 120): made by voice, run from here.
-            _Row(
-              'Shortcuts',
-              'One word runs several actions — say its name',
-              Icons.bolt_rounded,
-              Neon.accentD,
-              (c) => const ShortcutsScreen(),
-            ),
-            _Row(
-              'Reminders',
-              'Every reminder you have scheduled',
-              Icons.notifications_active_rounded,
-              Neon.accentA,
-              (c) => const RemindersScreen(),
-            ),
-            // One list for anything to buy (build 124): groceries, a dress,
-            // a charger — "add this to my shopping list" in any conversation.
-            _Row(
-              'Shopping List',
-              'Items to buy — say “Add this to my shopping list”',
-              Icons.shopping_basket_rounded,
-              Neon.accentE,
-              (c) => const ShoppingListScreen(),
-              trailing: const ShoppingCountBadge(),
-            ),
-          ]),
-          // News as cards, by topic (2026-09-25).
-          _group(context, 'Stay Informed', [
-            _Row(
-              'News',
-              "Today's headlines — swipe to browse, tap to read",
-              Icons.newspaper_rounded,
-              Neon.accentC,
-              (c) => const NewsScreen(),
-            ),
-          ]),
-          // NEAR YOU (2026-11-14): doctors, advocates and businesses on
-          // MyAssistant who published their page.
-          _group(context, 'Near You', [
-            _Row(
-              'Professionals Near You',
-              'Doctors, advocates, and shops — call or book',
-              Icons.storefront_rounded,
-              Neon.accentE,
-              (c) => const NearbyProsScreen(),
-            ),
-          ]),
-          _group(context, 'Phone', [
-            _Row(
-              'Calls',
-              'Calls placed on your behalf, with outcomes',
-              Icons.phone_in_talk_rounded,
-              Neon.accentD,
-              (c) => const CallsScreen(),
-            ),
-            _Row(
-              'Call Notes',
-              'Notes and reminders from your recorded calls',
-              Icons.call_rounded,
-              Neon.accentE,
-              (c) => const CallNotesScreen(),
-            ),
-            _Row(
-              'Email',
-              'Link your mailbox to read and send email by voice',
-              Icons.alternate_email_rounded,
-              Neon.accentF,
-              (c) => const EmailSetupScreen(),
-            ),
-          ]),
-          _group(context, 'Connections', [
-            _Row(
-              'Connected Apps',
-              'Google and mail in one place',
-              Icons.hub_rounded,
-              Neon.accentA,
-              (c) => const ConnectedAppsScreen(),
-            ),
-          ]),
-          _group(context, Persona.usesCaseFiles ? 'Practice' : 'Files', [
-            // Case files only for professions that keep them (2026-11-13).
-            if (Persona.usesCaseFiles)
-              _Row(
-                Persona.isDoctor ? 'Patients' : 'Clients',
-                Persona.isDoctor
-                    ? 'Case files, visit notes and reports'
-                    : 'Case files, notes and their documents',
-                Icons.folder_shared_rounded,
-                Neon.accentF,
-                (c) => const ClientsScreen(),
-              ),
-            if (Persona.proKind != null)
-              _Row(
-                'Your Public Page',
-                'Be found nearby and on Google — posts and bookings',
-                Icons.campaign_rounded,
-                Neon.accentD,
-                (c) => const MyListingScreen(),
-              ),
-            _Row(
-              'My Documents',
-              'Your own scans, IDs and files',
-              Icons.description_rounded,
-              Neon.accentC,
-              (c) => const DocumentsScreen(),
-            ),
-          ]),
-          _group(context, 'Looks', [
-            _Row(
-              'Style Studio',
-              'Try on outfits and hairstyles on your own photo',
-              Icons.auto_awesome_rounded,
-              Neon.accentB,
-              (c) => const StudioScreen(),
-            ),
-          ]),
-          _group(context, 'Money', [
-            _Row(
-              'Finance',
-              'EMIs, income, and repayment schedules',
-              Icons.account_balance_wallet_rounded,
-              Neon.accentB,
-              (c) => const FinanceScreen(),
-            ),
-            _Row(
-              'Markets',
-              'Live stocks and analysis',
-              Icons.trending_up_rounded,
-              Neon.accentD,
-              (c) => const StocksScreen(),
-            ),
-          ]),
-          // THE GAMES HUB (client, 2026-11-01): short games of our own,
-          // offline (features/games/games.dart).
-          _group(context, 'Games', [
-            _Row(
-              'Memory Pairs',
-              'Flip the cards and match every pair',
-              Icons.grid_view_rounded,
-              Neon.accentB,
-              (c) => const MemoryPairsScreen(),
-            ),
-            _Row(
-              'Quick Maths',
-              'Solve as many sums as you can in 60 seconds',
-              Icons.calculate_rounded,
-              Neon.accentA,
-              (c) => const QuickMathsScreen(),
-            ),
-            _Row(
-              'Tic-Tac-Toe with ${AssistantIdentity.name}',
-              'Three in a row against a strong opponent',
-              Icons.tag_rounded,
-              Neon.accentD,
-              (c) => const TicTacToeScreen(),
-            ),
-            _Row(
-              'Light Trail',
-              'Watch the lights and repeat the sequence',
-              Icons.lightbulb_rounded,
-              Neon.accentC,
-              (c) => const LightTrailScreen(),
-            ),
-          ]),
-          _group(context, 'App', [
-            _Row(
-              'Wallet and Plans',
-              'Your credits, plans and payments',
-              Icons.workspace_premium_rounded,
-              Neon.accentA,
-              (c) => const WalletEntry(),
-            ),
-            _Row(
-              'Features',
-              "Live, in development, and planned",
-              Icons.new_releases_rounded,
-              Neon.accentC,
-              (c) => const FeaturesScreen(),
-            ),
-          ]),
-          if (_featureQuery.text.trim().isNotEmpty && !_foundFeature)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-              child: Text(
-                'No features found. Try a shorter search.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Neon.textLo, fontSize: 14),
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+              child: Text('Hold any row below to add it here.',
+                  style: TextStyle(
+                      color: Neon.textLo, fontSize: NeonType.footnote)),
+            )
+          else
+            Row(
+              children: [
+                for (var i = 0; i < _maxPins; i++)
+                  Expanded(
+                    child: i < pins.length
+                        ? _quickTile(pins[i])
+                        : const SizedBox.shrink(),
+                  ),
+              ],
             ),
         ],
       ),
     );
   }
 
-  // THE SAME LABEL AND CARD AS THE YOU TAB (2026-09-24). Hub drew its own
-  // section label (accent, 11.5 sp, heavy, wide tracking) beside You's
-  // grey one on the neighbouring tab, and its groups had no edge on the
-  // ground. GroupLabel and GroupedCard are the shared pieces: one label
-  // style, a hairline edge, and the separators inset past the icon tile.
-  Widget _group(BuildContext context, String title, List<_Row> rows) {
-    final query = _featureQuery.text.trim().toLowerCase();
-    final matches = query.isEmpty
-        ? rows
-        : rows
-            .where((r) =>
-                '$title ${r.title} ${r.subtitle}'.toLowerCase().contains(query))
-            .toList();
-    if (matches.isEmpty) return const SizedBox.shrink();
-    _foundFeature = true;
+  Widget _quickTile(_Dest d) {
+    return Semantics(
+      button: true,
+      label: d.title,
+      hint: 'Hold to remove from Quick Access',
+      excludeSemantics: true,
+      child: PressScale(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Neon.rMd),
+          onTap: () => _open(d),
+          onLongPress: () => _togglePin(d),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Neon.isDark
+                        ? Neon.surface.withValues(alpha: 0.82)
+                        : Neon.surface,
+                    border: Border.all(color: Neon.lineBright),
+                  ),
+                  child: Icon(d.icon, color: Neon.textHi, size: 24),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  d.short,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: Neon.textLo, fontSize: NeonType.footnote),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // SEARCH RESULTS: one flat list.
+  List<Widget> _results(List<_Group> groups, String query) {
+    final hits = [
+      for (final g in groups)
+        for (final r in g.rows)
+          if ('${r.title} ${r.subtitle}'.toLowerCase().contains(query)) r,
+    ];
+    if (hits.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+          child: Text(
+            'No features found. Try a shorter search.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Neon.textLo, fontSize: 14),
+          ),
+        ),
+      ];
+    }
+    return [
+      GroupedCard(
+        dividerInset: 60,
+        children: [for (final r in hits) _rowTile(r)],
+      ),
+    ];
+  }
+
+  Widget _group(String title, List<_Dest> rows) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GroupLabel(title),
           GroupedCard(
             dividerInset: 60,
-            children: [for (final r in matches) _rowTile(context, r)],
+            children: [for (final r in rows) _rowTile(r)],
           ),
         ],
       ),
     );
   }
 
-  // THE ROW DIPS NOW (2026-09-30): the same 0.985 dip and light tick as
-  // every AppleRow — a full-width row moves its edges three times as far
-  // as a card, so the dip is a third of a card's. (2026-09-24 had no dip:
-  // the old 0.97 pulled the row 8 dp in from its card's edges.)
-  Widget _rowTile(BuildContext context, _Row r) {
-    return PressScale(
-      scale: 0.985,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          FocusScope.of(context).unfocus();
-          Navigator.of(context).push(MaterialPageRoute(builder: r.builder));
-        },
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 11, 12, 11),
-          child: Row(
-            children: [
-              // The shared lit tile (2026-09-30): the brand-built gradient
-              // plus the glass sheen every other tile in the app now has.
-              IconTile(r.icon, r.color, size: 36),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The same words become the page's title: they fly into
-                    // its bar as it pushes in (motion.dart, titleHeroTag).
-                    Hero(
-                      tag: titleHeroTag(r.title),
-                      flightShuttleBuilder: titleFlight,
-                      child: Text(
-                        r.title,
-                        style: NeonType.row.copyWith(color: Neon.textHi),
+  Widget _rowTile(_Dest r) {
+    final pinned = _pins.contains(r.id);
+    return Semantics(
+      onLongPressHint:
+          pinned ? 'Remove from Quick Access' : 'Add to Quick Access',
+      child: PressScale(
+        scale: 0.985,
+        child: InkWell(
+          onTap: () => _open(r),
+          onLongPress: () => _togglePin(r),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                // Quiet: a plain line icon in the secondary ink.
+                IconTile(r.icon, Neon.textLo),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // The same words become the page's title: they fly
+                      // into its bar as it pushes in (motion.dart).
+                      Hero(
+                        tag: titleHeroTag(r.title),
+                        flightShuttleBuilder: titleFlight,
+                        child: Text(
+                          r.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NeonType.row.copyWith(color: Neon.textHi),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      r.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: Neon.textLo,
-                          fontSize: NeonType.footnote,
-                          height: 1.3),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        r.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: Neon.textLo,
+                            fontSize: NeonType.footnote,
+                            height: 1.3),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (r.trailing != null) ...[
-                const SizedBox(width: 8),
-                r.trailing!
+                if (r.trailing != null) ...[
+                  const SizedBox(width: 8),
+                  r.trailing!,
+                ],
+                Icon(Icons.chevron_right_rounded,
+                    color: Neon.textDim, size: 20),
               ],
-              Icon(Icons.chevron_right_rounded, color: Neon.textDim, size: 20),
-            ],
+            ),
           ),
         ),
       ),
@@ -464,17 +452,66 @@ class _HubScreenState extends State<HubScreen> {
   }
 }
 
-class _Row {
+class _Group {
+  final String title;
+  final List<_Dest> rows;
+  const _Group(this.title, this.rows);
+}
+
+class _Dest {
+  /// Stable key for Quick Access (saved in prefs); never shown.
+  final String id;
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color color;
   final Widget Function(BuildContext) builder;
 
-  /// A live count beside the chevron (the shopping list's things to buy).
+  /// A live value beside the chevron.
   final Widget? trailing;
-  const _Row(this.title, this.subtitle, this.icon, this.color, this.builder,
+  const _Dest(this.id, this.title, this.subtitle, this.icon, this.builder,
       {this.trailing});
+
+  /// The name under a Quick Access circle, short enough for a quarter row.
+  String get short => switch (id) {
+        'documents' => 'Documents',
+        'shopping' => 'Shopping',
+        'studio' => 'Studio',
+        'assistants' => 'Assistants',
+        'workspace' => 'Workspace',
+        'nearby' => 'Nearby',
+        'wallet' => 'Wallet',
+        'listing' => 'My Page',
+        'pro' => 'Assistant',
+        _ => title,
+      };
+}
+
+/// Reminders still to come today, as a plain value beside the chevron
+/// (the way You shows "Marin" or "None").
+class _DueTodayCount extends StatelessWidget {
+  const _DueTodayCount();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: ReminderNotifications.instance.synced,
+      builder: (context, list, _) {
+        final now = DateTime.now();
+        final n = list.where((r) {
+          final due = r.dueAt?.toLocal();
+          return !r.done &&
+              due != null &&
+              due.isAfter(now) &&
+              due.year == now.year &&
+              due.month == now.month &&
+              due.day == now.day;
+        }).length;
+        if (n == 0) return const SizedBox.shrink();
+        return Text('$n today',
+            style: TextStyle(color: Neon.textLo, fontSize: 15));
+      },
+    );
+  }
 }
 
 /// The signed-in profession as the Pro assistant it opens, or null.

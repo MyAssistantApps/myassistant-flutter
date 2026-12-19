@@ -65,10 +65,6 @@
             <TextView android:id="@+id/day_reminders" style="@style/WidgetCountNumber" />
             <TextView style="@style/WidgetCountLabel" android:text="@string/widget_day_reminders" />
         </LinearLayout>
-        <LinearLayout style="@style/WidgetCount" android:layout_marginStart="8dp">
-            <TextView android:id="@+id/day_bills" style="@style/WidgetCountNumber" />
-            <TextView style="@style/WidgetCountLabel" android:text="@string/widget_day_bills" />
-        </LinearLayout>
     </LinearLayout>
 
     <TextView

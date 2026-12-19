@@ -38,7 +38,6 @@ import '../../../screens/reminders_screen.dart';
 import '../../../screens/business_card_flow.dart';
 import '../../../screens/meetings/meeting_recorder_screen.dart';
 import '../../../screens/clients_screen.dart';
-import '../../../screens/finance_screen.dart';
 import '../../../screens/stocks_screen.dart';
 import '../../../screens/diagnostics_screen.dart';
 import '../../../screens/mcp_servers_screen.dart';
@@ -4878,7 +4877,6 @@ class AssistantEngine extends ChangeNotifier {
         'call_notes' => (_) => const CallNotesScreen(),
         'documents' => (_) => const DocumentsScreen(),
         'clients' => (_) => const ClientsScreen(),
-        'finance' => (_) => const FinanceScreen(),
         'stocks' => (_) => const StocksScreen(),
         'diagnostics' => (_) => const DiagnosticsScreen(),
         'mcp' => (_) => const McpServersScreen(),

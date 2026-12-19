@@ -398,29 +398,18 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
         final canShop = _svc.loaded &&
             visible.any((i) => !i.checked && !i.pending) &&
             MediaQuery.viewInsetsOf(context).bottom == 0;
-        // Under Home's sky (2026-09-30).
-        return NeonScaffold(
+        // THE QUIET LIST (owner, 2026-12-19): drawn like the You and Chats
+        // tabs, a calm list of things you want rather than a lit page.
+        return QuietSettings(child: NeonScaffold(
           appBar: appleAppBar(context, 'Shopping List', actions: [_menu(visible)]),
-          floatingActionButton: canShop
-              ? FloatingActionButton.extended(
-                  key: const Key('shop_these'),
-                  heroTag: 'shop_these',
-                  tooltip: 'Open each item in its shopping app to select and pay',
-                  onPressed: _shopping ? null : _shop,
-                  // The theme's lit FAB: the page's one primary action.
-                  icon: _shopping
-                      ? const NeonLoader.inline(
-                          size: 20, semanticLabel: 'Opening shopping apps')
-                      : const Icon(Icons.shopping_bag_rounded),
-                  label: const Text('Shop These'),
-                )
-              : null,
+          floatingActionButton: canShop ? _shopThese() : null,
           // Only the add box stays put; the notes scroll with the list, so
           // at large text sizes they never squeeze it off the screen.
           body: SafeArea(
             child: Column(
               children: [
                 _quickAdd(),
+                if (_svc.loaded) _summary(),
                 Expanded(
                   child: LoadSwitch(
                     loading: !_svc.loaded && !_svc.failed,
@@ -434,10 +423,62 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }
+
+  /// "5 to buy · 2 purchased", under the add box.
+  Widget _summary() {
+    final toBuy = _svc.items.where((i) => !i.checked).length;
+    final bought = _svc.items.length - toBuy;
+    if (toBuy == 0 && bought == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          [
+            '$toBuy to buy',
+            if (bought > 0) '$bought purchased',
+          ].join(' · '),
+          style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote),
+        ),
+      ),
+    );
+  }
+
+  /// The page's one action as a plain outlined pill, like Record on Chats.
+  Widget _shopThese() => Semantics(
+        button: true,
+        label: 'Shop These',
+        hint: 'Open each item in its shopping app to select and pay',
+        excludeSemantics: true,
+        child: Material(
+          key: const Key('shop_these'),
+          color: Neon.surface,
+          shape: StadiumBorder(side: BorderSide(color: Neon.lineBright)),
+          elevation: 0,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: _shopping ? null : _shop,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 20, 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _shopping
+                    ? const NeonLoader.inline(
+                        size: 18, semanticLabel: 'Opening shopping apps')
+                    : Icon(Icons.shopping_bag_outlined,
+                        color: Neon.textHi, size: 20),
+                const SizedBox(width: 8),
+                Text('Shop These',
+                    style: NeonType.manrope(NeonType.body, FontWeight.w600)
+                        .copyWith(color: Neon.textHi)),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   Widget _menu(List<ShoppingItem> visible) {
     final anyToBuy = visible.any((i) => !i.checked && !i.pending);
@@ -461,20 +502,21 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
     );
   }
 
-  // THE ADD BOX IS THE PAGE'S LIT CARD (2026-09-30): adding is what
-  // this page is for, so its box wears the brand's rim and a soft glow;
-  // the field itself is borderless inside it.
+  // THE ADD BOX (2026-12-19): a plain field with a hairline, as the Hub's
+  // search. Adding is still the first thing on the page.
   Widget _quickAdd() {
     const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(Neon.rMd - 1.4)),
+      borderRadius: BorderRadius.all(Radius.circular(Neon.rMd)),
       borderSide: BorderSide.none,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: GlowCard(
-        radius: Neon.rMd,
-        rimWidth: 1.4,
-        halo: 0.45,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Neon.isDark ? Neon.surface.withValues(alpha: 0.82) : Neon.surface,
+          borderRadius: BorderRadius.circular(Neon.rMd),
+          border: Border.all(color: Neon.line),
+        ),
         child: TextField(
         key: const Key('shopping_quick_add'),
         controller: _add,
@@ -489,14 +531,14 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
         // Keeps the keyboard up: add one thing, then the next.
         onEditingComplete: () => unawaited(_submitAdd()),
         decoration: InputDecoration(
-          hintText: 'Add: “2 kg onions”, “blue kurti size M”',
+          hintText: 'Add something you want',
           hintStyle: TextStyle(color: Neon.textDim),
           hintMaxLines: 1,
           counterText: '',
           errorText: _addError,
           errorMaxLines: 2,
           errorStyle: TextStyle(color: Neon.errorInk, fontSize: NeonType.footnote),
-          prefixIcon: Icon(Icons.add_rounded, color: Neon.violet),
+          prefixIcon: Icon(Icons.add_rounded, color: Neon.textLo),
           suffixIcon: ValueListenableBuilder<TextEditingValue>(
             valueListenable: _add,
             builder: (context, v, _) => v.text.trim().isEmpty
@@ -505,7 +547,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
                     key: const Key('shopping_add_button'),
                     tooltip: 'Add to List',
                     onPressed: () => unawaited(_submitAdd()),
-                    icon: Icon(Icons.arrow_upward_rounded, color: Neon.violet),
+                    icon: Icon(Icons.arrow_upward_rounded, color: Neon.textHi),
                   ),
           ),
           filled: false,
@@ -521,29 +563,22 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
     );
   }
 
-  // An amber rim, unlit: a state to notice, not the page's news.
+  // Offline: one quiet line with a retry, not a lit card.
   Widget _offlineNote() => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: GlowCard(
-          tone: NeonTone.warning,
-          halo: 0,
-          rimWidth: 1.2,
-          radius: Neon.rSm,
-          padding: const EdgeInsets.fromLTRB(10.8, 2.8, 2.8, 2.8),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off_rounded, size: 18, color: Neon.warningInk),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text("Offline · showing your last saved list",
-                    style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote, height: 1.3)),
-              ),
-              TextButton(
-                onPressed: () => unawaited(_svc.refresh()),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 18, color: Neon.textLo),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text("Offline · showing your last saved list",
+                  style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote, height: 1.3)),
+            ),
+            TextButton(
+              onPressed: () => unawaited(_svc.refresh()),
+              child: const Text('Retry'),
+            ),
+          ],
         ),
       );
 
@@ -593,14 +628,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
           children: [
             ...notes,
             const SizedBox(height: 40),
-            NeonEmptyState(
-              icon: Icons.shopping_basket_rounded,
-              title: _filter == null
-                  ? 'No items to purchase'
-                  : 'No items in ${_svc.labelOf(_filter!)}',
-              body: 'Say “Add one litre of milk to my shopping list” — or type it above, e.g. '
-                  '“2 kg onions”, “blue kurti size M”.',
-            ),
+            _empty(),
           ],
         ),
       );
@@ -622,12 +650,6 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
         padding: EdgeInsets.fromLTRB(16, 4, 16, 120 + MediaQuery.paddingOf(context).bottom),
         children: [
           ...notes,
-          if (toBuy.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 12),
-              child: Text('Tap to mark as purchased · hold to edit · swipe to remove',
-                  style: TextStyle(color: Neon.textLo, fontSize: NeonType.footnote)),
-            ),
           if (pending.isNotEmpty) ...[
             GroupedCard(dividerInset: 60, children: [for (final i in pending) _row(i)]),
             const SizedBox(height: 18),
@@ -665,31 +687,64 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
               child: GroupedCard(dividerInset: 60, children: [for (final i in bought) _row(i)]),
             ),
           ],
+          if (toBuy.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text('Tap to mark as purchased · hold to edit · swipe to remove',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Neon.textDim, fontSize: NeonType.footnote)),
+            ),
         ],
       ),
     );
   }
 
-  // Done, drawn as done (2026-09-30): the app's tick in a card lit
-  // the green of done-and-well.
+  // Everything bought: one quiet line.
   Widget _allBought() => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
-        child: GlowCard(
-          tone: NeonTone.success,
-          halo: 0.5,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Row(
-            children: [
-              const NeonSuccess(size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('All items purchased.',
-                    style: NeonType.manrope(NeonType.rowTitle, FontWeight.w600)
-                        .copyWith(color: Neon.textHi)),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_outline_rounded, color: Neon.textLo, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('Everything is purchased.',
+                  style: NeonType.row.copyWith(color: Neon.textHi)),
+            ),
+          ],
         ),
+      );
+
+  // Nothing yet: a plain circle, as the Hub's Quick Access, and two lines.
+  Widget _empty() => Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Neon.lineBright),
+            ),
+            child: Icon(Icons.shopping_bag_outlined, color: Neon.textHi, size: 28),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            _filter == null
+                ? 'Your list is empty'
+                : 'Nothing in ${_svc.labelOf(_filter!)}',
+            style: NeonType.row.copyWith(color: Neon.textHi),
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'Anything you want to buy, from groceries to a gift. '
+              'Type it above, or say “Add this to my shopping list”.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: Neon.textLo, fontSize: NeonType.footnote, height: 1.4),
+            ),
+          ),
+        ],
       );
 
   Widget _row(ShoppingItem item) {
@@ -745,7 +800,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> with WidgetsBin
                                     ? Icons.check_circle_rounded
                                     : Icons.radio_button_unchecked_rounded,
                                 key: ValueKey(checked),
-                                color: checked ? Neon.success : Neon.violet,
+                                color: checked ? Neon.textDim : Neon.textLo,
                                 size: 24,
                               ),
                             ),
@@ -880,22 +935,12 @@ class _ShoppingCountBadgeState extends State<ShoppingCountBadge> {
       builder: (context, _) {
         final n = ShoppingService.instance.toBuyCount;
         if (n == 0) return const SizedBox.shrink();
+        // A plain value beside the chevron, as You shows "Marin".
         return Semantics(
           label: '$n to purchase',
           child: ExcludeSemantics(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: Neon.violet.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(Neon.rPill),
-              ),
-              // Plain ink at night, as the streak pill on Home.
-              child: Text(
-                '$n',
-                style: NeonType.manrope(NeonType.caption, FontWeight.w700)
-                    .copyWith(color: Neon.isDark ? Neon.textHi : Neon.violet),
-              ),
-            ),
+            child: Text('$n',
+                style: TextStyle(color: Neon.textLo, fontSize: 15)),
           ),
         );
       },
